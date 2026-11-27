@@ -63,14 +63,20 @@ Provide an optional Simplify balances view within each group. Suggested payments
 
 ## Phase 4 — complete voice interaction
 
-Implement a bounded English command grammar, not a keyword demo that only works for a single canned sentence. Publish supported examples and reject unsupported requests with a specific clarification.
+Owner-approved Phase 4 scope supersedes the original English-only parser: implement bounded English, Hindi and Hinglish transcripts in every mode. Keep English controls and localized clarification/readback. Use browser recognition (`en-IN`, `hi-IN`), optional external Wispr dictation into the editable transcript, no embedded API/model/keys/backend. Publish supported examples and limits in `docs/COMMANDS.md`.
+
+Identify speaker → hear expense → clarify → preview identities and shares → explicitly confirm → save. Ask “Who’s adding this expense?” on first group entry, accept a spoken name/selection, and remember the fictional member per group for this page session. Show Adding as / Switch; freeze identity during a draft. Pronouns resolve to speaker, independently of payer. Display historical `you` as Guest member without changing its stored identifier. Balances stay neutral until selection. This supplies context and attribution, not authentication or privacy enforcement.
+
+New expenses record optional membership-validated `createdById`; corrections retain the original creator and record `updatedById`. Historical missing attribution remains unrecorded. Preserve request IDs, versions, snapshot checks and failed-write previews. Every save uses the shared manual/voice validation, preview and persistence path.
+
+Low/unknown confidence needs explicit transcript acceptance. Only a complete preview plus the confirmation button or a fresh listening turn with exact `confirm expense`, `खर्च सेव करो`, or `kharcha save karo` saves. Generic yes/haan never saves. Every listening turn starts at the microphone button, times out after 30 seconds and is invalidated on close/cancel/language changes; stop before readback. Document actual Chrome/Android microphone checks separately from controlled substitutes.
 
 The interaction states are idle, listening, transcript review, clarification, share preview, saving, saved/cancelled, and recoverable error.
 
 1. Select or name a sample group; make the active group visible.
 2. Start listening after a clear microphone/privacy explanation. Provide stop and cancel controls.
 3. Show editable recognised text. Low-confidence speech requires transcript review before processing.
-4. Extract amount, description, payer, participant names and equal-split intent. Handle digits, common English number words and supported Indian number units.
+4. Extract amount, description, payer, participant names and equal-split intent. Handle digits, English/Hindi number words, Devanagari digits, Indian units and everyday expressions such as dedh sau/dhai hazaar/saadhe teen sau. Reject ambiguity and excess precision. Today defaults to IST; other dates require explicit clarification or a date field.
 5. Resolve names only within the chosen group. “Rahul” must ask which Rahul; an unknown person must never silently become someone else.
 6. Ask one focused question at a time for missing details. Accept spoken answers, choice buttons or typing. Do not assume everyone participates or silently change an unsupported split method to equal.
 7. Display and optionally read the group, payer, total, participants, individual shares and rounding rule.

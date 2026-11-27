@@ -1,0 +1,51 @@
+# Phase 4 command guide
+
+Choose a group and a fictional speaker first. All examples accept typing, browser recognition or external dictation in the same text box. Speech quality and mixed-language transcription depend on the browser. Screen labels stay English; questions and readback follow the selected language.
+
+## Addition (Flatmates, adding as Priya)
+
+English:
+> Rahul Sharma paid nine hundred rupees for dinner. Split equally between Rahul Sharma, Rahul Singh and me.
+
+Hindi:
+> राहुल शर्मा ने नौ सौ रुपये खाने के लिए दिए। राहुल शर्मा और राहुल सिंह और मैं के बीच बराबर बांटो।
+
+Hinglish:
+> Rahul Sharma ne nau sau rupaye dinner ke liye diye. Rahul Sharma aur Rahul Singh aur me ke beech barabar baanto.
+
+Mixed script:
+> Rahul Sharma paid ₹९०० for खाना. Split equally between राहुल शर्मा, Rahul Singh and me.
+
+All yield ₹900, paid by Rahul Sharma, with Rahul Sharma/Rahul Singh/Priya sharing ₹300. Priya remains the speaker and creator. Descriptions keep their original script. A spoken “Rahul” requires choosing Sharma or Singh; unknown people must be explicitly resolved to a member, never silently replaced.
+
+## Focused answers
+
+- Amount: `150`, `₹१,२००.५०`, `one hundred and twenty`, `नौ सौ`, `dedh sau` (150), `dhai hazaar` (2500), `saadhe teen sau` (350), `सवा सौ` (125), `paune teen sau` (275).
+- Payer/member: a full member name or a displayed choice. `me`, `maine`, `मैंने` resolve to the speaker, not the current payer.
+- Participants: `Rahul Sharma and me`, `राहुल शर्मा और मैं`, or explicitly `everyone`, `sabhi`, `सभी` / the Everyone button. Missing participants never default to the group.
+- Split method: `equally`, `barabar`, `बराबर`, or Split equally. A yes/haan answer to this specific question accepts equal splitting, but **never saves**.
+- Date: `2026-11-27`, Devanagari equivalent, or the manual date field. Today defaults to the IST date. `kal`, `कल`, weekdays and other detected non-today expressions ask for an exact date.
+
+Amounts must be positive, at most ₹1 crore, and exact to two decimal places. Ambiguous choices, repeated scales, extra precision and multiple currency amounts require clarification. Number-word aliases are explicit (common Hindi/Roman spellings), not arbitrary transliteration. Unsupported spellings ask for digits. Percentage, weighted and unequal splits are unsupported; use equal shares or cancel. Spoken “200 rupees and 50 paise” is deliberately rejected: enter `200.50`.
+
+## Review, save, cancel and repair
+
+When speech confidence is low or absent, inspect/edit the transcript and click **Use these words**. Alternatively start another listening turn and say `use these words`, `यही शब्द इस्तेमाल करो` or `yehi shabd istemal karo`. Accepting words interprets them; only a previously complete preview can be confirmed.
+
+At preview, click **Confirm and save**, or start a fresh microphone turn and say exactly:
+
+- `confirm expense`
+- `खर्च सेव करो`
+- `kharcha save karo`
+
+Generic `yes`, `haan`, `हाँ` never saves. A combined expense plus confirmation is not a save command. Review shares and identities before confirming. Use **Back to details** for manual changes; the old preview becomes invalid until reviewed again.
+
+Cancel with **Cancel entry**, the close button/Escape, or `cancel`, `cancel expense`, `रद्द करो`, `cancel karo`. Nothing is saved. Each microphone turn must start with the microphone button; recognition never automatically restarts.
+
+## Balances and corrections
+
+Ask `What do I owe?`, `मेरा हिसाब`, or `kitna dena hai`. `What do I owe in Goa weekend?` requires a separate speaker selection there. Answers use saved records only. Finish/cancel any active expense first.
+
+Open a saved expense and choose **Correct expense**, then say `amount to 1200`, `राशि १२०० रुपये`, or `description to dinner`. Review every field/share, then explicitly confirm again. Participants can be changed with `split equally between Rahul Sharma and me`; payer with `paid by Rahul Singh`. For other repairs use the manual fields. The expense keeps its original creator; the selected speaker becomes its corrector. Historical records with no creator stay unattributed.
+
+Speaker choice is remembered per group only until page reload. “Guest member” is the existing member previously displayed as “You”; its stored ID is unchanged. Switching does not authenticate anyone. This fictional device-local ledger is open to whoever can access that browser.

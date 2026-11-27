@@ -1,120 +1,195 @@
 import { amountIn, parseMoney } from './numbers.js';
 import { today, validateDraft, money, balances } from './domain.js';
-export const isConfirm = text => /^(?:yes|yes please|confirm|confirm expense|save|save expense|save changes|that is right|that's right)[.!]?$/i.test(text.trim());
-export const isCancel = text => /^(?:cancel|never mind|nevermind|discard|stop)[.!]?$/i.test(text.trim());
-const clean = text => text.toLowerCase().replace(/[.!?]/g, '').replace(/\s+/g, ' ').trim();
-export function matchMember(name, group) {
-  const value = clean(name).replace(/^(?:by|between) /, '');
-  if (/^(?:i|me|myself|you)$/.test(value)) return group.members.filter(m => m.id === group.me);
-  const exact = group.members.filter(m => clean(m.name) === value);
-  return exact.length ? exact : group.members.filter(m => clean(m.name).split(' ').includes(value));
+import { clean, digits, memberName, matchMember, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery } from './language.js';
+export { matchMember, isConfirm, isCancel, previewText };
+export const namedGroup=(text,groups)=>{const found=mentionedGroups(text,groups);return found.length===1?found[0]:null;};
+const equal = text => /\b(?:equal(?:ly)?|evenly|barabar)\b|बराबर|समान/iu.test(text);
+const everyone = text => /^(?:everyone|everybody|all of us|all members|sab|sabhi|sab log|सभी|सब|सब लोग)$/iu.test(clean(text));
+function namesIn(text) {
+  if(/\b(?:everyone|everybody|all members|all of us|sabhi|sab log)\b|सभी|सब लोग/iu.test(text))return ['everyone'];
+  let value=text.match(/\b(?:between|among|with)\s+(.+?)(?=[।.!?]|\s+(?:equally|evenly|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];
+  if(!value){const before=text.match(/(.+?)\s+(?:ke\s+|के\s+)?(?:beech|बीच|mein|में)\s+(?:barabar|बराबर)/iu)?.[1];if(before)value=before.split(/[।.!?]/u).at(-1);}
+  return value?value.replace(/^.*?\bbetween\s+/i,'').split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu).map(s=>s.trim()).filter(Boolean):null;
 }
-export function namedGroup(text, groups) {
-  const found = groups.filter(g => clean(text).includes(clean(g.name)));
-  return found.length === 1 ? found[0] : null;
+function descriptionIn(text) {
+  const after=text.match(/(?:\bfor\s+|description(?: to| is)?\s+)(.+?)(?=[।.!?]|\s+(?:split|between|among|paid by|in flatmates|in goa|in studio)|$)/iu)?.[1];
+  if(after)return after.trim();
+  let before=text.match(/(.+?)\s+(?:ke liye|के लिए|par|पर)(?:\s|$)/iu)?.[1];
+  if(!before)return null;
+  before=before.split(/[।.!?]/u).at(-1).replace(/^.*?\s+(?:ne|ने)\s+/iu,'').replace(/^(?:maine|mene|मैंने|मैने)\s+/iu,'').replace(/^.*?(?:rupees?|rupaye|रुपये|रुपए)\s+/iu,'').trim();
+  return before || null;
 }
-function participantNames(text) {
-  const match = text.match(/\b(?:between|among|with|participants(?: are| to)?)\s+(.+?)(?:\s+(?:equally|evenly|in the|in |for |on )|[.!?]|$)/i);
-  if (!match) return /\b(?:everyone|everybody|all of us|all members)\b/i.test(text) ? ['everyone'] : null;
-  return match[1].replace(/\s+(?:and )?(?:me too)$/, ', me').split(/\s*(?:,|&|\band\b)\s*/i).map(s => s.trim()).filter(Boolean);
-}
-function parseFields(text, draft) {
-  const next = { ...draft };
-  if (/\b(?:percent|percentage|shares|unequally|unequal|exact split|half|third|quarter)\b|\d\s*%/i.test(text)) throw new Error('This prototype supports equal splits. Choose equally, or cancel this entry.');
-  const amount = amountIn(text);
-  if (amount !== null) next.amount = amount;
-  const description = text.match(/\b(?:for|description to|description is|description|called)\s+(.+?)(?=\s*(?:[.!?]|\bsplit\b|\bbetween\b|\bamong\b|\bpaid by\b|\bin (?:the )?(?:flatmates|goa weekend|studio partners)\b)|$)/i)?.[1]?.trim();
-  if (description) next.description = description;
-  const payer = text.match(/\bpaid by\s+(.+?)(?=\s*(?:[,.!?]|\bsplit\b|\bbetween\b|\bfor\b)|$)/i)?.[1]
-    || text.match(/\bpayer(?: to| is)?\s+(.+?)(?=[.!?]|$)/i)?.[1]
-    || text.match(/^(?:add\s+)?(.+?)\s+(?:paid|spent)\b/i)?.[1];
-  if (payer) { next._payer = payer.trim(); next.paidById = null; }
-  const names = participantNames(text);
-  if (names) { next._names = names; next.participants = null; }
-  if (/\b(?:equally|equal|evenly)\b/i.test(text)) next.method = 'equal';
-  if (/\b(?:yesterday|tomorrow|last week)\b/i.test(text)) throw new Error('Please choose the expense date in the review form. Relative dates are not supported by voice yet.');
+function parseFields(text,draft) {
+  const next={...draft};
+  if(/\b(?:percent(?:age)?|unequal(?:ly)?|alag alag)\b|\d\s*%|प्रतिशत|असमान|अलग अलग|split.*\b(?:half|third|quarter)\b/iu.test(text))throw Object.assign(new Error('Only equal splits are supported.'),{field:'method'});
+  const dates=[...digits(text).matchAll(/\b20\d\d-\d\d-\d\d\b/g)];
+  if(dates.length===1){next.date=dates[0][0];next.needsDate=false;}
+  else if(dates.length>1)next.needsDate=true;
+  else if(/\b(?:yesterday|tomorrow|last week|kal|parso|parson|pichle|agle|somvaar|somwar|mangalwar|budhwar|guruwar|shukrawar|shanivar|ravivar|on (?!today)[a-z0-9]+|dated|date is)\b|कल|परसों|पिछले|अगले|तारीख|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार/iu.test(text))next.needsDate=true;
+  const amount=amountIn(text);
+  if(amount!==null)next.amount=amount;
+  const description=descriptionIn(text);if(description)next.description=description;
+  const payer=text.match(/\b(?:paid by|payer(?: to| is)?)\s+(.+?)(?=[।,.!?]|\s+(?:split|between|for)|$)/iu)?.[1]
+    || text.match(/^(.+?)\s+(?:paid|spent|ne|ने)\s+/iu)?.[1]
+    || (/^(?:maine|mene|मैंने|मैने)\s/iu.test(text)?'me':null);
+  if(payer){next._payer=payer.trim();next.paidById=null;}
+  const names=namesIn(text);if(names){next._names=names;next.participants=null;}
+  if(equal(text))next.method='equal';
   return next;
 }
-function question(draft, field, prompt, choices = []) { return { draft, field, prompt, choices, ready: false }; }
-export function advance(draft, groups) {
-  const group = groups.find(g => g.id === draft.groupId);
-  if (!group) return question(draft, 'group', 'Which group is this for?', groups.map(g => ({ label: g.name, value: g.id })));
-  if (!draft.amount) return question(draft, 'amount', 'How much was the total, in rupees?');
-  if (!draft.description?.trim()) return question(draft, 'description', 'What was the expense for?');
-  if (!draft.paidById) {
-    const candidates = draft._payer ? matchMember(draft._payer, group) : [];
-    if (candidates.length === 1) draft = { ...draft, paidById: candidates[0].id };
-    else return question(draft, 'payer', candidates.length > 1 ? `Which ${draft._payer} paid?` : draft._payer ? `“${draft._payer}” is not a member of ${group.name}. Who paid?` : 'Who paid?', (candidates.length ? candidates : group.members).map(m => ({ label: m.name, value: m.id })));
+function question(draft,field,language,choices=[],detail='') {return {draft,field,ready:false,choices,prompt:prompt(field,language),detail};}
+const choicesFor = members => members.map(m=>({label:memberName(m),value:m.id}));
+export function advance(draft,groups,language='en') {
+  const group=groups.find(g=>g.id===draft.groupId);
+  if(!group)return question(draft,'group',language,groups.map(g=>({label:g.name,value:g.id})));
+  if(!draft.actorId)return question(draft,'identity',language,choicesFor(group.members));
+  if(!draft.amount)return question(draft,'amount',language);
+  if(!draft.description?.trim())return question(draft,'description',language);
+  if(!draft.paidById){
+    const candidates=draft._payer?matchMember(draft._payer,group,draft.actorId):[];
+    if(candidates.length===1)draft={...draft,paidById:candidates[0].id};
+    else return question(draft,'payer',language,choicesFor(candidates.length?candidates:group.members),draft._payer || '');
   }
-  if (!draft.participants) {
-    if (!draft._names?.length) return question(draft, 'participants', 'Who should share this expense? Say their names, or say everyone.', [{ label: 'Everyone in this group', value: 'everyone' }]);
-    if (draft._names.length === 1 && /^(?:everyone|everybody|all of us|all members)$/i.test(draft._names[0])) draft = { ...draft, participants: group.members.map(m => m.id) };
-    else {
-      const participants = [];
-      for (let i = 0; i < draft._names.length; i++) {
-        const name = draft._names[i];
-        const candidates = matchMember(name, group);
-        if (candidates.length !== 1) return { ...question(draft, 'member', candidates.length > 1 ? `Did you mean ${candidates.map(m => m.name).join(' or ')}?` : `“${name}” is not a member of ${group.name}. Who did you mean?`, (candidates.length ? candidates : group.members).map(m => ({ label: m.name, value: m.id }))), nameIndex: i };
-        if (participants.includes(candidates[0].id)) return question({ ...draft, _names: null }, 'participants', 'A person was included twice. Please name each participant once.');
+  if(!draft.participants){
+    if(!draft._names?.length)return question(draft,'participants',language,[{label:'Everyone in this group',value:'everyone'}]);
+    if(draft._names.length===1&&everyone(draft._names[0]))draft={...draft,participants:group.members.map(m=>m.id)};
+    else{
+      const participants=[];
+      for(let i=0;i<draft._names.length;i++){
+        const candidates=matchMember(draft._names[i],group,draft.actorId);
+        if(candidates.length!==1)return {...question(draft,'member',language,choicesFor(candidates.length?candidates:group.members),draft._names[i]),nameIndex:i};
+        if(participants.includes(candidates[0].id))return question({...draft,_names:null},'participants',language,[],'A participant was repeated.');
         participants.push(candidates[0].id);
       }
-      draft = { ...draft, participants };
+      draft={...draft,participants};
     }
   }
-  if (!draft.method) return question(draft, 'method', 'Should I split this equally?', [{ label: 'Split equally', value: 'equally' }]);
-  try { validateDraft(draft, groups); }
-  catch (error) { return { ...question(draft, 'repair', error.message), error: true }; }
-  return { draft, field: null, choices: [], ready: true, prompt: 'Review the shares. Say “confirm” to save, “cancel” to discard, or tell me what to change.' };
+  if(!draft.method)return question(draft,'method',language,[{label:'Split equally',value:'equally'}]);
+  if(draft.needsDate)return question(draft,'date',language);
+  try{validateDraft(draft,groups);}catch(error){return question(draft,'repair',language,[],error.message);}
+  return {draft,field:null,ready:true,choices:[],prompt:prompt('preview',language),detail:''};
 }
-export function begin(text, groupId, groups, requestId, expense = null) {
-  const group = namedGroup(text, groups);
-  const draft = expense ? {
-    ...expense, participants: [...expense.participants], requestId, editId: expense.id, baseVersion: expense.version, method: 'equal',
-  } : { groupId: group?.id || groupId, requestId, description: '', amount: null, paidById: null, participants: null, date: today(), method: null };
-  if (expense && group && group.id !== expense.groupId) return { ...question(draft, 'correction', 'A correction stays in the original group. What would you like to change?'), error: true };
-  if (expense && !text.trim()) return question(draft, 'correction', 'What would you like to change? Try “change the amount to fifteen hundred”.');
-  try { return advance(parseFields(text, draft), groups); }
-  catch (error) { return { ...question(draft, expense ? 'correction' : 'repair', error.message), error: true }; }
+export function begin(text,groupId,groups,requestId,expense=null,actorId=null,language='en') {
+  const draft=expense?{...expense,participants:[...expense.participants],editId:expense.id,baseVersion:expense.version,requestId,actorId,method:'equal'}:{groupId,requestId,actorId,amount:null,description:'',paidById:null,participants:null,date:today(),method:null};
+  if(expense&&mentionedGroups(text,groups).some(g=>g.id!==expense.groupId))return question(draft,'repair',language,[],prompt('finish',language));
+  try{return advance(parseFields(text,draft),groups,language);}catch(error){return question(draft,error.field || 'amount',language,[],error.message);}
 }
-export function answer(session, text, groups) {
-  let draft = { ...session.draft };
-  const group = groups.find(g => g.id === draft.groupId);
-  const field = session.field;
-  try {
-    if (field === 'group') {
-      const selected = groups.find(g => g.id === text || clean(g.name) === clean(text));
-      if (!selected) return { ...session, prompt: 'Please choose one of the sample groups.', error: true };
-      draft.groupId = selected.id;
-    } else if (field === 'amount') draft.amount = amountIn(text) ?? parseMoney(text);
-    else if (field === 'description') draft.description = text.trim();
-    else if (field === 'payer' || field === 'member') {
-      const selected = group.members.find(m => m.id === text);
-      const matches = selected ? [selected] : matchMember(text, group);
-      if (matches.length !== 1) return { ...session, prompt: 'Please choose or say one full name from the choices.', error: true };
-      if (field === 'payer') draft.paidById = matches[0].id;
-      else { draft._names = [...draft._names]; draft._names[session.nameIndex] = matches[0].name; }
-    } else if (field === 'participants') { draft._names = participantNames(text) || text.split(/\s*(?:,|&|\band\b)\s*/i); draft.participants = null; }
-    else if (field === 'method') {
-      if (!/^(?:yes|yes please|equally|equal|split equally|evenly)[.!]?$/i.test(text.trim())) return { ...session, prompt: 'Only equal splits are supported. Say “equally”, or “cancel”.', error: true };
-      draft.method = 'equal';
-    } else {
-      const updated = parseFields(text, draft);
-      if (JSON.stringify(updated) === JSON.stringify(draft)) return { ...session, prompt: 'Try “change the amount to 1500”, “payer to Priya”, or “split equally between Priya and me”. You can also edit the review form.', error: true };
-      draft = updated;
+export function answer(session,text,groups,language='en') {
+  let draft={...session.draft};const group=groups.find(g=>g.id===draft.groupId);
+  try{
+    switch(session.field){
+      case 'amount':draft.amount=amountIn(text) ?? parseMoney(text);break;
+      case 'description':draft.description=text.trim();break;
+      case 'payer':case 'member':{
+        const matches=matchMember(text,group,draft.actorId);
+        if(matches.length!==1)return {...session,choices:choicesFor(matches.length?matches:group.members),detail:text};
+        if(session.field==='payer')draft.paidById=matches[0].id;
+        else{draft._names=[...draft._names];draft._names[session.nameIndex]=memberName(matches[0]);}
+        break;
+      }
+      case 'participants':draft._names=namesIn(text) || text.split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu);draft.participants=null;break;
+      case 'method':if(!equal(text)&&!/^(?:yes|haan|han|हाँ|हां)$/u.test(clean(text)))return question(draft,'method',language,[],prompt('unsupported',language));draft.method='equal';break;
+      case 'date':draft.date=digits(text).trim();draft.needsDate=false;break;
+      default:{const updated=parseFields(text,draft);if(JSON.stringify(updated)===JSON.stringify(draft))return {...session,prompt:prompt(session.ready?'preview':'repair',language),detail:prompt('repair',language)};draft=updated;}
     }
-    return advance(draft, groups);
-  } catch (error) { return { ...session, prompt: error.message, error: true }; }
+    return advance(draft,groups,language);
+  }catch(error){return {...session,prompt:prompt(session.field || 'repair',language),detail:error.message};}
 }
-export function previewText(draft, groups) {
-  const group = groups.find(g => g.id === draft.groupId);
-  const shares = validateDraft(draft, groups);
-  const name = id => group.members.find(m => m.id === id).name;
-  return `I heard ${money(draft.amount)} for ${draft.description}, paid by ${name(draft.paidById)}, in ${group.name}. ${shares.map(s => `${name(s.memberId)}: ${money(s.amount)}`).join('. ')}. Is that right?`;
+export function balanceText(state,groupId,actorId,language='en') {
+  const group=state.groups.find(g=>g.id===groupId),rows=balances(state,groupId);
+  if(!rows.some(m=>m.id===actorId))throw new Error('Select your identity in this group first.');
+  const mine=rows.find(m=>m.id===actorId);
+  const label=language==='hi'?(mine.net<0?'आपको देना है':'आपको मिलना है'):language==='hinglish'?(mine.net<0?'Aapko dena hai':'Aapko milna hai'):(mine.net<0?'You owe':'You are owed');
+  return `${group.name}. ${memberName(mine)}: ${label} ${money(Math.abs(mine.net))}. `+rows.filter(m=>m.id!==actorId).map(m=>`${memberName(m)}: ${language==='hi'?(m.net<0?'देना':'मिलना'):language==='hinglish'?(m.net<0?'dena':'milna'):(m.net<0?'owes':'is owed')} ${money(Math.abs(m.net))}`).join('. ');
 }
-export function balanceText(state, groupId) {
-  const rows = balances(state, groupId);
-  const group = state.groups.find(g => g.id === groupId);
-  const mine = rows.find(m => m.id === group.me);
-  const intro = mine.net > 0 ? `You are owed ${money(mine.net)}` : mine.net < 0 ? `You owe ${money(-mine.net)}` : 'You are all settled up';
-  return `${intro} in ${group.name}. ${rows.filter(m => m.id !== group.me).map(m => m.net === 0 ? `${m.name} is settled up` : `${m.name} ${m.net > 0 ? 'is owed' : 'owes'} ${money(Math.abs(m.net))}`).join('. ')}. These are net group balances; no money has been transferred.`;
+
+// Owns conversational state only; persistence remains in the existing ledger controller.
+export class VoiceFlow {
+  constructor({groups,groupId,actors=new Map(),requestId,expense=null,language='en'}) {
+    Object.assign(this,{groups,groupId,actors,requestId,expense,language});
+    this.phase='entry';this.session=null;this.pending=null;this.queued=null;this.generation=0;this.revision=0;
+    this.actorId=actors.get(groupId) || null;
+    if(!this.actorId)this.phase='identity';
+    this.message=prompt(this.phase,language);this.detail='';
+  }
+  get group(){return this.groups.find(g=>g.id===this.groupId);}
+  get draft(){return this.session?.draft;}
+  get choices(){return this.phase==='identity'?choicesFor(this.group.members):this.phase==='group'?this.groups.map(g=>({label:g.name,value:g.id})):this.session?.choices || [];}
+  get dirty(){return Boolean(this.session || this.queued || this.expense);}
+  ticket(){return {generation:++this.generation,phase:this.phase,revision:this.revision};}
+  invalidate(){this.generation++;}
+  receiveSpeech(text,confidence,ticket){
+    if(!ticket || ticket.generation!==this.generation || ['saved','cancelled','saving'].includes(this.phase))return {};
+    this.invalidate();
+    if(this.pending&&isAccept(text))return this.acceptTranscript();
+    if(confidence===null || !Number.isFinite(confidence) || confidence<.65){this.pending={text,ticket};this.message=prompt('review',this.language);return {};}
+    return this.submit(text,ticket);
+  }
+  acceptTranscript(edited){if(edited!==undefined&&this.pending)this.pending.text=edited;const pending=this.pending;if(!pending)return {};this.pending=null;return this.submit(pending.text,pending.ticket);}
+  setLanguage(language){this.invalidate();this.pending=null;this.language=language;this.message=prompt(this.phase==='clarification'?this.session.field:this.phase,this.language);}
+  choose(value){
+    if(this.phase==='identity')return this.selectIdentity(value,true);
+    const choice=this.choices.find(c=>c.value===value);if(!choice)return {};
+    const text=['payer','member'].includes(this.session?.field)?choice.label:value;
+    return this.submit(text);
+  }
+  selectIdentity(text,byId=false){
+    const matches=byId?this.group.members.filter(m=>m.id===text):matchMember(text,this.group);
+    if(matches.length!==1){this.message=prompt('identity',this.language);this.detail=text;return {};}
+    this.actorId=matches[0].id;this.actors.set(this.groupId,this.actorId);this.phase='entry';this.message=prompt('entry',this.language);this.detail='';
+    if(this.queued){const text=this.queued;this.queued=null;return this.submit(text,undefined,Boolean(this.groupResolved));}
+    return {identity:true};
+  }
+  manual(draft){
+    if(!this.actorId || draft.groupId!==this.groupId)throw new Error('Select your identity in this group first.');
+    const value={...draft,actorId:this.actorId,method:'equal'};validateDraft(value,this.groups);
+    this.session={draft:value,field:null,choices:[],ready:true};this.phase='preview';this.revision++;this.pending=null;this.message=prompt('preview',this.language);return {preview:true};
+  }
+  submit(text,ticket={phase:this.phase,revision:this.revision},skipGroup=false){
+    if(typeof text!=='string' || !text.trim() || text.length>800)return {};
+    if(['saved','cancelled','saving'].includes(this.phase))return {};
+    if(isCancel(text)){this.phase='cancelled';this.pending=null;this.invalidate();this.message=prompt('cancelled',this.language);return {cancel:true};}
+    if(isConfirm(text)){
+      if(this.phase==='preview'&&ticket.phase==='preview'&&ticket.revision===this.revision&&!this.pending){this.phase='saving';return {save:true,draft:structuredClone(this.draft)};}
+      this.message=prompt('early',this.language);return {};
+    }
+    if(this.pending){if(isAccept(text))return this.acceptTranscript();this.message=prompt('review',this.language);return {};}
+    if(/^(?:new expense|start again|naya kharcha|नया खर्च)/iu.test(text)&&this.dirty){this.message=prompt('finish',this.language);return {};}
+    const mentioned=skipGroup?[]:mentionedGroups(text,this.groups);
+    if(!skipGroup && (mentioned.length>1 || /\bin (?:group )?(?!flatmates|goa weekend|studio partners)[a-z][a-z ]*$/iu.test(text))){
+      if(this.dirty&&this.phase!=='group'){this.message=prompt('finish',this.language);return {};}
+      this.groupQuestion=true;this.queued=text;this.message=prompt('group',this.language);this.phase='group';return {};
+    }
+    if(this.phase==='group'){
+      const found=this.groups.find(g=>g.id===text || clean(g.name)===clean(text));
+      if(!found){this.message=prompt('group',this.language);return {};}
+      this.groupResolved=true;this.groupId=found.id;this.actorId=this.actors.get(found.id)||null;this.phase=this.actorId?'entry':'identity';
+      const queued=this.queued;this.queued=null;
+      if(!this.actorId){this.queued=queued;this.message=prompt('identity',this.language);return {};}
+      return this.submit(queued || '',undefined,true);
+    }
+    if(mentioned.length===1 && mentioned[0].id!==this.groupId){
+      if(this.expense||this.dirty){this.message=prompt('finish',this.language);return {};}
+      this.groupId=mentioned[0].id;this.actorId=this.actors.get(this.groupId)||null;this.phase=this.actorId?'entry':'identity';
+    }
+    if(this.phase==='identity'){
+      if(matchMember(text,this.group).length===1)return this.selectIdentity(text);
+      if(amountInSafely(text)!==null || isBalanceQuery(text) || /paid|spent|split|खर्च|बांट|kharcha|baant/iu.test(text))this.queued=text;
+      this.message=prompt('identity',this.language);this.detail=text;return {};
+    }
+    if(isBalanceQuery(text)){
+      if(this.dirty){this.message=prompt('finish',this.language);return {};}
+      return {balance:true,groupId:this.groupId,actorId:this.actorId};
+    }
+    return this.parse(text);
+  }
+  parse(text){
+    const result=this.session?answer(this.session,text,this.groups,this.language):begin(text,this.groupId,this.groups,this.requestId,this.expense,this.actorId,this.language);
+    this.session=result;this.phase=result.ready?'preview':'clarification';this.revision++;this.message=result.prompt;this.detail=result.detail || '';
+    return result.ready?{preview:true}:{};
+  }
+  saved(){this.phase='saved';this.message=prompt('saved',this.language);this.invalidate();}
+  failed(message){this.phase='preview';this.message=prompt('failed',this.language);this.detail=message;}
+  close(){this.phase='cancelled';this.pending=null;this.invalidate();}
 }
+function amountInSafely(text){try{return amountIn(text);}catch{return null;}}

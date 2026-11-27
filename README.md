@@ -2,9 +2,9 @@
 
 An independent, MIT-licensed voice expense-splitting prototype in development. It is separate from the private myFinGrid application.
 
-**Status:** Step 3 adds a working local ledger. Add typed expenses, review exact equal shares, explicitly confirm, reload saved entries, correct expenses, export JSON and confirm reset. Full voice interaction remains Step 4; this is not the complete contest release.
+**Status:** Phase 4 implements English, Hindi and Hinglish expense commands, speaker selection, browser speech input and optional readback. The same editable transcript works with typing, device dictation or external Wispr Flow. No embedded Wispr API, speech model download, secret keys or shared backend are required.
 
-The planned v1 supports fictional groups, English-first speech with a typed alternative, INR and equal splits. Confirmed expenses will stay in the current browser/device. There are no accounts, multi-device synchronisation or money transfers. Browser speech services may transmit audio externally; the app is designed not to save audio recordings.
+Choose a fictional group member, describe the expense, answer one clarification at a time, review identities and exact equal shares, then explicitly confirm. Selecting a member supplies conversational context and attribution. It does **not** authenticate that person or restrict access. Accounts, invitations and shared records remain a separate milestone.
 
 ## Development
 
@@ -18,11 +18,35 @@ npm run build
 docker compose up --build
 ```
 
-Local syntax checks, server tests, static build, clean-copy startup and a browser smoke check pass. Docker is not installed locally; [GitHub CI](https://github.com/priyanshty19/myfingrid-voice-split/actions/runs/46018365674) passed Node 22 checks, tests, build and actual Docker Compose startup with health/screen/asset checks. Step 3 adds calculation/storage tests and browser checks for saving, reload, corrections and cross-tab conflicts. Real microphone recognition/readback remain unverified.
+Run `npm run check`, `npm test` and `npm run build` for syntax, domain/conversation/speech/storage/server tests and a static build. [GitHub CI](https://github.com/priyanshty19/myfingrid-voice-split/actions) runs these on Node 22 and starts the actual Docker Compose app without secrets. Docker is unavailable on the development machine; container startup is verified in CI.
 
-The server exposes `/health` and serves only public web assets. `npm run build` writes a static copy to `dist/`; `npm start` serves `public/`. CI uses Node.js 22; local checks used Node.js 26.
+The server exposes `/health` and serves only public web assets. `npm run build` writes a static copy to `dist/`; `npm start` serves `public/`. Local checks used Node 26. Optional `PORT` is documented in `.env.example`; no environment file is needed.
 
-Speech support varies by browser and may need an external service and internet access. It is not reliably offline. Microphone and readback remain unavailable until Step 4. The Add expense form uses explicit group, description, INR amount, date, payer and participants. Review shares, then confirm. Closing without confirmation leaves saved data unchanged. Select an expense to correct it through a new preview.
+## Voice entry and identities
+
+Open **Add expense**. The first entry in each group asks **Who’s adding this expense?** Choose or say a member’s name. The selection lasts for the current page session and stays separate from the payer. “I”, “me”, “maine” and “मैंने” refer to this selected member. The historical `you` identifier is displayed as **Guest member**. Before selection, balances remain neutral. Switching identity or group requires finishing or explicitly cancelling an active draft.
+
+The language selector changes clarification/readback language and browser recognition locale: English uses `en-IN`; Hindi and Hinglish use `hi-IN`. Screen controls stay in English. All three transcript styles are accepted in every mode; mixed-script speech recognition is browser-dependent. This is a bounded command parser, not an unrestricted conversational model. Unsupported wording asks for clarification or manual entry.
+
+For Priya in Flatmates, try:
+
+> Rahul Sharma paid ₹900 for dinner. Split equally between Rahul Sharma, Rahul Singh and me.
+
+Preview: Added by Priya; Paid by Rahul Sharma; Rahul Sharma, Rahul Singh and Priya each share ₹300. See [command examples and limitations](docs/COMMANDS.md) for Hindi, Hinglish, numbers, corrections and balances.
+
+**Start microphone** first explains external speech processing, then requests browser permission. Every turn starts from that button; listening stops after 30 seconds. **Stop listening** requests final words; **Cancel entry** discards the draft. Low or unavailable confidence requires checking the editable transcript and choosing **Use these words**, or its distinct spoken equivalent in a new turn. **Enter details manually** uses the same validation, preview and save path.
+
+Save only from a complete preview, using **Confirm and save** or a fresh turn saying exactly `confirm expense`, `खर्च सेव करो` or `kharcha save karo`. Generic yes/haan never saves. A microphone result containing an expense cannot save it. Select an expense to correct it through a new preview. New entries record the selected member as creator; corrections preserve that creator and record the correcting member. Historical entries without attribution show **Added by not recorded**.
+
+Balance questions use validated saved entries only, excluding drafts. Participants and equal-split intent are required; omitted participants never mean everyone. Dates default to today in IST; other/ambiguous dates require an explicit YYYY-MM-DD or the manual date field.
+
+## Speech privacy and device limitations
+
+Browser recognition and synthesis may send audio/text to an external service and may need internet access. The app does not record or store audio. Typed transcripts and unsaved drafts stay in page memory; confirmed descriptions and identities stay in this browser’s local storage. Microphone permission normally requires HTTPS or localhost. Unsupported browsers and denied permissions retain typing/manual entry.
+
+Wispr Flow is optional external dictation into the same text box. Select Hinglish explicitly in Wispr for Romanized Hindi. This app does not call a Wispr API or supply an API key. Readback needs an installed matching English/Hindi voice; otherwise the prompt remains visible as text.
+
+Automated speech doubles verify lifecycle/error handling, not recognition accuracy. Desktop in-app Chromium browser flows and narrow viewport checks passed using typed transcripts. Actual spoken input/readback on desktop Chrome and Android Chrome were **not tested**; no human audio/Android device was available. Do not treat these simulations as evidence of real English/Hindi/Hinglish recognition accuracy. See [verification notes](docs/PHASE_4_VERIFICATION.md).
 
 ## Simplify balances
 
@@ -40,13 +64,13 @@ Failed writes keep the preview and do not change the in-memory ledger. A changed
 
 The interface follows myFinGrid’s moss, white and champagne visual direction with independently written HTML/CSS/JavaScript. Private app code and history were not copied. At the owner’s subsequent request, the actual myFinGrid logo and favicon are included under `public/assets/brand/`; see its provenance notes. System fonts avoid external requests. Splitwise’s documented group-and-expense flow informed the simpler navigation; no Splitwise assets, screenshots, personal data or code are included. See [design notes](docs/DESIGN_NOTES.md).
 
-The initial commit contains the previously uncommitted standalone scaffold plus repository setup, foundation work and this visual revision. Development used AI assistance; there is no claim of earlier commit history or fully tested ledger behavior.
+The initial commit contains the previously uncommitted standalone scaffold plus repository setup, foundation work and this visual revision. Development used AI assistance. Tests verify the supported behaviors; real-device speech accuracy remains unverified.
 
 ## Project map
 
-- `public/`: existing interface, domain, parser, storage and speech scaffolding.
+- `public/`: interface, exact money/ledger logic, multilingual parser, voice state machine, storage and browser speech adapter.
 - `server.mjs`, `scripts/`: static server and check/build scaffolding.
-- `test/`: foundation server and asset-loading tests.
+- `test/`: ledger, multilingual conversation, speech lifecycle, settlement and server tests.
 - `Dockerfile`, `docker-compose.yml`: credential-free container setup, startup verified in GitHub CI.
 - `.github/workflows/checks.yml`: syntax, test, build and container startup checks.
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md), [build log](docs/BUILD_LOG.md) and [agent guidance](AGENTS.md).

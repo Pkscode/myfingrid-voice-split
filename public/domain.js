@@ -18,6 +18,9 @@ export function validateDraft(draft, groups) {
   const group = groups.find(g => g.id === draft.groupId);
   if (!group) throw new Error('Choose an existing sample group.');
   const ids = new Set(group.members.map(m => m.id));
+  for (const field of ['actorId','createdById','updatedById']) {
+    if (draft[field] !== undefined && !ids.has(draft[field])) throw new Error('Attribution must name a member of this group.');
+  }
   if (!ids.has(draft.paidById)) throw new Error('Choose a payer from this group.');
   if (!Array.isArray(draft.participants) || !draft.participants.every(id => ids.has(id))) throw new Error('Choose participants from this group only.');
   if (typeof draft.description !== 'string' || !draft.description.trim() || draft.description.trim().length > 120) throw new Error('Describe the expense in 1–120 characters.');
@@ -54,6 +57,8 @@ export function commitDraft(state, draft) {
     description: draft.description.trim(), amount: draft.amount, paidById: draft.paidById,
     participants: [...draft.participants], shares, date: draft.date,
     version: draft.editId ? draft.baseVersion + 1 : 1,
+    ...(index >= 0 ? (state.expenses[index].createdById ? { createdById: state.expenses[index].createdById } : {}) : (draft.actorId ? { createdById: draft.actorId } : {})),
+    ...(index >= 0 && draft.actorId ? { updatedById: draft.actorId } : {}),
   };
   return {
     ...state, revision: state.revision + 1, applied: [...state.applied, draft.requestId],

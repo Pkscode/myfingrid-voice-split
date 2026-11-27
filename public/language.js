@@ -1,0 +1,49 @@
+export const locales = { en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN' };
+export const clean = text => String(text).normalize('NFKC').toLowerCase().replace(/[।.!?]+$/u, '').replace(/\s+/g, ' ').trim();
+export const digits = text => String(text).replace(/[०-९]/g, n => String(n.charCodeAt(0) - 0x966));
+export const memberName = member => member.id === 'you' ? 'Guest member' : member.name;
+const names = { 'राहुल शर्मा':'rahul sharma','राहुल सिंह':'rahul singh','राहुल':'rahul','प्रिया':'priya','आशा':'asha','कबीर':'kabir','मीरा':'meera','देव':'dev','अतिथि':'guest member','गेस्ट':'guest member' };
+export function normalizedName(text) { const value=clean(text); return names[value] || value; }
+export function matchMember(text, group, actorId = null) {
+  const value=normalizedName(text);
+  if (/^(?:i|me|myself|mai|main|maine|mene|mera|mere|mujhe|मैं|मैने|मैंने|मुझे|मेरे|मेरा)$/u.test(value)) return group.members.filter(m=>m.id===actorId);
+  const exact=group.members.filter(m=>clean(memberName(m))===value || (m.id==='you' && /^(?:guest|guest member)$/.test(value)));
+  return exact.length?exact:group.members.filter(m=>clean(memberName(m)).split(' ').includes(value));
+}
+export const groupAliases = { flat:['flatmates','फ्लैटमेट्स','flatmates group'],trip:['goa weekend','गोवा वीकेंड','गोवा वीकेंड ग्रुप'],studio:['studio partners','स्टूडियो पार्टनर्स'] };
+export function mentionedGroups(text,groups) {
+  const value=clean(text);
+  return groups.filter(g=>(groupAliases[g.id] || [g.name]).some(alias=>new RegExp('(?:^|[^\\p{L}\\p{N}])'+alias+'(?=$|[^\\p{L}\\p{N}])','u').test(value)));
+}
+export const isConfirm = text => /^(?:confirm expense|खर्च सेव करो|kharcha save karo)$/u.test(clean(text));
+export const isCancel = text => /^(?:cancel|cancel expense|discard|रद्द करो|रद्द|cancel karo|radd karo)$/u.test(clean(text));
+export const isAccept = text => /^(?:use these words|इन शब्दों का उपयोग करो|यही शब्द इस्तेमाल करो|yehi shabd istemal karo)$/u.test(clean(text));
+export const isBalanceQuery = text => /\b(?:owe|owed|balances?|hisab|hisaab|bakaya)\b|बकाया|हिसाब|कितना (?:देना|लेना)|kitna (?:dena|lena)/iu.test(text);
+const prompts = {
+ identity:["Who’s adding this expense? Choose or say one member’s full name.",'यह खर्च कौन जोड़ रहा है? सदस्य का पूरा नाम बताएं।','Yeh kharcha kaun jod raha hai? Member ka poora naam bataiye.'],
+ entry:['Describe an expense, ask for balances, or use the manual form.','खर्च बताएं, बकाया पूछें, या फॉर्म भरें।','Kharcha bataiye, balance poochhiye, ya form bhariye.'],
+ group:['Which group is this for?','यह किस ग्रुप का खर्च है?','Yeh kis group ka kharcha hai?'],
+ amount:['What is the total amount in rupees?','कुल कितने रुपये हुए?','Kul kitne rupaye hue?'],
+ description:['What was the expense for?','खर्च किस चीज़ का था?','Kharcha kis cheez ka tha?'],
+ payer:['Who paid? Choose or say one full name.','पैसे किसने दिए? पूरा नाम बताएं।','Paise kisne diye? Poora naam bataiye.'],
+ member:['Which member did you mean? Choose a full name.','कौन सा सदस्य? पूरा नाम चुनें।','Kaun sa member? Poora naam chuniye.'],
+ participants:['Who should share this expense? Say names or everyone.','किन लोगों में बांटना है? नाम या सब लोग बोलें।','Kin logon mein baantna hai? Naam ya sab log boliye.'],
+ method:['Should this be split equally?','क्या बराबर बांटना है?','Kya barabar baantna hai?'],
+ date:['Which date? Enter or say YYYY-MM-DD, or use the date field.','कौन सी तारीख? YYYY-MM-DD बताएं या तारीख का फील्ड भरें।','Kaun si tareekh? YYYY-MM-DD bataiye ya date field bhariye.'],
+ repair:['Please clarify the expense, or edit the manual form.','कृपया खर्च स्पष्ट करें या फॉर्म में सुधार करें।','Kharcha saaf bataiye ya form mein sudhaar kariye.'],
+ preview:['Review the identities and shares. Say “confirm expense” to save, or cancel.','नाम और हिस्से जांचें। बचाने के लिए “खर्च सेव करो” बोलें, या रद्द करें।','Naam aur shares jaanchiye. Save karne ke liye “kharcha save karo” boliye, ya cancel kariye.'],
+ review:['Check the transcript. Choose “Use these words”, or say it in a new turn.','पहले लिखे हुए शब्द जांचें। “Use these words” चुनें या “यही शब्द इस्तेमाल करो” बोलें।','Pehle likhe hue shabd jaanchiye. “Use these words” chuniye ya “yehi shabd istemal karo” boliye.'],
+ unsupported:['Only equal splits are supported. Say equally or cancel.','अभी सिर्फ बराबर हिस्से समर्थित हैं। बराबर या रद्द बोलें।','Abhi sirf barabar shares supported hain. Barabar ya cancel boliye.'],
+ cancelled:['Entry cancelled. Nothing was saved.','खर्च रद्द हुआ। कुछ सेव नहीं हुआ।','Kharcha cancel hua. Kuch save nahi hua.'],
+ saved:['Expense saved on this device.','खर्च इस डिवाइस पर सेव हुआ।','Kharcha is device par save hua.'],
+ failed:['Could not save. Your preview is kept.','सेव नहीं हुआ। आपका प्रीव्यू सुरक्षित है।','Save nahi hua. Aapka preview yahin hai.'],
+ finish:['Finish or cancel this draft before changing identity, group or starting another entry.','पहले यह खर्च पूरा करें या रद्द करें। फिर सदस्य या ग्रुप बदलें।','Pehle yeh kharcha poora kariye ya cancel kariye. Phir member ya group badaliye.'],
+ early:['Nothing can be saved before a complete preview.','पूरा प्रीव्यू बनने से पहले सेव नहीं होगा।','Poora preview banne se pehle save nahi hoga.'],
+ speechError:['Voice stopped. Your draft is kept; retry or type.','आवाज़ रुक गई। खर्च सुरक्षित है; दोबारा बोलें या टाइप करें।','Voice ruk gayi. Draft yahin hai; dobara boliye ya type kariye.'],
+};
+export function prompt(code,language='en') { return prompts[code]?.[language==='hi'?1:language==='hinglish'?2:0] || prompts.repair[0]; }
+export function previewText(draft,groups,language='en') {
+  const group=groups.find(g=>g.id===draft.groupId),name=id=>memberName(group.members.find(m=>m.id===id));
+  const labels=language==='hi'?['ग्रुप','खर्च','कुल','जोड़ने वाले','पैसे देने वाले']:language==='hinglish'?['Group','Kharcha','Total','Jodne wale','Paise dene wale']:['Group','Expense','Total','Added by','Paid by'];
+  return `${labels[0]}: ${group.name}. ${labels[1]}: ${draft.description}. ${labels[2]}: ₹${(draft.amount/100).toFixed(2)}. ${draft.editId?(language==='hi'?'सुधारने वाले':language==='hinglish'?'Sudhaarne wale':'Correcting by'):labels[3]}: ${name(draft.actorId)}. ${labels[4]}: ${name(draft.paidById)}. ${draft.date}.`;
+}

@@ -1,4 +1,7 @@
 import { balances, simplifyBalances, money, today, validateDraft, commitDraft } from './domain.js';
+import { VoiceFlow, balanceText } from './conversation.js';
+import { memberName, prompt, previewText } from './language.js';
+import { createSpeech } from './speech.js';
 import { parseMoney } from './numbers.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 
@@ -7,6 +10,8 @@ const storage = { getItem: key => window.localStorage.getItem(key), setItem: (ke
 let snapshot = load(storage);
 let state = snapshot.state;
 let activeGroup = state.groups[0];
+const actors = new Map();
+let flow=null, language='en', micConsent=false, manualDirty=false;
 let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw, ledgerChanged = false;
 function element(tag, text, className) {
   const node = document.createElement(tag); node.textContent = text;
@@ -15,19 +20,19 @@ function element(tag, text, className) {
 }
 function openDialog(dialog, event) {
   dialog.showModal();
-  if (event.detail && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(.22,1,.36,1)'});
+  if (event?.detail && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(.22,1,.36,1)'});
 }
 function sharesIn(container, shares, group) {
   container.replaceChildren(...shares.map(share => {
     const row = element('div', '', 'share-row');
-    row.append(element('span', group.members.find(m=>m.id===share.memberId).name), element('strong', money(share.amount)));
+    row.append(element('span', memberName(group.members.find(m=>m.id===share.memberId))), element('strong', money(share.amount)));
     return row;
   }));
 }
 function showExpense(expense, group, event) {
   selectedExpense = expense;
   $('detailHeading').textContent = expense.description;
-  $('detailMeta').textContent = `${group.members.find(m=>m.id===expense.paidById).name} paid · ${expense.date} · ${group.name}`;
+  $('detailMeta').textContent = `${memberName(group.members.find(m=>m.id===expense.paidById))} paid · ${expense.date} · ${group.name} · ${attribution(expense,group)}`;
   $('detailAmount').textContent = money(expense.amount);
   sharesIn($('detailShares'),expense.shares,group);
   openDialog($('detailDialog'),event);
@@ -45,22 +50,24 @@ function render(group) {
   const payments=simplifyBalances(state,group.id);
   $('simplifiedPayments').replaceChildren(...payments.map(payment=>{
     const row=element('div','','payment-row');
-    const from=group.members.find(m=>m.id===payment.fromId).name;
-    const to=group.members.find(m=>m.id===payment.toId).name;
+    const from=memberName(group.members.find(m=>m.id===payment.fromId));
+    const to=memberName(group.members.find(m=>m.id===payment.toId));
     row.append(element('span',`${from} → ${to}`),element('strong',money(payment.amount)));
     return row;
   }));
   if(!payments.length)$('simplifiedPayments').append(element('p','All settled. No payments needed.','field-hint'));
   const nets = balances(state, group.id);
-  const mine = nets.find(member => member.id === group.me).net;
-  $('balanceLabel').textContent = mine < 0 ? 'You owe' : mine > 0 ? 'You are owed' : 'All settled';
-  $('myBalance').textContent = money(Math.abs(mine));
+  const actor=actors.get(group.id), mine=nets.find(member=>member.id===actor)?.net;
+  $('actorLabel').textContent=actor?`Adding as: ${memberName(group.members.find(m=>m.id===actor))}`:'Choose a demo member to personalize balances.';
+  $('switchIdentity').textContent=actor?'Switch':'Choose member';
+  $('balanceLabel').textContent = mine === undefined ? 'Group balances' : mine < 0 ? 'You owe' : mine > 0 ? 'You are owed' : 'All settled';
+  $('myBalance').textContent = mine===undefined?'Select a member':money(Math.abs(mine));
   $('memberCount').textContent = `${nets.length} people`;
   $('members').replaceChildren(...nets.map(member => {
     const card = element('div', '', 'member');
     const info = element('div', '');
-    info.append(element('strong', member.name), element('small', member.net === 0 ? 'Settled up' : `${member.net < 0 ? 'Owes' : 'Gets back'} ${money(Math.abs(member.net))}`, member.net > 0 ? 'positive' : ''));
-    card.append(element('span', member.name.split(' ').map(name => name[0]).join(''), 'avatar'), info);
+    info.append(element('strong', memberName(member)+(member.id===actor?' (you)':'')), element('small', member.net === 0 ? 'Settled up' : `${member.net < 0 ? 'Owes' : 'Gets back'} ${money(Math.abs(member.net))}`, member.net > 0 ? 'positive' : ''));
+    card.append(element('span', memberName(member).split(' ').map(name => name[0]).join(''), 'avatar'), info);
     return card;
   }));
   const expenses = state.expenses.filter(expense => expense.groupId === group.id);
@@ -69,13 +76,13 @@ function render(group) {
     const row = element('button', '', 'expense');
     row.type = 'button';
     const info = element('div', '', 'expense-info');
-    const payer = group.members.find(member => member.id === expense.paidById).name;
+    const payer = memberName(group.members.find(member => member.id === expense.paidById));
     info.append(element('strong', expense.description), element('p', `${payer} paid · Split equally`));
     const date = element('span', new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(expense.date + 'T00:00:00Z')), 'expense-date');
     date.append(element('strong', String(Number(expense.date.slice(-2)))));
     const amount = element('span', money(expense.amount), 'expense-amount');
-    const myShare = expense.shares.find(share => share.memberId === group.me)?.amount || 0;
-    amount.append(element('small', `Your share ${money(myShare)}`));
+    const myShare = expense.shares.find(share => share.memberId === actor)?.amount || 0;
+    amount.append(element('small', actor?`Your share ${money(myShare)}`:'Equal split'));
     row.append(date, info, amount);
     row.addEventListener('click', event => showExpense(expense, group, event));
     return row;
@@ -91,9 +98,9 @@ function renderLists() {
     button.addEventListener('click',()=>{showView('groups');render(group);}); $('groups').append(button);
     const card=element('button','','directory-group'); card.type='button';
     const label=element('span','','directory-info');label.append(element('strong',group.name),element('small',`${group.members.length} members · ${group.type}`));
-    const net=balances(state,group.id).find(m=>m.id===group.me).net;
+    const net=balances(state,group.id).find(m=>m.id===actors.get(group.id))?.net;
     const balance=element('span','',net<0?'directory-balance owes':'directory-balance');
-    balance.append(element('small',net<0?'you owe':net>0?'you are owed':'settled up'),element('strong',money(Math.abs(net))));
+    balance.append(element('small',net===undefined?'choose member':net<0?'you owe':net>0?'you are owed':'settled up'),element('strong',net===undefined?'View group':money(Math.abs(net))));
     card.append(element('span',group.name[0],'directory-icon'),label,balance);
     card.addEventListener('click',()=>{showView('groups');render(group);});$('groupCards').append(card);
   }
@@ -121,49 +128,125 @@ function showView(view) {
   $('activityTab').setAttribute('aria-current',view==='activity'?'page':'false');
 }
 function showGroups(){showView('groups');document.body.dataset.groupOpen='false';}
+function attribution(expense,group) {
+  const name=id=>memberName(group.members.find(m=>m.id===id));
+  return `Added by ${expense.createdById?name(expense.createdById):'not recorded'}${expense.updatedById?` · Corrected by ${name(expense.updatedById)}`:''}`;
+}
 function fillMembers(expense) {
   const group=state.groups.find(g=>g.id===$('entryGroup').value);
-  $('paidBy').replaceChildren(...group.members.map(m=>{const o=element('option',m.name);o.value=m.id;return o;}));
-  $('paidBy').value=expense?.paidById || group.me;
+  const empty=element('option','Choose payer');empty.value='';
+  $('paidBy').replaceChildren(empty,...group.members.map(m=>{const o=element('option',memberName(m));o.value=m.id;return o;}));
+  $('paidBy').value=expense?.paidById || actors.get(group.id) || '';
   $('participants').replaceChildren(...group.members.map(m=>{
     const label=element('label','');const input=document.createElement('input');input.type='checkbox';input.value=m.id;
-    input.checked=Boolean(expense?.participants.includes(m.id));label.append(input,document.createTextNode(m.name));return label;
+    input.checked=Boolean(expense?.participants?.includes(m.id));label.append(input,document.createTextNode(memberName(m)));return label;
   }));
 }
-function startEntry(event, expense=null) {
-  draft=expense?{editId:expense.id,baseVersion:expense.version,requestId:crypto.randomUUID()}:{requestId:crypto.randomUUID()};
-  entryRaw=snapshot.raw;
-  $('composerHeading').textContent=expense?'Correct expense':'Add expense';
-  $('composerGroup').textContent='INR · Equal split';
-  $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
-  $('entryGroup').value=expense?.groupId || activeGroup.id;$('entryGroup').disabled=Boolean(expense);
-  $('description').value=expense?.description || '';
-  $('amount').value=expense?(expense.amount/100).toFixed(2):'';$('expenseDate').value=expense?.date || today();
-  fillMembers(expense);$('commandForm').hidden=false;$('savePreview').hidden=true;
-  $('assistantText').textContent='Nothing is saved until you confirm.';
-  $('confirmExpense').disabled=false;
-  openDialog($('expenseDialog'),event);$('description').focus();
+function syncForm(value) {
+  $('description').value=value?.description || '';
+  $('amount').value=value?.amount?(value.amount/100).toFixed(2):'';
+  $('expenseDate').value=value?.date || today();fillMembers(value);
 }
-$('entryGroup').addEventListener('change',()=>fillMembers());
+const speech=createSpeech(window,{
+  onText(text,confidence,ticket){if(!flow)return;$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
+  onState(status){$('voiceStatus').textContent=status==='listening'?'Listening… (up to 30 seconds)':'Microphone off';$('stopVoice').hidden=status!=='listening';$('startVoice').hidden=status==='listening';},
+  onError(message){$('voiceStatus').textContent=message;if(flow){flow.message=prompt('speechError',language);showFlow();}}
+});
+function showFlow(read=false) {
+  if(!flow)return;
+  if($('entryGroup').value!==flow.groupId){$('entryGroup').value=flow.groupId;syncForm(flow.expense);}
+  const name=flow.actorId?memberName(flow.group.members.find(m=>m.id===flow.actorId)):null;
+  $('entryActor').textContent=name?`Adding as: ${name}`:'Demo member not selected · Not an authenticated identity';
+  $('changeEntryIdentity').hidden=!name;
+  $('manualDetails').hidden=!name || flow.phase==='preview' || flow.phase==='saving';
+  $('assistantText').textContent=flow.message;$('assistantDetail').textContent=flow.detail;
+  $('useTranscript').textContent=flow.pending?'Use these words':'Continue';
+  $('clarificationChoices').replaceChildren(...(flow.pending?[]:flow.choices).map(choice=>{
+    const button=element('button',choice.label,'button');button.type='button';
+    button.onclick=()=>{speech.stop();flow.invalidate();handle(flow.choose(choice.value));};return button;
+  }));
+  const preview=['preview','saving'].includes(flow.phase);
+  $('savePreview').hidden=!preview;$('confirmExpense').disabled=saving || Boolean(flow.pending);
+  if(preview){
+    draft=flow.draft;
+    const summary=previewText(draft,state.groups,language);
+    $('previewSummary').textContent=summary+(flow.expense?` ${attribution(flow.expense,flow.group)} · Correcting as ${name}`:'');
+    sharesIn($('previewShares'),validateDraft(draft,state.groups),flow.group);
+  }
+  if(read){
+    const shares=preview?validateDraft(flow.draft,state.groups).map(s=>`${memberName(flow.group.members.find(m=>m.id===s.memberId))}: ${money(s.amount)}`).join('. '):'';
+    speech.speak(flow.message+(preview?' '+previewText(flow.draft,state.groups,language)+' '+shares:''),micConsent&&$('readback').checked,language);
+  }
+}
+function handle(action={}) {
+  if(!flow)return;
+  if(action.cancel){const message=flow.message;$('expenseDialog').close();$('ledgerStatus').textContent=message;return;}
+  if(action.balance){
+    const saved=load(storage);
+    if(saved.error){flow.message=prompt('failed',language);flow.detail=saved.error;}
+    else{flow.message=balanceText(saved.state,action.groupId,action.actorId,language);flow.detail='Saved entries only. Drafts excluded.';}
+  }
+  if(action.identity || action.preview){renderLists();render(activeGroup);syncForm(flow.draft || flow.expense);}
+  showFlow(true);
+  if(action.save)saveExpense(action.draft);
+}
+function startEntry(event, expense=null) {
+  entryRaw=snapshot.raw;manualDirty=false;draft=null;
+  flow=new VoiceFlow({groups:state.groups,groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language});
+  $('composerHeading').textContent=expense?'Correct expense':'Add expense';$('composerGroup').textContent='INR · Equal split';
+  $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
+  $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
+  $('voiceLanguage').value=language;$('transcript').value='';$('micPrivacy').hidden=true;
+  $('manualDetails').open=false;$('commandForm').hidden=false;syncForm(expense);showFlow();
+  $('voiceStatus').textContent=speech.supported?'Microphone off':'Browser speech unavailable. Type or use device dictation.';
+  openDialog($('expenseDialog'),event);
+}
+function switchMember(){
+  speech.stop();speech.cancelReadback();flow.invalidate();
+  if(flow.dirty || manualDirty || flow.pending){flow.message=prompt('finish',language);showFlow();return;}
+  flow.actorId=null;flow.phase='identity';flow.message=prompt('identity',language);showFlow();
+}
+$('changeEntryIdentity').onclick=switchMember;
+$('switchIdentity').onclick=event=>{startEntry(event);switchMember();};
+$('entryGroup').addEventListener('change',()=>{
+  speech.stop();speech.cancelReadback();flow.invalidate();
+  if(flow.dirty || manualDirty || flow.pending){$('entryGroup').value=flow.groupId;flow.message=prompt('finish',language);showFlow();return;}
+  flow=new VoiceFlow({groups:state.groups,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language});syncForm();showFlow();
+});
 $('addExpenseButton').addEventListener('click',event=>startEntry(event));
 $('editExpense').addEventListener('click',event=>{$('detailDialog').close();startEntry(event,selectedExpense);});
+$('transcriptForm').onsubmit=event=>{
+  event.preventDefault();speech.stop();speech.cancelReadback();flow.invalidate();
+  if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}
+  handle(flow.pending?flow.acceptTranscript($('transcript').value):flow.submit($('transcript').value));
+};
+function startMicrophone(){if(!flow || saving)return;if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}speech.start(language,flow.ticket());}
+$('startVoice').onclick=()=>{if(!micConsent){$('micPrivacy').hidden=false;return;}startMicrophone();};
+$('allowMicrophone').onclick=()=>{micConsent=true;$('readback').checked=true;$('micPrivacy').hidden=true;startMicrophone();};
+$('keepTyping').onclick=()=>{$('micPrivacy').hidden=true;$('transcript').focus();};
+$('stopVoice').onclick=()=>speech.finish();
+$('cancelEntry').onclick=()=>{if(!saving)$('expenseDialog').close();};
+$('voiceLanguage').onchange=()=>{speech.dispose();language=$('voiceLanguage').value;flow.setLanguage(language);showFlow();};
+$('readback').onchange=()=>{if(!$('readback').checked)speech.cancelReadback();};
+$('commandForm').oninput=()=>{
+  speech.dispose();flow.invalidate();manualDirty=true;
+  flow.phase='entry';flow.session=null;flow.pending=null;flow.queued=null;draft=null;$('savePreview').hidden=true;
+};
 $('commandForm').addEventListener('submit',event=>{
-  event.preventDefault();
+  event.preventDefault();speech.dispose();flow.invalidate();
   try {
-    draft={...draft,groupId:$('entryGroup').value,description:$('description').value,amount:parseMoney($('amount').value),date:$('expenseDate').value,paidById:$('paidBy').value,participants:[...$('participants').querySelectorAll('input:checked')].map(i=>i.value)};
-    const shares=validateDraft(draft,state.groups), group=state.groups.find(g=>g.id===draft.groupId);
-    $('previewSummary').textContent=`${group.name} · ${draft.description.trim()} · ${money(draft.amount)} · ${group.members.find(m=>m.id===draft.paidById).name} paid · ${draft.date}`;
-    sharesIn($('previewShares'),shares,group);$('commandForm').hidden=true;$('savePreview').hidden=false;
-    $('assistantText').textContent='Review every share. Confirm to save, or close to cancel.';$('confirmExpense').focus();
-  } catch(error){$('assistantText').textContent=error.message;}
+    const value={requestId:flow.requestId,...(flow.expense?{editId:flow.expense.id,baseVersion:flow.expense.version}:{}),groupId:flow.groupId,description:$('description').value,amount:parseMoney($('amount').value),date:$('expenseDate').value,paidById:$('paidBy').value,participants:[...$('participants').querySelectorAll('input:checked')].map(i=>i.value)};
+    const action=flow.manual(value);manualDirty=false;handle(action);$('confirmExpense').focus();
+  } catch(error){flow.detail=error.message;showFlow();}
 });
-$('backToEntry').addEventListener('click',()=>{$('commandForm').hidden=false;$('savePreview').hidden=true;$('description').focus();});
+$('backToEntry').onclick=()=>{speech.dispose();flow.invalidate();syncForm(flow.draft);flow.phase='entry';flow.session=null;flow.pending=null;flow.message=prompt('entry',language);flow.detail='';manualDirty=true;$('manualDetails').open=true;showFlow();$('description').focus();};
 // Web Locks coordinate this app's tabs where supported; local storage alone is not transactional.
 const locked = action => navigator.locks ? navigator.locks.request(STORAGE_KEY,action) : Promise.resolve().then(action);
-$('confirmExpense').addEventListener('click',async()=>{
-  if(saving || !draft || $('savePreview').hidden)return;
-  const submitted=structuredClone(draft), expected=entryRaw;
-  saving=true;$('confirmExpense').disabled=true;$('assistantText').textContent='Saving on this device…';
+async function saveExpense(value){
+  if(saving || !value || flow.phase!=='saving')return;
+  const submitted=structuredClone(value), expected=entryRaw, submittedFlow=flow;
+  saving=true;speech.dispose();submittedFlow.invalidate();showFlow();
+  for(const control of $('expenseDialog').querySelectorAll('button,input,select,textarea'))control.disabled=true;
   try {
     await locked(()=>{
       const current=load(storage);
@@ -172,11 +255,16 @@ $('confirmExpense').addEventListener('click',async()=>{
       const raw=next===current.state?current.raw:persist(storage,next,expected);
       snapshot={state:next,raw,error:null};
     });
-    refresh();$('expenseDialog').close();draft=null;$('ledgerStatus').textContent='Expense saved on this device.';
-  } catch(error){$('assistantText').textContent=error.message;}
-  finally{saving=false;$('confirmExpense').disabled=false;}
-});
-$('expenseDialog').addEventListener('close',()=>{draft=null;});
+    submittedFlow.saved();refresh();$('expenseDialog').close();draft=null;$('ledgerStatus').textContent=submittedFlow.message;
+  } catch(error){submittedFlow.failed(error.message);}
+  finally{
+    saving=false;
+    for(const control of $('expenseDialog').querySelectorAll('button,input,select,textarea'))control.disabled=false;
+    if(flow){$('entryGroup').disabled=Boolean(flow.expense);showFlow();}
+  }
+}
+$('confirmExpense').onclick=()=>{if(!saving&&flow)handle(flow.submit('confirm expense'));};
+$('expenseDialog').addEventListener('close',()=>{speech.dispose();flow?.close();flow=null;draft=null;});
 $('reloadLedger').addEventListener('click',()=>{snapshot=load(storage);refresh();});
 window.addEventListener('storage',event=>{
   if(event.key===STORAGE_KEY || event.key===null){ledgerChanged=true;$('simplifyDetails').open=false;$('simplifyDetails').hidden=true;$('ledgerStatus').textContent='Saved data changed in another tab. Load the latest data. Any open draft is kept; reopen it after loading to use the latest ledger.';$('reloadLedger').hidden=false;}

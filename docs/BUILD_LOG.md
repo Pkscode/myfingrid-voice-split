@@ -131,3 +131,24 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - Local syntax checks, build and whitespace checks passed.
 - Browser verified Flatmates suggestions against its displayed balances, then switched to Goa weekend: You → Asha ₹300 and Kabir → Asha ₹300 settle Asha's ₹600 receivable. Keyboard expand/collapse worked and captured browser logs contained no warnings/errors.
 - No local expenses or payments were changed during the browser check. CI results are attached to the published commit. Global minimum-transfer optimization and actual payment recording were not implemented.
+
+## Phase 4 — multilingual voice and speaker identity — 27 November 2026 (IST)
+
+### Changes
+- Implemented group-scoped page-session speaker selection with spoken/choice input, neutral balances before selection, Adding as / Switch, and identity freeze during drafts. Legacy `you` remains the stored identifier and displays as Guest member. Speaker/pronouns remain separate from payer.
+- Added bounded English, Hindi and Hinglish interpretation, mixed-script aliases, Hindi/Roman number words, Devanagari digits, Indian units and quarter expressions. Exact paise and the existing deterministic equal-split/settlement mathematics are preserved. Ambiguous/unknown names, missing participants/method, unsupported splits and dates ask focused clarifications.
+- Connected microphone start/stop/cancel, privacy explanation before permission, listening status, 30-second limit, confidence review and matching-language optional readback. Generation tickets reject duplicate/late callbacks. No new dependency, key, model, API integration or shared backend.
+- Unified manual/voice preview and existing locked snapshot/version/request-aware save path. Explicit confirmation only, after preview; uncertain words require acceptance, generic yes/haan never saves. Failed writes keep the preview and request for retry.
+- New entries record selected creator; corrections preserve creator and record correcting member. Optional attribution is membership-validated; historical records stay unattributed. Balance answers read validated saved records, excluding drafts.
+- Added command/privacy/device-limit documentation, optional PORT example, working guidance and approved Phase 4 scope. Retained actual brand assets and responsive glass surfaces; clarification appears before the input.
+
+### Verification
+- 37 automated tests pass, including all existing ledger/storage/server/settlement tests and 2,000 generated ledger cases. New cases cover all three transcript styles/mixed scripts, amounts, identity/payer separation, per-group selection, pronouns, ambiguous/unknown names, participants, dates, unsupported splits, attribution/backward compatibility, early/generic/uncertain/duplicate/stale confirmation, cancellation, correction versions and failed-save retry.
+- Controlled speech substitutes verify locale selection, confidence handling, errors/denial, unsupported recognition, timeout, stop/final result, readback matching/cleanup and late/duplicate callbacks. They are not evidence of actual microphone accuracy.
+- Syntax, build and whitespace checks passed locally. Docker is unavailable locally; the public commit's GitHub checks run actual Docker Compose startup plus health/main/asset checks without secrets.
+- Browser checked desktop and phone viewport flows: first identity/neutral balances, Rahul clarification, ₹900/three ₹300 preview, explicit save/reload, Hindi ₹1,200 correction preserving Priya's creator and recording Rahul Singh, Hinglish dedh sau/two ₹75 preview and cancellation, saved-only balance answers, group-specific Asha selection, manual ₹100.01/₹50.01+₹50 preview and cancellation, privacy/typing fallback. No horizontal phone overflow; preview actions reachable; captured browser error log empty.
+- A fictional Phase 4 dinner test expense remains in the local browser ledger at ₹1,200 after correction. No reset or source fixture change was made. Local screenshots are ignored.
+
+### Remaining limits
+- Actual spoken English/Hindi/Hinglish recognition and audible readback on desktop Chrome and Android Chrome were not run: no human audio source/Android device was available. Mixed-language recognition remains browser-dependent, and a matching installed readback voice is required. See docs/PHASE_4_VERIFICATION.md for the explicit device checklist.
+- This is a fictional device-local prototype. Member selection is not authentication. No invitations/shared access controls, deployment, money transfer or contest submission were added.
