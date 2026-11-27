@@ -14,6 +14,7 @@ export function splitEqual(amount, memberIds, payerId) {
   return memberIds.map(memberId => ({ memberId, amount: base + (memberId === recipient ? amount % memberIds.length : 0) }));
 }
 export function validateDraft(draft, groups) {
+  if (!draft || typeof draft !== 'object') throw new Error('Invalid expense.');
   const group = groups.find(g => g.id === draft.groupId);
   if (!group) throw new Error('Choose an existing sample group.');
   const ids = new Set(group.members.map(m => m.id));
@@ -39,6 +40,9 @@ export function commitDraft(state, draft) {
   if (state.applied.includes(draft.requestId)) return state;
   const index = draft.editId ? state.expenses.findIndex(e => e.id === draft.editId && e.groupId === draft.groupId) : -1;
   if (draft.editId && (index < 0 || state.expenses[index].version !== draft.baseVersion)) throw new Error('This expense changed. Reload it before making a correction.');
+  if (!draft.editId && state.expenses.some(e => e.id === draft.requestId)) throw new Error('This expense identifier already exists. Start a new entry.');
+  if (draft.editId && (!Number.isSafeInteger(draft.baseVersion) || draft.baseVersion < 1)) throw new Error('Invalid correction version.');
+  if (!Number.isSafeInteger(state.revision + 1)) throw new Error('Ledger revision limit reached. Export your data.');
   const expense = {
     id: draft.editId || draft.requestId, groupId: draft.groupId,
     description: draft.description.trim(), amount: draft.amount, paidById: draft.paidById,
@@ -68,7 +72,7 @@ export function seedState() {
   return state;
 }
 export function validateState(state) {
-  if (!state || state.schema !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 || !Array.isArray(state.groups) || !Array.isArray(state.expenses) || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string')) throw new Error('Saved data has an unsupported format.');
+  if (!state || state.schema !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 || !Array.isArray(state.groups) || !Array.isArray(state.expenses) || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && id) || new Set(state.applied).size !== state.applied.length) throw new Error('Saved data has an unsupported format.');
   const samples = seedState().groups;
   if (JSON.stringify(state.groups) !== JSON.stringify(samples)) throw new Error('Saved sample groups are invalid.');
   const ids = new Set();

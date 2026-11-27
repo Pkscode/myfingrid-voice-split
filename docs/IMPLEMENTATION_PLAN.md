@@ -1,6 +1,6 @@
 # myFinGrid Voice Split — delivery plan
 
-Current progress: Steps 1 and 2 completed locally; the owner subsequently requested a simpler myFinGrid-inspired glass interface and authorized public source publication. See BUILD_LOG.md for observed verification and publication status. The phases below remain the delivery baseline.
+Current progress: Steps 1 and 2 completed; Step 3 local ledger implemented with verification recorded in BUILD_LOG.md; the owner subsequently requested a simpler myFinGrid-inspired glass interface and authorized public source publication. See BUILD_LOG.md for observed verification and publication status. The phases below remain the delivery baseline.
 
 Original status: planning baseline, 27 November 2026. Implementation is paused while this plan is presented. A fresh local repository and partial, untested scaffolding already exist. No public GitHub repository, runnable release or deployment has been published. A private, unpublished Sites project has been reserved for preview hosting.
 

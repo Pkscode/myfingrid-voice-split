@@ -3,7 +3,7 @@
 ## Scope and source of truth
 - Work only in `/Users/priyanshtyagi/voice-split`, an independent repository. Do not move implementation into the empty `myFinGrid-VoiceSplit` workspace without an explicit change of scope.
 - Follow `docs/IMPLEMENTATION_PLAN.md`; record each completed step, changes, checks actually run and remaining limits in `docs/BUILD_LOG.md`.
-- Current scope: revise the foundation UI using myFinGrid visual direction, simplify interactions, and publish the owner-approved standalone source repository. Ledger persistence and complete voice interaction remain later steps.
+- Current scope: Step 3 reliable local ledger, with typed entry, explicit confirmation, corrections, storage recovery and tests. Stop after Step 3 verification and publication; full voice interaction is Step 4.
 - Do not copy private myFinGrid source, history, schema, customer data, credentials, configuration or internal documents. Use fictional fixtures only. Exception: the owner explicitly requested reuse of the logo and favicon; keep these in `public/assets/brand/` with provenance.
 
 ## Ponytail (full)

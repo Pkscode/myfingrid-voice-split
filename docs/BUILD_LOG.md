@@ -94,3 +94,25 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - Browser checks at 390 px covered group directory, opening Flatmates, return to Groups with focus restoration, Activity, Studio supplies share details, Add expense sheet, About, and Escape dismissal.
 - 320 px phone layout and 1180 px desktop layout had no horizontal document overflow. Desktop group switching worked after viewport changes. No warnings or errors appeared in captured browser logs. Temporary viewport overrides were reset.
 - Ledger persistence and actual speech remain later implementation steps. Real device keyboard/safe-area behavior was not tested; phone checks used browser viewport emulation.
+
+## Step 3 — Reliable local ledger — 27 November 2026 (IST)
+
+### Changes
+- Enabled typed expense entry with explicit group, payer, participants, amount and IST calendar date; exact share review precedes a separate Confirm and save action. Closing without confirmation leaves saved data unchanged.
+- Connected local persistence, reload, group balances and activity refresh. Added corrections that replace one record with a version check, stable request IDs and duplicate protection.
+- Preserved unreadable saved data for raw JSON export; blocked saves on corrupt/denied storage. Failed writes retain the open preview and do not update the displayed ledger.
+- Added snapshot checks for changes in other tabs and Web Locks coordination where supported. Documented local storage limitations and memory-only drafts.
+- Added JSON export plus separately confirmed reset scoped to this app's key; reset cancellation leaves data untouched.
+- Fixed a negative-amount parsing bug, record identifier collisions and duplicate applied identifiers discovered by failing tests. No packages added.
+
+### Verification
+- 14 tests pass, covering integer paise bounds, decimal/Indian amounts, tiny/non-divisible splits, IST dates, participant and group validation, immutable commits, isolated balances, duplicate requests, correction integrity, stale edits, corrupt/denied/full storage, failed-write rollback, reset isolation and retry after a failed correction.
+- Local syntax check and static build pass.
+- Browser verified ₹10.01 preview as ₹3.35 + ₹3.33 + ₹3.33, explicit save and reload persistence. A correction to ₹15 replaced the entry once; another tab's older ₹12 correction was rejected with its preview retained.
+- A cancelled ₹22 correction left the stored amount at ₹15. Downloaded JSON contained five expenses (four samples and the test entry), with the correction saved once. Reset confirmation was opened and cancelled without writing.
+- The narrow-phone form was inspected and date/amount fields stacked at small widths for readability. Actual microphone, real phone keyboard and device safe areas were not tested.
+- Full/denied/corrupt storage and confirmed reset were verified with isolated storage doubles, not by disrupting the user's browser storage. A fictional `Step 3 tea` test expense remains in the local browser ledger; it is not in source fixtures.
+
+### Boundary
+- Stop after Step 3. Voice parsing, recognition, readback and clarification remain Step 4.
+- No staging/production deployment or contest submission. CI publication results are available on the corresponding commit's checks; Docker remains unavailable locally.

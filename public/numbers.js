@@ -31,7 +31,9 @@ export function integerWords(text) {
   return sum + (pending.length ? chunk(pending) : 0);
 }
 export function parseMoney(raw) {
+  if (typeof raw !== 'string' || /^\s*-/.test(raw)) throw new Error('Enter a positive rupee amount.');
   const text = raw.toLowerCase().replace(/₹|\brs\.?\s*|\binr\s*|\brupees?\b/g, '').trim();
+  if (text.startsWith('-')) throw new Error('Enter a positive rupee amount.');
   let paise;
   if (/^[\d,.]+$/.test(text)) {
     if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(text)) throw new Error('Use a valid rupee amount with at most two decimal places.');

@@ -26,7 +26,7 @@ test('health and main screen work without credentials', async () => {
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
   const html = await response.text();
-  assert.match(html, /Foundation preview/);
+  assert.match(html, /Local ledger/);
   // Every local script, stylesheet and icon referenced by the screen must load.
   for (const [, path] of html.matchAll(/(?:src|href)="(\/[^"#]+)"/g)) {
     const asset = await fetch(base + path);
