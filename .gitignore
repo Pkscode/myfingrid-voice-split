@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+.env*
+!.env.example
+coverage/
+.local/
+*.tgz
+*.tar.gz
+
+# Local hosting metadata and credentials
+.openai/
+*.log
+*.pem
+*.key

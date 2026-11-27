@@ -1,0 +1,30 @@
+name: Foundation checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Start container without secrets
+        run: |
+          docker compose up --build -d
+          for attempt in $(seq 1 30); do
+            if curl --fail http://127.0.0.1:8080/health; then break; fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:8080/health
+          curl --fail http://127.0.0.1:8080/ | grep 'Foundation preview'
+          curl --fail http://127.0.0.1:8080/app.js
+      - name: Container logs and cleanup
+        if: always()
+        run: |
+          docker compose logs
+          docker compose down

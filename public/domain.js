@@ -1,0 +1,82 @@
+export const MAX_AMOUNT = 1_000_000_000; // ₹1 crore, in paise.
+export const money = (paise) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(paise / 100);
+export const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+export function validDate(value) {
+  if (!/^20\d\d-\d\d-\d\d$/.test(value || '')) return false;
+  const d = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(d.valueOf()) && d.toISOString().slice(0, 10) === value;
+}
+export function splitEqual(amount, memberIds, payerId) {
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_AMOUNT) throw new Error('Enter an amount from ₹0.01 to ₹1,00,00,000, with at most two decimal places.');
+  if (!Array.isArray(memberIds) || !memberIds.length || new Set(memberIds).size !== memberIds.length) throw new Error('Choose at least one participant, without duplicates.');
+  const base = Math.floor(amount / memberIds.length);
+  const recipient = memberIds.includes(payerId) ? payerId : memberIds[0];
+  return memberIds.map(memberId => ({ memberId, amount: base + (memberId === recipient ? amount % memberIds.length : 0) }));
+}
+export function validateDraft(draft, groups) {
+  const group = groups.find(g => g.id === draft.groupId);
+  if (!group) throw new Error('Choose an existing sample group.');
+  const ids = new Set(group.members.map(m => m.id));
+  if (!ids.has(draft.paidById)) throw new Error('Choose a payer from this group.');
+  if (!Array.isArray(draft.participants) || !draft.participants.every(id => ids.has(id))) throw new Error('Choose participants from this group only.');
+  if (typeof draft.description !== 'string' || !draft.description.trim() || draft.description.trim().length > 120) throw new Error('Describe the expense in 1–120 characters.');
+  if (!validDate(draft.date)) throw new Error('Choose a valid calendar date from 2000–2099.');
+  return splitEqual(draft.amount, draft.participants, draft.paidById);
+}
+export function balances(state, groupId) {
+  const group = state.groups.find(g => g.id === groupId);
+  const result = group.members.map(m => ({ ...m, net: 0 }));
+  const byId = new Map(result.map(m => [m.id, m]));
+  for (const expense of state.expenses.filter(e => e.groupId === groupId)) {
+    byId.get(expense.paidById).net += expense.amount;
+    for (const share of expense.shares) byId.get(share.memberId).net -= share.amount;
+  }
+  return result;
+}
+export function commitDraft(state, draft) {
+  const shares = validateDraft(draft, state.groups);
+  if (typeof draft.requestId !== 'string' || !draft.requestId) throw new Error('This preview expired. Please start again.');
+  if (state.applied.includes(draft.requestId)) return state;
+  const index = draft.editId ? state.expenses.findIndex(e => e.id === draft.editId && e.groupId === draft.groupId) : -1;
+  if (draft.editId && (index < 0 || state.expenses[index].version !== draft.baseVersion)) throw new Error('This expense changed. Reload it before making a correction.');
+  const expense = {
+    id: draft.editId || draft.requestId, groupId: draft.groupId,
+    description: draft.description.trim(), amount: draft.amount, paidById: draft.paidById,
+    participants: [...draft.participants], shares, date: draft.date,
+    version: draft.editId ? draft.baseVersion + 1 : 1,
+  };
+  return {
+    ...state, revision: state.revision + 1, applied: [...state.applied, draft.requestId],
+    expenses: index < 0 ? [...state.expenses, expense] : state.expenses.map((e, i) => i === index ? expense : e),
+  };
+}
+export function seedState() {
+  const state = {
+    schema: 1, revision: 0, applied: [],
+    groups: [
+      { id: 'flat', name: 'Flatmates', type: 'personal', icon: 'home', color: 'blue', me: 'you', members: [{ id: 'you', name: 'You' }, { id: 'rahul-s', name: 'Rahul Sharma' }, { id: 'priya', name: 'Priya' }, { id: 'rahul-r', name: 'Rahul Singh' }] },
+      { id: 'trip', name: 'Goa weekend', type: 'personal', icon: 'sun', color: 'orange', me: 'you', members: [{ id: 'you', name: 'You' }, { id: 'asha', name: 'Asha' }, { id: 'kabir', name: 'Kabir' }] },
+      { id: 'studio', name: 'Studio partners', type: 'business', icon: 'case', color: 'purple', me: 'you', members: [{ id: 'you', name: 'You' }, { id: 'meera', name: 'Meera' }, { id: 'dev', name: 'Dev' }] },
+    ], expenses: [],
+  };
+  for (const [groupId, description, amount, paidById, participants] of [
+    ['flat', 'Sunday groceries', 84000, 'you', ['you', 'rahul-s', 'priya', 'rahul-r']],
+    ['flat', 'Dinner at home', 60000, 'priya', ['you', 'rahul-s', 'priya', 'rahul-r']],
+    ['trip', 'Beachside breakfast', 90000, 'asha', ['you', 'asha', 'kabir']],
+    ['studio', 'Studio supplies', 150000, 'meera', ['you', 'meera', 'dev']],
+  ]) state.expenses.push({ id: 'sample-' + state.expenses.length, version: 1, groupId, description, amount, paidById, participants, shares: splitEqual(amount, participants, paidById), date: today() });
+  return state;
+}
+export function validateState(state) {
+  if (!state || state.schema !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 || !Array.isArray(state.groups) || !Array.isArray(state.expenses) || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string')) throw new Error('Saved data has an unsupported format.');
+  const samples = seedState().groups;
+  if (JSON.stringify(state.groups) !== JSON.stringify(samples)) throw new Error('Saved sample groups are invalid.');
+  const ids = new Set();
+  for (const e of state.expenses) {
+    if (!e || typeof e.id !== 'string' || !e.id || ids.has(e.id) || !Number.isSafeInteger(e.version) || e.version < 1) throw new Error('Saved expense identifiers are invalid.');
+    ids.add(e.id);
+    const expected = validateDraft(e, state.groups);
+    if (JSON.stringify(expected) !== JSON.stringify(e.shares)) throw new Error('Saved expense shares do not match its amount.');
+  }
+  return state;
+}

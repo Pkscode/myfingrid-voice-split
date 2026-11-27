@@ -1,0 +1,74 @@
+# Build log
+
+## Step 1 — Repository setup — 27 November 2026 (IST)
+
+Completed locally; stopped before application implementation or publication.
+
+### Changes
+- Added `AGENTS.md` with repository boundaries, Ponytail full rules, product constraints and truthful verification requirements.
+- Added README, MIT licence, contributor guidance and security guidance.
+- Extended ignore rules to exclude local `.openai/` hosting metadata, logs and common private key files.
+- Preserved the implementation plan and all pre-existing application, server and container scaffolding.
+
+### Checks actually run
+- Inspected repository inventory, Git status, tracked-file list, branch and remotes: independent Git root at `/Users/priyanshtyagi/voice-split`, `main`, no commits, no tracked files and no configured remote.
+- Inspected package commands and existing check/build scaffolding; confirmed the referenced `public/app.js` controller is missing and the test directory is empty.
+- Verified setup documents exist, local hosting metadata and sample secret paths are ignored, and Git whitespace checks pass.
+
+### Remaining limits
+- No application tests, syntax/build, startup, browser, microphone or Docker verification run in this step; no runnable release is claimed.
+- No CI, public repository, commits, pushes, staging, deployment or contest submission created. The plan's public-repository Phase 1 exit remains pending.
+- A full provenance review and secret scan of the exact publication file list are required before publication. Ignore checks do not constitute a secret scan.
+- The separate `/Users/priyanshtyagi/myFinGrid-VoiceSplit` workspace was empty and was left untouched, following the plan's explicit repository boundary.
+
+## Step 2 — Runnable foundation — 27 November 2026 (IST)
+
+Implemented locally on `step-2-foundation`; stopped before ledger and voice workflow implementation.
+
+### Changes
+- Added the missing `public/app.js` module, reusing existing domain sample data and calculations. Group browsing renders members, expenses and balances using text nodes.
+- Added an explicit foundation preview notice. Typed examples remain editable; submission explains that no entry was saved. Microphone/readback are disabled pending Step 4, with recognition feature detection and a typing fallback message.
+- Removed the speculative public source link while publication is pending. No persistence, microphone access or network API is initiated by the foundation controller.
+- Hardened the existing static server against hidden path segments and symlinks escaping `public/`; preserved health, MIME types, HEAD support and method restrictions.
+- Added three Node server tests covering startup/health, referenced web assets, MIME types, HEAD, rejected methods and private-file/path exclusion.
+- Added CI for Node 22 syntax/tests/build plus Docker Compose health and screen/asset smoke checks. Existing credential-free Docker configuration retained.
+- Updated README startup instructions and agent step boundary. No external packages added.
+
+### Checks actually run
+- `npm run check`, `npm test` (3 passed) and `npm run build` passed locally using Node 26.0.0.
+- Repeated those commands and `npm start` in a temporary clean source copy excluding Git/local hosting metadata, output and dependencies, with a minimal environment and no project secrets. `/health` and `/app.js` returned successfully.
+- `npm start` served the local preview at port 8080. Browser smoke check verified initial Flatmates samples, switching to Goa weekend, inserting a typed example and submission's no-save notice. No warnings/errors were observed in captured browser logs. The rendered screen did not depend on microphone access.
+- Local screenshot: `.local/step-2-preview.png` (ignored, not for publication).
+- Git whitespace check passed. No remote or publication created.
+
+### Remaining limits
+- Docker is unavailable locally. CI is configured, not remotely executed; container startup and Node 22 behavior are not yet verified.
+- No clean Git clone exists because the repository still has no commits/remote; clean-copy verification is not represented as a clone test.
+- Actual unsupported-browser, mobile/responsive and microphone/readback checks were not run. Feature detection and disabled microphone do not establish speech compatibility.
+- Existing domain/parser/storage/speech scaffolding remains outside this step's correctness review. Ledger persistence, full command handling, export, reset and corrections await later steps.
+- No staging, production, public push or contest submission performed.
+
+## Foundation UI revision and source publication — 27 November 2026 (IST)
+
+Owner requested simpler myFinGrid styling, glass surfaces and public source publication. This revises Step 2 presentation without enabling later ledger or speech workflows.
+
+### Changes
+- Replaced the blue, always-visible voice workspace with independently written moss-green styling inspired by myFinGrid, frosted surfaces, a focused group expense list and one Add expense action.
+- Added read-only sample share details and a native entry dialog; removed repeated actions and unimplemented controls from the main screen.
+- Used system fonts and a newly drawn text mark; no private app code, assets, history, configuration or data copied.
+- Added pointer-only 180 ms dialog entry with instant keyboard opening/closing and reduced-motion support; reduced-transparency and forced-color fallbacks included.
+- Recorded public design references and provenance in `docs/DESIGN_NOTES.md`. The requested template-based design documents remain local deliverables, excluded from source publication.
+
+### Verification
+- Local syntax check, three server tests and static build passed after the revision.
+- Browser checks verified selected-group browsing, sample equal shares, native dialog Escape dismissal/focus return, typed submission with a no-save notice and 390 px mobile layout without horizontal overflow.
+- Reduced-motion emulation verified no active animations when opening a dialog. Temporary browser emulation is reset after verification.
+- Source publication was explicitly authorized by the owner. The initial commit includes prior uncommitted standalone scaffolding and current changes; earlier commit history is not fabricated.
+
+### Publication gate
+- Reviewed the 27-file source publication list and ran a pattern-based credential/private-key scan. Local hosting metadata, secrets, generated files, screenshots and retained document templates are excluded.
+- Public repository creation and remote CI results are recorded below once observed. No app deployment or contest submission is implied by source publication.
+
+### Remaining limits
+- This is a foundation preview. Commands, saving, corrections, export, actual microphone input and readback remain later work.
+- Domain/parser/storage/speech scaffolding has not received the planned full correctness and failure-path test suite. Local Docker is unavailable.

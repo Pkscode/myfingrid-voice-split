@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#284b32">
+  <meta name="description" content="Shared expenses, simply. A standalone myFinGrid Voice Split preview with fictional groups.">
+  <title>Split & share · myFinGrid</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to expenses</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="myFinGrid Voice Split home"><span class="brand-mark" aria-hidden="true">m<span>F</span></span><span>myFinGrid<span class="brand-subtitle">VOICE SPLIT</span></span></a>
+    <span class="demo-badge"><span aria-hidden="true">●</span> Sample workspace</span>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Groups">
+      <p class="nav-caption">SPLIT & SHARE</p>
+      <h2>Your groups <span id="groupCount"></span></h2>
+      <nav id="groups" aria-label="Sample groups"></nav>
+      <p class="sidebar-footnote">Fictional people.<br>No accounts or bank connections.</p>
+    </aside>
+    <main id="main">
+      <div class="page-heading"><div><p class="eyebrow">A LITTLE LESS KEEPING SCORE</p><h1>Split & share</h1></div><button id="addExpenseButton" class="button primary"><span aria-hidden="true">＋</span> Add expense</button></div>
+      <section class="group-panel" aria-labelledby="groupHeading">
+        <div class="group-heading"><span id="groupInitial" class="group-icon" aria-hidden="true"></span><div><h2 id="groupHeading"></h2><p id="groupMeta"></p></div><span id="groupType" class="group-type"></span></div>
+        <div class="balance-banner"><div><span id="balanceLabel"></span><strong id="myBalance"></strong><p>In this group · INR</p></div><div class="balance-art" aria-hidden="true"><span>₹</span><span>÷</span></div></div>
+        <div class="ledger-layout">
+          <section class="expense-section" aria-labelledby="expenseHeading"><div class="section-heading"><h3 id="expenseHeading">Expenses</h3><span id="expenseCount"></span></div><div id="expenses" class="expenses"></div><p class="list-note">Select an expense to see the split.</p></section>
+          <section class="members-section" aria-labelledby="memberHeading"><div class="section-heading"><h3 id="memberHeading">Group balances</h3><span id="memberCount"></span></div><div id="members" class="members"></div><p class="list-note">Balances do not move money.</p></section>
+        </div>
+      </section>
+      <footer><p><span class="preview-dot" aria-hidden="true"></span> Foundation preview · Sample data only · Changes are not saved.</p><button id="aboutButton" class="text-button">About & privacy</button></footer>
+    </main>
+  </div>
+  <dialog id="expenseDialog" aria-labelledby="composerHeading">
+    <div class="dialog-heading"><div><p class="eyebrow" id="composerGroup"></p><h2 id="composerHeading">Add expense</h2></div><button id="closeExpenseButton" class="icon-button" aria-label="Close add expense">×</button></div>
+    <p class="dialog-intro">One sentence is a good place to start.</p>
+    <form id="commandForm"><label for="transcript">Describe the expense</label><textarea id="transcript" rows="4" maxlength="800" placeholder="I paid ₹840 for groceries, shared equally with Rahul Sharma, Priya and Rahul Singh."></textarea><p class="field-hint" id="voiceStatus"></p><button class="button primary full" type="submit">Review expense</button></form>
+    <p id="assistantText" class="composer-notice" role="status">Preview only. Expense entry and saving are coming next.</p>
+  </dialog>
+  <dialog id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-heading"><div><p class="eyebrow">SAMPLE EXPENSE</p><h2 id="detailHeading"></h2></div><button id="closeDetailButton" class="icon-button" aria-label="Close expense details">×</button></div><p id="detailMeta" class="dialog-intro"></p><strong id="detailAmount" class="detail-amount"></strong><h3>Split equally</h3><div id="detailShares"></div><p class="field-hint">Any remainder paise go to the payer if participating, otherwise the first participant. This sample is read-only.</p></dialog>
+  <dialog id="aboutDialog" aria-labelledby="aboutHeading"><div class="dialog-heading"><h2 id="aboutHeading">About this preview</h2><button id="closeAboutButton" class="icon-button" aria-label="Close about">×</button></div><p>This independent myFinGrid Voice Split prototype uses fictional groups. The preview reads sample data in memory; it does not save your text or change expenses.</p><p>Voice entry is coming later. When enabled, browser speech services may process audio online and require an internet connection. Support varies and is not reliably offline. Typing will remain available. The app will not save audio recordings.</p><p>No accounts, shared server, bank access or connection to myFinGrid’s private systems. Recording a split does not move money.</p><p>MIT licensed. <a href="https://github.com/priyanshty19/myfingrid-voice-split" target="_blank" rel="noopener noreferrer">View source on GitHub</a></p></dialog>
+</body>
+</html>
