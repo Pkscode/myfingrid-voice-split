@@ -2,7 +2,7 @@
 
 An independent, MIT-licensed voice expense-splitting prototype in development. It is separate from the private myFinGrid application.
 
-**Status:** Phase 4 implements English, Hindi and Hinglish expense commands, speaker selection, browser speech input and optional readback. The same editable transcript works with typing, device dictation or external Wispr Flow. No embedded Wispr API, speech model download, secret keys or shared backend are required.
+**Status:** Phase 5 refines the responsive phone/desktop interface and prepares Vercel hosting. Phase 4 implements English, Hindi and Hinglish expense commands, speaker selection, browser speech input and optional readback. The same editable transcript works with typing, device dictation or external Wispr Flow. No embedded Wispr API, speech model download, secret keys or shared backend are required.
 
 Choose a fictional group member, describe the expense, answer one clarification at a time, review identities and exact equal shares, then explicitly confirm. Selecting a member supplies conversational context and attribution. It does **not** authenticate that person or restrict access. Accounts, invitations and shared records remain a separate milestone.
 
@@ -18,9 +18,29 @@ npm run build
 docker compose up --build
 ```
 
-Run `npm run check`, `npm test` and `npm run build` for syntax, domain/conversation/speech/storage/server tests and a static build. [GitHub CI](https://github.com/priyanshty19/myfingrid-voice-split/actions) runs these on Node 22 and starts the actual Docker Compose app without secrets. Docker is unavailable on the development machine; container startup is verified in CI.
+Run `npm run check`, `npm test` and `npm run build` for syntax, domain/conversation/speech/storage/server tests and a static build. [GitHub CI](https://github.com/priyanshty19/myfingrid-voice-split/actions) runs these on Node 22 and starts the actual Docker Compose app without secrets. Docker is unavailable on the development machine; container startup is verified in CI. The repository includes the required `docker-compose.yml` and `Dockerfile`.
 
-The server exposes `/health` and serves only public web assets. `npm run build` writes a static copy to `dist/`; `npm start` serves `public/`. Local checks used Node 26. Optional `PORT` is documented in `.env.example`; no environment file is needed.
+The Docker/local Node server exposes `/health` and serves only public web assets. `npm run build` writes a static copy to `dist/`; `npm start` serves `public/`. Local checks used Node 26. Optional `PORT` is documented in `.env.example`; no environment file is needed.
+
+## Hosting and the required Docker file
+
+For the judges, clone this public repo and run:
+
+```sh
+docker compose up --build
+```
+
+Then open `http://localhost:8080`. No keys, accounts or environment file are needed. The health endpoint is `http://localhost:8080/health`. Stop with `docker compose down`.
+
+**Yes, this app can also be hosted on Vercel.** `vercel.json` selects a static site, runs `npm run build` and publishes `dist/`. Docker and Vercel use the same browser app. Vercel hosting is an additional demo URL; it does not replace the Docker setup required by the hackathon. The Node server/health endpoint are part of Docker/local startup, not the static Vercel output.
+
+The owner selected **Prepare deployment only**: no Vercel project or deployment was created. See [hosting instructions](docs/HOSTING.md) for the exact import settings and release checks. Data stays in each browser/origin; a Vercel URL will start with fictional samples, independently of localhost data.
+
+## Interface
+
+Groups, Activity and About are reachable on phone and desktop. The desktop workspace keeps its group sidebar and a two-column ledger at wide widths. Phones use the group list, one floating Add expense action and frosted bottom navigation. The myFinGrid mark/favicon keep their original asset proportions; glass surfaces have readable, opaque fallbacks.
+
+The expense preview puts identities, shares and **Confirm and save** before voice tools. **Edit details** opens populated manual fields and invalidates the old preview. **Edit words or type a command** reveals the transcript at preview; low/unknown confidence opens it automatically. Readback and external dictation guidance are under **Voice options & dictation**. No extra selection screens or financial features were added.
 
 ## Voice entry and identities
 
@@ -75,4 +95,4 @@ The initial commit contains the previously uncommitted standalone scaffold plus 
 - `.github/workflows/checks.yml`: syntax, test, build and container startup checks.
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md), [build log](docs/BUILD_LOG.md) and [agent guidance](AGENTS.md).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Source is licensed under [MIT](LICENSE). Source: [priyanshty19/myfingrid-voice-split](https://github.com/priyanshty19/myfingrid-voice-split). Deployment is pending.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Source is licensed under [MIT](LICENSE). Source: [priyanshty19/myfingrid-voice-split](https://github.com/priyanshty19/myfingrid-voice-split). Vercel deployment is prepared but deliberately unpublished, per the owner’s Phase 5 selection.

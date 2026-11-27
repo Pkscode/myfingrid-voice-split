@@ -41,6 +41,7 @@ function render(group) {
   document.body.dataset.groupOpen = 'true';
   activeGroup = group;
   $('groupHeading').textContent = group.name;
+  if(document.body.dataset.view==='groups')$('pageTitle').textContent='Group expenses';
   $('groupInitial').textContent = group.name[0];
   $('groupMeta').textContent = `${group.members.length} members · Fictional group`;
   $('groupType').textContent = group.type === 'business' ? 'Business' : 'Personal';
@@ -87,6 +88,7 @@ function render(group) {
     row.addEventListener('click', event => showExpense(expense, group, event));
     return row;
   }));
+  if(!expenses.length)$('expenses').append(element('p','No expenses yet. Add one to get started.','list-note'));
 }
 function renderLists() {
   $('groups').replaceChildren(); $('groupCards').replaceChildren(); $('activityList').replaceChildren();
@@ -104,6 +106,7 @@ function renderLists() {
     card.append(element('span',group.name[0],'directory-icon'),label,balance);
     card.addEventListener('click',()=>{showView('groups');render(group);});$('groupCards').append(card);
   }
+  if(!state.expenses.length)$('activityList').append(element('p','No activity yet. Add an expense to get started.','list-note'));
   for (const expense of [...state.expenses].reverse()) {
     const group=state.groups.find(g=>g.id===expense.groupId);
     const row=element('button','','activity-row');row.type='button';
@@ -118,16 +121,21 @@ function refresh() {
   const wasOpen=document.body.dataset.groupOpen;
   renderLists();render(state.groups.find(g=>g.id===activeGroup.id));
   document.body.dataset.groupOpen=wasOpen;
+  if(document.body.dataset.view==='groups'&&wasOpen!=='true'){
+    $('pageTitle').textContent='Your groups';
+    for(const button of $('groups').children)button.setAttribute('aria-current','false');
+  }
   $('ledgerStatus').textContent=snapshot.error || 'Fictional people · Confirmed entries saved only on this device.';
   $('reloadLedger').hidden=!snapshot.error;
 }
 function showView(view) {
+  window.scrollTo(0,0);
   document.body.dataset.view=view;$('activityPanel').hidden=view!=='activity';
   $('pageTitle').textContent=view==='activity'?'Recent activity':'Your groups';
   $('groupsTab').setAttribute('aria-current',view==='groups'?'page':'false');
   $('activityTab').setAttribute('aria-current',view==='activity'?'page':'false');
 }
-function showGroups(){showView('groups');document.body.dataset.groupOpen='false';}
+function showGroups(){showView('groups');document.body.dataset.groupOpen='false';$('pageTitle').textContent='Your groups';for(const button of $('groups').children)button.setAttribute('aria-current','false');}
 function attribution(expense,group) {
   const name=id=>memberName(group.members.find(m=>m.id===id));
   return `Added by ${expense.createdById?name(expense.createdById):'not recorded'}${expense.updatedById?` · Corrected by ${name(expense.updatedById)}`:''}`;
@@ -149,8 +157,8 @@ function syncForm(value) {
 }
 const speech=createSpeech(window,{
   onText(text,confidence,ticket){if(!flow)return;$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
-  onState(status){$('voiceStatus').textContent=status==='listening'?'Listening… (up to 30 seconds)':'Microphone off';$('stopVoice').hidden=status!=='listening';$('startVoice').hidden=status==='listening';},
-  onError(message){$('voiceStatus').textContent=message;if(flow){flow.message=prompt('speechError',language);showFlow();}}
+  onState(status){$('voiceStatus').textContent=status==='listening'?'Listening… (up to 30 seconds)':'Microphone off';$('voiceStatus').dataset.state=status;$('stopVoice').hidden=status!=='listening';$('startVoice').hidden=status==='listening';},
+  onError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
 });
 function showFlow(read=false) {
   if(!flow)return;
@@ -166,6 +174,10 @@ function showFlow(read=false) {
     button.onclick=()=>{speech.stop();flow.invalidate();handle(flow.choose(choice.value));};return button;
   }));
   const preview=['preview','saving'].includes(flow.phase);
+  $('expenseDialog').dataset.stage=preview?'preview':'entry';
+  $('expenseDialog').setAttribute('aria-busy',String(saving));
+  if($('expenseDialog').dataset.previousPhase!==flow.phase){$('transcriptDetails').open=!preview;$('expenseDialog').dataset.previousPhase=flow.phase;}
+  if(flow.pending)$('transcriptDetails').open=true;
   $('savePreview').hidden=!preview;$('confirmExpense').disabled=saving || Boolean(flow.pending);
   if(preview){
     draft=flow.draft;
@@ -188,11 +200,13 @@ function handle(action={}) {
   }
   if(action.identity || action.preview){renderLists();render(activeGroup);syncForm(flow.draft || flow.expense);}
   showFlow(true);
+  if(action.preview)$('confirmExpense').focus({preventScroll:false});
   if(action.save)saveExpense(action.draft);
 }
 function startEntry(event, expense=null) {
   entryRaw=snapshot.raw;manualDirty=false;draft=null;
   flow=new VoiceFlow({groups:state.groups,groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language});
+  delete $('expenseDialog').dataset.previousPhase;
   $('composerHeading').textContent=expense?'Correct expense':'Add expense';$('composerGroup').textContent='INR · Equal split';
   $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
@@ -245,7 +259,7 @@ const locked = action => navigator.locks ? navigator.locks.request(STORAGE_KEY,a
 async function saveExpense(value){
   if(saving || !value || flow.phase!=='saving')return;
   const submitted=structuredClone(value), expected=entryRaw, submittedFlow=flow;
-  saving=true;speech.dispose();submittedFlow.invalidate();showFlow();
+  saving=true;speech.dispose();submittedFlow.invalidate();submittedFlow.message=prompt('saving',language);showFlow();
   for(const control of $('expenseDialog').querySelectorAll('button,input,select,textarea'))control.disabled=true;
   try {
     await locked(()=>{
@@ -294,6 +308,6 @@ for(const [button,dialog] of [['closeExpenseButton','expenseDialog'],['closeDeta
 $('groupsTab').addEventListener('click',showGroups);
 $('backToGroups').addEventListener('click',()=>{showGroups();$('groupsTab').focus();});
 $('activityTab').addEventListener('click',()=>showView('activity'));
-refresh();document.body.dataset.groupOpen='false';
+refresh();showGroups();
 
 for (const id of ['expenseDialog','aboutDialog']) $(id).addEventListener('cancel',event=>{if(saving)event.preventDefault();});

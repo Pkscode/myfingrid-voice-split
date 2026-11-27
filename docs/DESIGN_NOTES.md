@@ -14,7 +14,7 @@ Motion follows restraint first, then subtle polish. Pointer-opened dialogs enter
 
 ## Scope
 
-This remains the Step 2 foundation. The Add expense dialog accepts typed text and explains that it was not saved. Persistence, command processing, actual microphone input, export and correction await later steps. No settings imply that unimplemented functions work.
+Phase 5 refines the working multilingual local ledger. Typed/voice entry, identity clarification, exact preview, explicit save, correction, export and recovery retain their existing behavior. Real-device microphone accuracy remains unverified; no account/invite screen is implied by persona selection.
 
 ## Provenance
 
@@ -26,6 +26,14 @@ The owner also requested System Design and Design Report documents. Those were p
 
 ## Phone navigation revision
 
-The owner supplied Splitwise phone screenshots as visual references. The phone home now uses a vertical group directory with each group’s balance, followed by group details on demand. A floating Add expense action sits above frosted bottom navigation for Groups, Activity and About. Activity shows fictional expenses with their group and calendar date, without invented notifications or timestamps. There is no account or friend-invite screen because this prototype has no identity or shared service.
+The owner supplied Splitwise phone screenshots as visual references. The phone home now uses a vertical group directory with each group’s balance, followed by group details on demand. A floating Add expense action sits above frosted bottom navigation for Groups, Activity and About. Activity shows fictional expenses with their group and calendar date, without invented notifications or timestamps. There is no account or friend-invite screen because this prototype has no authentication or shared service.
 
 The actual myFinGrid logo and favicon are the only owner-authorized brand assets imported. Screenshot contact information, avatars and expense data are neither copied nor committed. Mobile layout reserves space for floating controls and device safe areas; dialogs use a bottom sheet layout on phones.
+
+## Phase 5 refinement
+
+The same Groups/Activity/About navigation is reachable in both layouts. Desktop uses an inline segmented navigation and persistent group sidebar; phones use the safe-area-aware floating tab bar and a single Add expense action. Directory-to-group navigation now behaves consistently across sizes and returns to the top when changing views. Group expenses and neutral/selected member balances stay clear.
+
+Use the existing moss, mist, champagne and paper palette, Georgia for desktop/dialog display headings and system sans for phone navigation and ledger content. The signature remains frosted moss glass with white edges, rather than more illustrations/cards. Consolidated responsive rules replace the accumulated conflicting overrides. Wide ledgers retain expense/balance columns; narrower layouts stack them. At the smallest widths, dates/amount fields and expense amounts stack rather than overflow.
+
+Preview is the focus: identities, amount, every share, rounding note and confirmation are shown before input tools. The transcript becomes an explicit Edit words disclosure at preview, automatically opening for uncertain speech; it is always open while entering/clarifying. Readback and longer dictation guidance move under Voice options. Edit details restores populated fields and focus. Native dialogs, labels, focus rings, live status/error announcements, reduced-motion, reduced-transparency and forced-color styles remain in place. Existing 180ms pointer entry and instant keyboard navigation are retained; no new animation or asset dependency is added.

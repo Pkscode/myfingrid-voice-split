@@ -141,8 +141,6 @@ V1 is a local prototype. A subsequent release can add real group creation/invite
 
 ## Current implementation status
 
-- Created: independent local Git repository and initial public UI/domain/parser/storage/speech/server/build/Docker scaffolding.
-- Not complete: UI controller, tests, licensing/contributor docs, CI, public GitHub repository and release packaging.
-- Checks run: file inventory and isolation/status inspection only. No app tests, build, Docker run, browser or microphone verification.
-- Hosting: private, unpublished Site reserved; no staged or production app deployed.
-- myFinGrid: no application code changed; canonical map records the separate work and current verification limits.
+- Phases 1–4: public independent repository, branded interface, reliable exact local ledger, balance simplification and multilingual voice/identity flow implemented. Verification details and device limits are recorded in the build log.
+- Phase 5: responsive navigation/composer refinement and Vercel deployment configuration implemented. The owner selected **Prepare deployment only**; no Vercel release is authorized in this phase. Docker Compose remains the judges’ one-command startup path.
+- Remaining: real Chrome/Android speech checks, live staging/release, final demo/deck and contest package. No deployment or submission is implied by preparing configuration.

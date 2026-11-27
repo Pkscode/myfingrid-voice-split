@@ -3,7 +3,7 @@
 ## Scope and source of truth
 - Work only in `/Users/priyanshtyagi/voice-split`, an independent repository. Do not move implementation into the empty `myFinGrid-VoiceSplit` workspace without an explicit change of scope.
 - Follow `docs/IMPLEMENTATION_PLAN.md`; record each completed step, changes, checks actually run and remaining limits in `docs/BUILD_LOG.md`.
-- Current scope: Phase 4 multilingual voice entry with group-scoped session speaker identity. Preserve exact shares, attribution, explicit preview confirmation, request/version/snapshot safeguards, failed-write recovery and balance simplification. See docs/COMMANDS.md and docs/PHASE_4_VERIFICATION.md. No microphone result alone may persist an expense.
+- Current scope: Phase 5 simple responsive UI, myFinGrid branding/glass surfaces and deployment preparation, retaining Phase 4 multilingual voice entry with group-scoped session speaker identity. Preserve exact shares, attribution, explicit preview confirmation, request/version/snapshot safeguards, failed-write recovery and balance simplification. See docs/COMMANDS.md and docs/PHASE_4_VERIFICATION.md. No microphone result alone may persist an expense.
 - Do not copy private myFinGrid source, history, schema, customer data, credentials, configuration or internal documents. Use fictional fixtures only. Exception: the owner explicitly requested reuse of the logo and favicon; keep these in `public/assets/brand/` with provenance.
 
 ## Ponytail (full)
@@ -33,3 +33,8 @@
 - Only a complete preview and a confirmation button/fresh exact confirmation phrase may save. Unknown/low speech confidence requires explicit transcript acceptance. Invalidate listening tickets on cancellation, close, language changes and manual edits.
 - Preserve original creator on corrections; legacy attribution stays absent. Save only validated group-member attribution. These demo personas do not provide authentication or private access.
 - Browser recognition is best effort; do not claim real language accuracy from controlled speech substitutes. No embedded Wispr API, credentials, new model or shared backend in this phase.
+
+## Phase 5 hosting boundary
+- The owner selected **Prepare deployment only** on 27 November 2026. Keep Vercel settings/docs ready; do not create a hosted project, deploy, promote or change access as part of this phase.
+- Keep docker-compose.yml and Dockerfile as the judges’ reproducible, credential-free startup path. Vercel serves the static dist build of the same public assets; it does not use this Compose stack.
+- Keep one Add expense entry action, Groups/Activity/About reachable on both layouts, exact shares and explicit confirmation adjacent in the preview. Extra dictation/readback details may be disclosed on demand; uncertain transcripts must open for review.

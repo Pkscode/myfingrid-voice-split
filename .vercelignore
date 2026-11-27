@@ -1,0 +1,6 @@
+.local/
+.openai/
+.env*
+node_modules/
+dist/
+.git/

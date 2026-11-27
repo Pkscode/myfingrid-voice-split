@@ -13,3 +13,6 @@ coverage/
 *.log
 *.pem
 *.key
+
+# Local Vercel links and pulled environment files
+.vercel/

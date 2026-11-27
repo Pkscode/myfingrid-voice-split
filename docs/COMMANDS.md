@@ -38,7 +38,7 @@ At preview, click **Confirm and save**, or start a fresh microphone turn and say
 - `खर्च सेव करो`
 - `kharcha save karo`
 
-Generic `yes`, `haan`, `हाँ` never saves. A combined expense plus confirmation is not a save command. Review shares and identities before confirming. Use **Back to details** for manual changes; the old preview becomes invalid until reviewed again.
+Generic `yes`, `haan`, `हाँ` never saves. A combined expense plus confirmation is not a save command. Review shares and identities before confirming. Use **Edit details** for manual changes; the old preview becomes invalid until reviewed again.
 
 Cancel with **Cancel entry**, the close button/Escape, or `cancel`, `cancel expense`, `रद्द करो`, `cancel karo`. Nothing is saved. Each microphone turn must start with the microphone button; recognition never automatically restarts.
 

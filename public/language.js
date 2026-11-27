@@ -35,6 +35,7 @@ const prompts = {
  review:['Check the transcript. Choose “Use these words”, or say it in a new turn.','पहले लिखे हुए शब्द जांचें। “Use these words” चुनें या “यही शब्द इस्तेमाल करो” बोलें।','Pehle likhe hue shabd jaanchiye. “Use these words” chuniye ya “yehi shabd istemal karo” boliye.'],
  unsupported:['Only equal splits are supported. Say equally or cancel.','अभी सिर्फ बराबर हिस्से समर्थित हैं। बराबर या रद्द बोलें।','Abhi sirf barabar shares supported hain. Barabar ya cancel boliye.'],
  cancelled:['Entry cancelled. Nothing was saved.','खर्च रद्द हुआ। कुछ सेव नहीं हुआ।','Kharcha cancel hua. Kuch save nahi hua.'],
+ saving:['Saving on this device…','इस डिवाइस पर सेव हो रहा है…','Is device par save ho raha hai…'],
  saved:['Expense saved on this device.','खर्च इस डिवाइस पर सेव हुआ।','Kharcha is device par save hua.'],
  failed:['Could not save. Your preview is kept.','सेव नहीं हुआ। आपका प्रीव्यू सुरक्षित है।','Save nahi hua. Aapka preview yahin hai.'],
  finish:['Finish or cancel this draft before changing identity, group or starting another entry.','पहले यह खर्च पूरा करें या रद्द करें। फिर सदस्य या ग्रुप बदलें।','Pehle yeh kharcha poora kariye ya cancel kariye. Phir member ya group badaliye.'],

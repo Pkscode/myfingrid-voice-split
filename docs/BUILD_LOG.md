@@ -152,3 +152,22 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 ### Remaining limits
 - Actual spoken English/Hindi/Hinglish recognition and audible readback on desktop Chrome and Android Chrome were not run: no human audio source/Android device was available. Mixed-language recognition remains browser-dependent, and a matching installed readback voice is required. See docs/PHASE_4_VERIFICATION.md for the explicit device checklist.
 - This is a fictional device-local prototype. Member selection is not authentication. No invitations/shared access controls, deployment, money transfer or contest submission were added.
+
+## Phase 5 — responsive interface and hosting preparation — 27 November 2026 (IST)
+
+### Changes
+- Kept Splitwise-like group/expense navigation, one Add expense action, real myFinGrid mark/favicon and the moss/mist/champagne glass direction. Consolidated responsive styles with readable type, focus targets, opaque/reduced-motion/forced-color fallbacks and no added dependencies.
+- Made Groups/Activity/About reachable on desktop as well as phone. Desktop keeps its sidebar and wide expense/balance columns; phones use the floating Add expense action and frosted bottom navigation. Directories/group views now behave consistently and view changes reset scroll position.
+- Put identities, shares, rounding and confirmation before the voice tools. Transcript is disclosed at preview and reopens for uncertain speech; extra readback/dictation details are optional. Edit details populates the manual form, invalidates preview and restores field focus. Added labelled dialog context, busy state, localized saving messages, live error announcements and empty-list guidance.
+- Prepared vercel.json for the existing static build (Other, npm run build, dist); added hosting instructions and ignored local Vercel metadata. Kept docker-compose.yml/Dockerfile as the judges’ key-free one-command startup path.
+- Owner selected **Prepare deployment only**. No Vercel project, preview, public deployment, access change or contest submission was created.
+
+### Verification
+- All 37 automated tests pass, retaining money, 2,000 generated ledger/settlement cases, identity, multilingual parsing, speech substitutes, confirmations, attribution and storage safeguards. Syntax, static build and whitespace checks pass locally. Public GitHub CI runs the same checks plus actual Docker Compose startup on the published commit; Docker remains unavailable locally.
+- Browser checked 1440×1000 desktop, 768×1024 tablet, 390×844 phone and 320×740 narrow-phone viewport overrides. Existing browser zoom yielded about 1309/698/354/291 CSS px respectively. No horizontal page overflow; the narrow dialog/confirmation remained reachable. Wide ledger kept separate expense/balance columns and the real logo loaded.
+- Verified desktop Activity and group navigation, keyboard-opened composer, Rahul clarification, phone ₹900/three ₹300 preview, explicit save and reload with creator Priya. A manual correction preview showed ₹10.01 as ₹3.35 + ₹3.33 + ₹3.33 and was cancelled. Hinglish preview/Edit details retained values and hid the old confirmation. Privacy/Keep typing, About, Escape, labels and focus recovery worked. DOM inspection found no duplicate IDs or unlabelled form controls. Captured browser error log was empty.
+- Fictional Phase 5 preview remains in local browser storage at ₹900; the cancelled correction did not replace it. Earlier local test records were preserved. Screenshots are local and ignored.
+
+### Remaining limits
+- Vercel configuration is prepared, not deployed or runtime-verified, per the owner’s selection. Docker and Vercel are separate startup paths for the same web assets; the static host does not run this Compose stack/Node health endpoint.
+- Actual microphone accuracy/readback on desktop Chrome/Android, physical keyboard/safe areas and assistive-technology/forced-color device behavior remain unverified. No new account, sync, payment or invitation features were added.
