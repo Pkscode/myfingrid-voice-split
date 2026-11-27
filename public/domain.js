@@ -1,3 +1,5 @@
+// JSONB may reorder object keys; array order and every value still matter.
+export const canonicalJson = value => JSON.stringify(value,(_key,item)=>item && typeof item==='object' && !Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 export const MAX_AMOUNT = 1_000_000_000; // ₹1 crore, in paise.
 export const money = (paise) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(paise / 100);
 export const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
@@ -85,13 +87,13 @@ export function seedState() {
 export function validateState(state) {
   if (!state || state.schema !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 || !Array.isArray(state.groups) || !Array.isArray(state.expenses) || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && id) || new Set(state.applied).size !== state.applied.length) throw new Error('Saved data has an unsupported format.');
   const samples = seedState().groups;
-  if (JSON.stringify(state.groups) !== JSON.stringify(samples)) throw new Error('Saved sample groups are invalid.');
+  if (canonicalJson(state.groups) !== canonicalJson(samples)) throw new Error('Saved sample groups are invalid.');
   const ids = new Set();
   for (const e of state.expenses) {
     if (!e || typeof e.id !== 'string' || !e.id || ids.has(e.id) || !Number.isSafeInteger(e.version) || e.version < 1) throw new Error('Saved expense identifiers are invalid.');
     ids.add(e.id);
     const expected = validateDraft(e, state.groups);
-    if (JSON.stringify(expected) !== JSON.stringify(e.shares)) throw new Error('Saved expense shares do not match its amount.');
+    if (canonicalJson(expected) !== canonicalJson(e.shares)) throw new Error('Saved expense shares do not match its amount.');
   }
   for (const group of state.groups) balances(state, group.id);
   return state;

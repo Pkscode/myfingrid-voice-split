@@ -142,5 +142,6 @@ V1 is a local prototype. A subsequent release can add real group creation/invite
 ## Current implementation status
 
 - Phases 1–4: public independent repository, branded interface, reliable exact local ledger, balance simplification and multilingual voice/identity flow implemented. Verification details and device limits are recorded in the build log.
-- Phase 5: responsive navigation/composer refinement and Vercel deployment configuration implemented. The owner selected **Prepare deployment only**; no Vercel release is authorized in this phase. Docker Compose remains the judges’ one-command startup path.
+- Phase 5: responsive navigation/composer refinement and Vercel deployment configuration implemented. Its prepare-only boundary was explicitly superseded by the Phase 6 hosting request. Docker Compose remains the judges’ one-command startup path.
+- Phase 6: verify and publish GitHub-connected Vercel builds, Mumbai regional configuration and private anonymous-guest Supabase backup. Real shared groups/sign-in remain outside scope. Hinglish display uses Latin letters and numeric amounts.
 - Remaining: real Chrome/Android speech checks, live staging/release, final demo/deck and contest package. No deployment or submission is implied by preparing configuration.

@@ -34,3 +34,6 @@ test('stop listening collects final words; readback stops recognition, uses matc
   f.speech.start();const late=f.instances[1].onresult;f.speech.speak('नमस्ते',true,'hi');late(result('confirm expense'));assert.equal(f.texts.length,1);assert.equal(f.spoken[0].lang,'hi-IN');f.speech.dispose();assert.equal(f.spoken.length,0);
   f.host.speechSynthesis.getVoices=()=>[];f.speech.speak('text',true,'hi');assert.match(f.errors.at(-1),/No matching/);
 });
+test('a recognition end without words reports a useful fallback instead of silently going idle',()=>{
+  const f=fixture();f.speech.start();f.instances[0].onend();assert.equal(f.texts.length,0);assert.match(f.errors[0],/No speech was recognized/);assert.equal(f.states.at(-1),'idle');
+});

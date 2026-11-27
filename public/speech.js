@@ -33,7 +33,7 @@ export function createSpeech(host, { onText, onState, onError }) {
         const messages={'not-allowed':'Microphone permission was denied. You can continue by typing.','service-not-allowed':'Speech recognition is blocked. Continue by typing.','audio-capture':'No microphone was found. Continue by typing.',network:'Speech recognition needs a connection. Retry or type.','no-speech':'No speech was heard. Retry or type.'};
         stop();onError(messages[event.error] || 'Voice input stopped. Retry or type.');
       };
-      current.onend=()=>{if(ticket===generation)stop();};
+      current.onend=()=>{if(ticket===generation){stop();if(!delivered)onError('No speech was recognized. Retry or type.');}};
       onState('listening');current.start();
       if(ticket===generation)timer=host.setTimeout(()=>{stop();onError('Listening timed out after 30 seconds. Your draft is kept.');},30000);
     }catch{stop();onError('Voice input could not start. Retry or type.');}

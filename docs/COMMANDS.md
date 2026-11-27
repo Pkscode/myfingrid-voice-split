@@ -1,6 +1,6 @@
 # Phase 4 command guide
 
-Choose a group and a fictional speaker first. All examples accept typing, browser recognition or external dictation in the same text box. Speech quality and mixed-language transcription depend on the browser. Screen labels stay English; questions and readback follow the selected language.
+Choose a group and a fictional speaker first. All examples accept typing, browser recognition or external dictation in the same text box. Speech quality and mixed-language transcription depend on the browser. Hinglish mode displays Hindi speech in Latin letters; amounts are shown as digits, e.g. `maine 150 rupaye chai ke liye diye`. Romanization is editable and is not translation. Hindi mode retains Devanagari. Screen labels stay English; questions and readback follow the selected language.
 
 ## Addition (Flatmates, adding as Priya)
 

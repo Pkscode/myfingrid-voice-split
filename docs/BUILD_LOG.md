@@ -171,3 +171,25 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 ### Remaining limits
 - Vercel configuration is prepared, not deployed or runtime-verified, per the owner’s selection. Docker and Vercel are separate startup paths for the same web assets; the static host does not run this Compose stack/Node health endpoint.
 - Actual microphone accuracy/readback on desktop Chrome/Android, physical keyboard/safe areas and assistive-technology/forced-color device behavior remain unverified. No new account, sync, payment or invitation features were added.
+
+## Phase 6 — verification, Git hosting and Mumbai guest backup — 27 November 2026 (IST)
+
+### Authorized scope
+- Owner requested complete phone/desktop/language verification and live GitHub-synced Vercel deployment, then requested India regions and Supabase connectivity. Selected private guest ledger/no login screen and organization priyanshty. This supersedes Phase 5 prepare-only scope.
+- Clarified Hinglish output: speak Hindi, display Latin letters, use numeric amounts.
+
+### Changes
+- Created a Git-connected Vercel project from the public repository. Main is production; branch pushes receive previews. Set the region to Mumbai/bom1 and kept production public with preview protection. Added Vercel syntax/test build gating and matching security headers.
+- Created a separate Supabase project in Mumbai/ap-south-1, enabled anonymous sign-ins, and applied tracked private-ledger migrations. Owner RLS, least-privilege table/function grants and optimistic cloud versions prevent cross-guest access/stale overwrites. The private fingrid project was not modified.
+- Added optional anonymous-session backup after local confirmation. Only confirmed validated snapshots leave the browser. Local saves remain usable if backup fails; status/retry and explicitly reviewed cloud restore keep failures/conflicts visible. No visible login, shared-group access or privileged frontend key.
+- Pinned official Supabase SDK/build tooling, retained upstream licenses and added a multi-stage secret-free Docker build. An unconfigured checkout/Docker main screen remains fully local. Production configuration embeds only the public URL/publishable key.
+- A failing test based on the heard singular rupaya reproduced missing currency/incorrect description handling; the explicit aliases are now handled consistently across extraction and numeric display.
+- Added readable Latin-script Hinglish conversion and numeric amount display. Hindi mode retains Devanagari. Added feedback when recognition ends without words. Preserved unknown-name clarification, speaker/payer separation and explicit confirmation.
+
+### Verification and fixes
+- 52 automated tests pass, including original mathematics/storage/speech tests and 2,000 generated ledgers. New cloud cases include retries, isolation metadata, invalid data, explicit restore, JSONB key order and save-during-connect concurrency.
+- A failing regression reproduced JSONB key reordering falsely invalidating saved groups/shares. Canonical structural comparison fixes it without allowing different values or array order. Another failing test reproduced a stale backup during an in-flight read; the backup now reads the latest local snapshot after the remote read and catches changes during connection.
+- Live Auth/Data tests passed anonymous creation, own read/write, two-guest isolation, public denial, owner-change denial, stale CAS and malformed-payload rejection. DB checks confirm no authenticated DELETE/TRUNCATE/TRIGGER privileges. Performance advisor clean; the security advisor’s anonymous-policy finding is expected for this owner-isolated guest design and is explained in the verification report.
+- Desktop/phone browser checks passed entry, Rahul clarification, explicit save/cloud backup/reload, Hindi correction preserving creator/recording corrector, Hinglish preview/cancel, saved-only balances, separate group identities, exact ₹10.01 shares and JSON export. Actual SQL matched the browser’s confirmed ₹900/three ₹300 snapshot; correction reached ₹1,200.
+- Real desktop Chrome speech was attempted with the owner. English was partially misrecognized and gated for review; a Hindi-mode entry was completed; a real Hinglish result appeared in Latin letters. Full end-to-end language accuracy and physical Android/readback remain unverified. See docs/PHASE_6_VERIFICATION.md for exact observations, not simulated accuracy claims.
+- Syntax/build/whitespace and dependency audit passed locally. Docker is unavailable locally; CI and native Git-triggered public deployment are verified after publication, with results to be appended.

@@ -16,7 +16,7 @@ function descriptionIn(text) {
   if(after)return after.trim();
   let before=text.match(/(.+?)\s+(?:ke liye|के लिए|par|पर)(?:\s|$)/iu)?.[1];
   if(!before)return null;
-  before=before.split(/[।.!?]/u).at(-1).replace(/^.*?\s+(?:ne|ने)\s+/iu,'').replace(/^(?:maine|mene|मैंने|मैने)\s+/iu,'').replace(/^.*?(?:rupees?|rupaye|रुपये|रुपए)\s+/iu,'').trim();
+  before=before.split(/[।.!?]/u).at(-1).replace(/^.*?\s+(?:ne|ने)\s+/iu,'').replace(/^(?:maine|mene|मैंने|मैने)\s+/iu,'').replace(/^.*?(?:rupees?|rupaye|rupaya|rupay|rupe|rupaiye|रुपये|रुपए|रुपया)\s+/iu,'').trim();
   return before || null;
 }
 function parseFields(text,draft) {

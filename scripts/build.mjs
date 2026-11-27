@@ -1,6 +1,20 @@
-import { mkdir, cp, rm } from 'node:fs/promises';
+import { mkdir, cp, rm, writeFile } from 'node:fs/promises';
+import { build } from 'esbuild';
 const output = new URL('../dist/', import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(new URL('../public/', import.meta.url), output, { recursive: true });
-console.log('Built standalone static app in dist/');
+await build({entryPoints:[new URL('./vendor-supabase.mjs',import.meta.url).pathname],outfile:new URL('vendor/supabase.js',output).pathname,bundle:true,format:'esm',platform:'browser',minify:true,legalComments:'inline'});
+await mkdir(new URL('vendor/licenses/',output),{recursive:true});
+for(const name of ['@supabase/supabase-js','@supabase/auth-js','@supabase/functions-js','@supabase/postgrest-js','@supabase/realtime-js','@supabase/storage-js','@supabase/phoenix','iceberg-js','tslib']){
+  for(const file of ['LICENSE','LICENSE.md','LICENSE.txt']){
+    try{await cp(new URL('../node_modules/'+name+'/'+file,import.meta.url),new URL('vendor/licenses/'+name.replaceAll('/','-')+'.txt',output));break;}
+    catch(error){if(error.code!=='ENOENT')throw error;}
+  }
+}
+const url=process.env.SUPABASE_URL, publishableKey=process.env.SUPABASE_PUBLISHABLE_KEY;
+if(url || publishableKey){
+  if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url || '') || !/^sb_publishable_[\w-]+$/.test(publishableKey || ''))throw Error('Use a Supabase project URL and public publishable key. Secret/service-role keys are forbidden.');
+  await writeFile(new URL('cloud-config.js',output),`export default ${JSON.stringify({url,publishableKey})};\n`);
+}
+console.log('Built static app in dist/ (cloud backup '+(url?'configured':'optional, not configured')+').');

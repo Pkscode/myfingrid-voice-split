@@ -1,5 +1,7 @@
 # Phase 4 verification — 27 November 2026
 
+Historical Phase 4 record. See [Phase 6](PHASE_6_VERIFICATION.md) for later real desktop speech attempts, Latin/numeric Hinglish output, private cloud tests and deployment status.
+
 ## Automated
 
 `npm test` covers exact money and equal-share conservation; 2,000 varied ledger/settlement cases; group isolation; creator/corrector validation and historical compatibility; English/Hindi/Hinglish/mixed-script commands; amount words and Indian units; ambiguous/unknown/repeated names; explicit participants and equal intent; dates; per-group identity and pronouns; early/generic/uncertain/stale/duplicate confirmations; cancellation; correction versions; failed-write retry; corruption/quota/denied storage; snapshot conflicts; server isolation and credential-free startup.

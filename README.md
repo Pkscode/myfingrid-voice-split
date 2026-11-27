@@ -2,15 +2,16 @@
 
 An independent, MIT-licensed voice expense-splitting prototype in development. It is separate from the private myFinGrid application.
 
-**Status:** Phase 5 refines the responsive phone/desktop interface and prepares Vercel hosting. Phase 4 implements English, Hindi and Hinglish expense commands, speaker selection, browser speech input and optional readback. The same editable transcript works with typing, device dictation or external Wispr Flow. No embedded Wispr API, speech model download, secret keys or shared backend are required.
+**Status:** Phase 6 adds verified private guest cloud backup in Mumbai and GitHub-connected Vercel hosting. The phone/desktop interface retains myFinGrid branding and simple group/expense navigation. Phase 4 implements English, Hindi and Hinglish expense commands, speaker selection, browser speech input and optional readback. The same editable transcript works with typing, device dictation or external Wispr Flow. No embedded Wispr API, speech model download or secret key is required to open and use the main local ledger. Optional cloud backup uses anonymous Auth and a public Supabase publishable key.
 
 Choose a fictional group member, describe the expense, answer one clarification at a time, review identities and exact equal shares, then explicitly confirm. Selecting a member supplies conversational context and attribution. It does **not** authenticate that person or restrict access. Accounts, invitations and shared records remain a separate milestone.
 
 ## Development
 
-Use Node.js 22+. No package installation, environment file, accounts or secret keys are required. From the repository directory, run `npm start` and open http://localhost:8080. Stop with Ctrl+C. The development server binds to all interfaces; use only on a trusted development network. Docker Compose publishes the same address on loopback only.
+Use Node.js 22+. Run `npm ci` for tests/build and optional cloud SDK bundling. No environment file or secret key is required for the local main screen. From the repository directory, run `npm start` and open http://localhost:8080. Stop with Ctrl+C. The development server binds to all interfaces; use only on a trusted development network. Docker Compose publishes the same address on loopback only.
 
 ```sh
+npm ci
 npm start
 npm test
 npm run check
@@ -34,7 +35,7 @@ Then open `http://localhost:8080`. No keys, accounts or environment file are nee
 
 **Yes, this app can also be hosted on Vercel.** `vercel.json` selects a static site, runs `npm run build` and publishes `dist/`. Docker and Vercel use the same browser app. Vercel hosting is an additional demo URL; it does not replace the Docker setup required by the hackathon. The Node server/health endpoint are part of Docker/local startup, not the static Vercel output.
 
-The owner selected **Prepare deployment only**: no Vercel project or deployment was created. See [hosting instructions](docs/HOSTING.md) for the exact import settings and release checks. Data stays in each browser/origin; a Vercel URL will start with fictional samples, independently of localhost data.
+The owner subsequently authorized deployment and GitHub synchronization in Phase 6. The Vercel project is linked to this repository: pushes to `main` deploy production; other branches receive preview builds. See [hosting instructions](docs/HOSTING.md) and the [Phase 6 verification report](docs/PHASE_6_VERIFICATION.md) for the tested commit/status. Each browser/origin keeps a separate guest identity; localhost data is not automatically copied to Vercel.
 
 ## Interface
 
@@ -46,7 +47,7 @@ The expense preview puts identities, shares and **Confirm and save** before voic
 
 Open **Add expense**. The first entry in each group asks **Who’s adding this expense?** Choose or say a member’s name. The selection lasts for the current page session and stays separate from the payer. “I”, “me”, “maine” and “मैंने” refer to this selected member. The historical `you` identifier is displayed as **Guest member**. Before selection, balances remain neutral. Switching identity or group requires finishing or explicitly cancelling an active draft.
 
-The language selector changes clarification/readback language and browser recognition locale: English uses `en-IN`; Hindi and Hinglish use `hi-IN`. Screen controls stay in English. All three transcript styles are accepted in every mode; mixed-script speech recognition is browser-dependent. This is a bounded command parser, not an unrestricted conversational model. Unsupported wording asks for clarification or manual entry.
+The language selector changes clarification/readback language and browser recognition locale: English uses `en-IN`; Hindi and Hinglish use `hi-IN`. Screen controls stay in English. All three transcript styles are accepted in every mode. Hinglish recognition uses Hindi speech and converts Devanagari into readable Latin letters with numeric amounts (for example `maine 150 rupaye chai ke liye diye`). Hindi mode keeps Devanagari. Romanization is editable and is not a translation/spelling model; actual recognition remains browser-dependent. This is a bounded command parser, not an unrestricted conversational model. Unsupported wording asks for clarification or manual entry.
 
 For Priya in Flatmates, try:
 
@@ -66,7 +67,7 @@ Browser recognition and synthesis may send audio/text to an external service and
 
 Wispr Flow is optional external dictation into the same text box. Select Hinglish explicitly in Wispr for Romanized Hindi. This app does not call a Wispr API or supply an API key. Readback needs an installed matching English/Hindi voice; otherwise the prompt remains visible as text.
 
-Automated speech doubles verify lifecycle/error handling, not recognition accuracy. Desktop in-app Chromium browser flows and narrow viewport checks passed using typed transcripts. Actual spoken input/readback on desktop Chrome and Android Chrome were **not tested**; no human audio/Android device was available. Do not treat these simulations as evidence of real English/Hindi/Hinglish recognition accuracy. See [verification notes](docs/PHASE_4_VERIFICATION.md).
+Automated speech doubles verify lifecycle/error handling, not recognition accuracy. Desktop in-app Chromium browser flows and narrow viewport checks passed using typed transcripts. Phase 6 also attempted real desktop Chrome speech with the owner. English was partially misrecognized and correctly gated for review; Hindi-mode entry was completed with user interactions; a real Hinglish result displayed Latin text. Full hands-free accuracy/readback across all modes and actual Android Chrome remain unverified. See the detailed evidence and failures in [Phase 6 verification](docs/PHASE_6_VERIFICATION.md); the [Phase 4 notes](docs/PHASE_4_VERIFICATION.md) remain historical.
 
 ## Simplify balances
 
@@ -74,9 +75,21 @@ Open a group, then expand **Simplify balances** under Group balances. It suggest
 
 The deterministic algorithm produces at most one fewer payment than the number of members with nonzero balances. It does not claim the globally smallest possible number of transfers. Every amount uses integer paise. Suggestions are hidden when saved data is unreadable or another tab changes it; load the latest data before viewing a new plan.
 
+## Private guest cloud backup (optional)
+
+The live configured build uses a dedicated Supabase project in **Mumbai (`ap-south-1`)**. Vercel’s function region is **Mumbai (`bom1`)**; static assets still use Vercel’s global CDN, and browser speech services do not offer an app-controlled India-only processing guarantee.
+
+There is no login screen. A persisted anonymous Auth session owns one private ledger snapshot, protected by `auth.uid()` row-level policies. Another guest cannot read/change it. Choosing Priya/Rahul affects attribution only and does not grant cloud access. Clearing browser data or switching browser/device loses the guest session’s access; real sign-in/invitations/shared groups are a separate milestone.
+
+A local confirmation saves first. The app then backs up only validated confirmed records and shows cloud status under About & privacy. Offline/failed backup does not discard local entries or claim cloud success. Reconnect/retry uploads the latest saved snapshot. Cloud versions use optimistic compare-and-swap; a conflict keeps both copies until an explicitly confirmed cloud restore. Export local JSON first. Drafts, audio and raw transcripts are not backed up.
+
+Cloud rows are limited to 1 MB. Projects can accumulate anonymous users; Supabase’s default anonymous sign-in rate limit remains enabled. Its security advisor reports the deliberately enabled anonymous access policies; owner isolation is verified with real separate sessions. CAPTCHA and account recovery are not implemented for this fictional prototype.
+
+An unconfigured clone/Docker build stays local and displays “Cloud backup not configured” under About. Public build settings: `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Never use a secret/service-role key: the build rejects them. `npm run test:cloud` is an optional live integration check using those public settings; it creates two test guest sessions and a fictional snapshot, so it is not part of the offline test suite.
+
 ## Local data
 
-Data uses only `myfingrid-voice-split:v1` in this browser’s local storage. No account or shared server is involved. About & privacy contains JSON export and a separately confirmed reset affecting only this app. Unreadable saved data is preserved and exported as its original text for recovery; new saves are blocked until recovery/reset.
+Data uses only `myfingrid-voice-split:v1` in this browser’s local storage. Optional guest Auth/backup is separate from this local key; tokens/backup metadata are not included in JSON export. About & privacy contains JSON export and a separately confirmed reset affecting only this app. Unreadable saved data is preserved and exported as its original text for recovery; new saves are blocked until recovery/reset.
 
 Failed writes keep the preview and do not change the in-memory ledger. A changed storage snapshot blocks stale saves. Web Locks coordinate this app’s saves across tabs where supported; fallback snapshot checks cannot make local storage a transactional database. Unsaved drafts are kept only in memory and are lost on page reload.
 
@@ -95,4 +108,8 @@ The initial commit contains the previously uncommitted standalone scaffold plus 
 - `.github/workflows/checks.yml`: syntax, test, build and container startup checks.
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md), [build log](docs/BUILD_LOG.md) and [agent guidance](AGENTS.md).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Source is licensed under [MIT](LICENSE). Source: [priyanshty19/myfingrid-voice-split](https://github.com/priyanshty19/myfingrid-voice-split). Vercel deployment is prepared but deliberately unpublished, per the owner’s Phase 5 selection.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Source is licensed under [MIT](LICENSE). Source: [priyanshty19/myfingrid-voice-split](https://github.com/priyanshty19/myfingrid-voice-split). Phase 6 hosting and verification status is recorded in [the report](docs/PHASE_6_VERIFICATION.md).
+
+## Third-party software
+
+Cloud Auth/Data access uses pinned `@supabase/supabase-js` and `esbuild` for a local browser bundle. See package-lock.json for exact dependencies. Build output retains upstream license files under `vendor/licenses/`; the browser never fetches SDK code from an external CDN. Only the project URL/publishable key is embedded, never privileged credentials.

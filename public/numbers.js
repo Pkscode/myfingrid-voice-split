@@ -5,6 +5,7 @@ const tens = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy:
 const scale = { thousand: 1000, lakh: 100000, lakhs: 100000, crore: 10000000, crores: 10000000, million: 1000000 };
 const hindi = 'शून्य एक दो तीन चार पांच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पंचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे'.split(' ');
 const roman = 'shunya ek do teen chaar paanch chhah saat aath nau das gyarah barah terah chaudah pandrah solah satrah atharah unnis bees ikkees baees teis chaubees pachchees chhabbees sattais atthais untees tees iktees battees taintees chauntees paintees chhattees Saintees adtees untalees chalees iktalees bayalees taintalees chawalees paintalees chhiyalees saintalees adtalees unchaas pachaas ikyavan bavan tirpan chauvan pachpan chhappan sattavan atthavan unsath saath iksath basath tirsath chaunsath painsath chhiyasath sadsath adsath unhattar sattar ikhattar bahattar tihattar chauhattar pachhattar chhihattar satahattar athahattar unasi assi ikyasi bayasi tirasi chaurasi pachasi chhiyasi sattasi atthasi navasi nabbe ikyanave banave tiranave chauranave pachanave chhiyanave sattanave atthanave ninyanave'.toLowerCase().split(' ');
+export const hindiNumberRoman = Object.fromEntries(hindi.map((word,index)=>[word,roman[index]]));
 const numberAliases=Object.fromEntries([...hindi.map((w,i)=>[w,String(i)]),...roman.map((w,i)=>[w,String(i)]),...Object.entries({चार:'4',पाँच:'5',छः:'6',छे:'6',पन्द्रह:'15',अठ्ठाईस:'28',इक्यानवे:'91',ninety:'ninety',char:'4',panch:'5',che:'6',chhe:'6',sau:'hundred',सौ:'hundred',hazar:'thousand',hazaar:'thousand',हजार:'thousand',हज़ार:'thousand',लाख:'lakh',करोड़:'crore',करोड:'crore',डेढ़:'dedh',देढ़:'dedh',ढाई:'dhai',सवा:'sawa',साढ़े:'saadhe',साढे:'saadhe',पौने:'paune',sadhe:'saadhe',saade:'saadhe',sade:'saadhe',paunay:'paune',और:'and',दशमलव:'point',dashamlav:'point'})]);
 const numberWords=[...Object.keys(small),...Object.keys(tens),'hundred',...Object.keys(scale),'point','and','dedh','dhai','sawa','saadhe','paune',...Object.keys(numberAliases)];
 export const numberToken='(?:\\d[\\d,]*(?:\\.\\d+)?|'+numberWords.sort((a,b)=>b.length-a.length).join('|')+')';
@@ -40,7 +41,7 @@ export function integerWords(text) {
 }
 export function parseMoney(raw) {
   if (typeof raw !== 'string' || /^\s*-/.test(raw)) throw new Error('Enter a positive rupee amount.');
-  const text = normalizeAmount(raw.replace(/₹|\brs\.?\s*|\binr\s*|\brupees?\b|\brup(?:ay|e|a)e?s?\b|रुपये|रुपए|रुपया/gi, '').trim());
+  const text = normalizeAmount(raw.replace(/₹|\brs\.?\s*|\binr\s*|\brupees?\b|\b(?:rupaye|rupaya|rupay|rupe|rupaiye)\b|रुपये|रुपए|रुपया/gi, '').trim());
   if (text.startsWith('-')) throw new Error('Enter a positive rupee amount.');
   let paise;
   const quarter=text.match(/^(dedh|dhai|sawa|saadhe|paune)(?: (\d+))?(?: (hundred|thousand|lakh|crore))?$/);
@@ -73,11 +74,20 @@ export function amountIn(text) {
   text=digits(text).normalize('NFC').replace(/\b20\d\d-\d\d-\d\d\b/g,' ');
   if(/(?:^|[\s,])(?:or|ya|या)(?=$|[\s,])/iu.test(text))throw new Error('Please enter one unambiguous total.');
   const run=`${numberToken}(?:[ -]+${numberToken})*`;
-  const currency=[...text.matchAll(new RegExp(`(?:₹\\s*|\\brs\\.?\\s*|\\binr\\s*)(${run})|(${run})\\s+(?:rupees?\\b|rupaye\\b|rupay\\b|rupe\\b|रुपये|रुपए|रुपया)`,'gi'))];
+  const currency=[...text.matchAll(new RegExp(`(?:₹\\s*|\\brs\\.?\\s*|\\binr\\s*)(${run})|(${run})\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|रुपये|रुपए|रुपया)`,'gi'))];
   if(currency.length>1)throw new Error('I heard more than one amount. Please enter just the total.');
   let raw=currency[0]?.[1] || currency[0]?.[2];
   if(!raw)raw=text.match(new RegExp(`(?:\\b(?:paid|spent|amount to|amount is|amount|to)\\s+|राशि\\s+)(${run})`,'i'))?.[1];
   if(!raw)return null;
   if(/(?:minus|negative|माइनस|ऋणात्मक|[-−]\s*\d)|paise|पैसे/iu.test(text))throw new Error('Please enter a positive total in rupees, with at most two decimal places.');
   return parseMoney(raw);
+}
+
+export function numericAmounts(text) {
+  text=digits(text).normalize('NFC');
+  const run=`${numberToken}(?:[ -]+${numberToken})*`;
+  const asDigits=value=>{try{const paise=parseMoney(value);return String(Math.floor(paise/100))+(paise%100?'.'+String(paise%100).padStart(2,'0'):'');}catch{return value;}};
+  if(new RegExp(`^${run}$`,'iu').test(text.trim()))return asDigits(text.trim());
+  text=text.replace(new RegExp(`(^|[^\\p{L}\\p{N}])(${run})(\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|रुपये|रुपए|रुपया))`,'giu'),(_match,before,amount,currency)=>before+asDigits(amount)+currency);
+  return text.replace(new RegExp(`(₹\\s*|\\b(?:rs\\.?|inr|paid|spent|amount to|amount is|amount)\\s+|राशि\\s+)(${run})`,'giu'),(_match,prefix,amount)=>prefix+asDigits(amount));
 }

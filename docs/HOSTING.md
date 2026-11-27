@@ -1,6 +1,6 @@
 # Hosting and Docker startup
 
-Phase 5 prepares deployment only. No live Vercel URL/project has been created. The public GitHub repository is the source the judges can run independently.
+Phase 6 supersedes the Phase 5 prepare-only boundary: the owner authorized a live Vercel deployment with automatic GitHub synchronization, Mumbai regional settings and private guest Supabase backup. The public GitHub repository is the source the judges can run independently.
 
 ## Judges: Docker Compose
 
@@ -22,7 +22,7 @@ Compose’s localhost address is for local evaluation. For microphone use from a
 
 ## Optional public demo: Vercel
 
-Vercel serves this application as static HTML/CSS/JavaScript. No framework migration, shared database or API key is needed. It publishes the same `public/` assets copied by the build, rather than starting this repository’s Docker Compose stack.
+Vercel serves this application as static HTML/CSS/JavaScript. No framework migration or secret key is needed for the main screen. The configured production build additionally uses private Supabase guest backup in Mumbai; an unconfigured build stays local. It publishes the same `public/` assets copied by the build, rather than starting this repository’s Docker Compose stack.
 
 Prepared settings in `vercel.json`:
 
@@ -31,11 +31,14 @@ Prepared settings in `vercel.json`:
 | Repository | `priyanshty19/myfingrid-voice-split` |
 | Framework preset | Other (`framework: null`) |
 | Root directory | Repository root |
-| Build command | `npm run build` |
+| Build command | `npm run check && npm test && npm run build` |
 | Output directory | `dist` |
 | App secrets | None |
+| Optional cloud settings | Public `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (production) |
+| Vercel function region | `bom1` (Mumbai) |
+| Supabase primary region | `ap-south-1` (Mumbai) |
 
-When deployment is separately authorized, import the repository in the intended Vercel account/team, review these settings and create a preview/staged release. Test the exact commit before making it the public demo. Preserve the Docker files in GitHub: the hosting URL supplements, rather than replaces, the required reproducible repository setup.
+The connected Vercel project is `myfingrid-voice-split` in the owner’s `priyansht1999-3115s-projects` team. `main` is the production branch; other branches build previews automatically. Vercel runs syntax/tests before building, and GitHub CI separately starts Docker. Verify the exact deployed commit in the Phase 6 report. Preserve the Docker files in GitHub: the hosting URL supplements, rather than replaces, the required reproducible repository setup.
 
 Vercel’s static output contains the web app, not `server.mjs`; `/health` belongs to the local/Docker Node server and is not a Vercel endpoint. Local `.vercel` metadata and environment files are ignored and must stay out of Git/Docker/upload contexts. No token belongs in this public repository.
 
@@ -49,4 +52,14 @@ Official configuration reference: [Vercel project configuration](https://vercel.
 - Verify microphone/privacy permission and actual English/Hindi/Hinglish transcription/readback on the target Chrome/Android devices. Controlled substitutes are not speech accuracy evidence.
 - Record commit, deployment URL, access mode and checks actually run. Publish/promote only within the owner’s explicit hosting scope.
 
-The demo remains fictional and device-local. Each URL/origin has separate storage, so localhost data does not appear on Vercel. Member selection is not authentication; accounts/invitations/shared records remain future work. Hosting does not copy any local browser ledger to a server.
+The demo remains fictional and local-first, with optional private guest backup. Each URL/origin has separate storage, so localhost data does not appear on Vercel. Member selection is not authentication; accounts/invitations/shared records remain future work. Hosting does not copy any local browser ledger to a server.
+
+## Cloud configuration and residency scope
+
+Supabase project `jedpanaruusromvzvuzv` is dedicated to Voice Split in Mumbai; the separate private myFinGrid project is untouched. Anonymous sign-ins are enabled. Tracked SQL migrations create one private snapshot per Auth user, owner-scoped RLS and an invoker-only optimistic-save function. The browser uses its own anonymous JWT and public publishable key; no privileged key is used by the app.
+
+Production Vercel build settings contain the public project URL and publishable key. Previews remain a key-free/local mode unless the owner explicitly configures those same public settings there. The build emits public cloud-config.js and a bundled SDK; Docker has no cloud credentials and still opens the full local main flow with one Compose command.
+
+`regions: ["bom1"]` selects Mumbai for Vercel functions (there are currently no application server functions). It does not constrain Vercel’s global static CDN or external browser speech services to India. Supabase primary ledger storage is Mumbai; this setup is not a claim that every CDN, control-plane, build, browser speech or network operation stays inside India.
+
+For a local configured build, run npm ci, set the two public settings, run npm run build and start with `SERVE_DIST=1 PORT=8081 npm start`. This serves dist with the same client configuration as production. Keep public/cloud-config.js empty in source for a key-free checkout. Default `npm start` serves public and stays local.

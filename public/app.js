@@ -2,16 +2,18 @@ import { balances, simplifyBalances, money, today, validateDraft, commitDraft } 
 import { VoiceFlow, balanceText } from './conversation.js';
 import { memberName, prompt, previewText } from './language.js';
 import { createSpeech } from './speech.js';
-import { parseMoney } from './numbers.js';
+import { toHinglish } from './hinglish.js';
+import { connectCloud, cloudEnabled } from './cloud.js';
+import { parseMoney, numericAmounts } from './numbers.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 
 const $ = id => document.getElementById(id);
-const storage = { getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) };
+const storage = { removeItem: key => window.localStorage.removeItem(key), getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) };
 let snapshot = load(storage);
 let state = snapshot.state;
 let activeGroup = state.groups[0];
 const actors = new Map();
-let flow=null, language='en', micConsent=false, manualDirty=false;
+let flow=null, language='en', micConsent=false, manualDirty=false, cloud=null, cloudConnecting=false, cloudRestoreRaw;
 let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw, ledgerChanged = false;
 function element(tag, text, className) {
   const node = document.createElement(tag); node.textContent = text;
@@ -125,7 +127,7 @@ function refresh() {
     $('pageTitle').textContent='Your groups';
     for(const button of $('groups').children)button.setAttribute('aria-current','false');
   }
-  $('ledgerStatus').textContent=snapshot.error || 'Fictional people · Confirmed entries saved only on this device.';
+  $('ledgerStatus').textContent=snapshot.error || (cloudEnabled?'Fictional people · Saved here with a private guest cloud backup.':'Fictional people · Confirmed entries saved only on this device.');
   $('reloadLedger').hidden=!snapshot.error;
 }
 function showView(view) {
@@ -156,7 +158,7 @@ function syncForm(value) {
   $('expenseDate').value=value?.date || today();fillMembers(value);
 }
 const speech=createSpeech(window,{
-  onText(text,confidence,ticket){if(!flow)return;$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
+  onText(text,confidence,ticket){if(!flow)return;text=language==='hinglish'?toHinglish(text):numericAmounts(text);$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
   onState(status){$('voiceStatus').textContent=status==='listening'?'Listening… (up to 30 seconds)':'Microphone off';$('voiceStatus').dataset.state=status;$('stopVoice').hidden=status!=='listening';$('startVoice').hidden=status==='listening';},
   onError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
 });
@@ -169,6 +171,7 @@ function showFlow(read=false) {
   $('manualDetails').hidden=!name || flow.phase==='preview' || flow.phase==='saving';
   $('assistantText').textContent=flow.message;$('assistantDetail').textContent=flow.detail;
   $('useTranscript').textContent=flow.pending?'Use these words':'Continue';
+  $('transcript').placeholder=language==='hinglish'?'Maine 150 rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.':language==='hi'?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
   $('clarificationChoices').replaceChildren(...(flow.pending?[]:flow.choices).map(choice=>{
     const button=element('button',choice.label,'button');button.type='button';
     button.onclick=()=>{speech.stop();flow.invalidate();handle(flow.choose(choice.value));};return button;
@@ -207,6 +210,7 @@ function startEntry(event, expense=null) {
   entryRaw=snapshot.raw;manualDirty=false;draft=null;
   flow=new VoiceFlow({groups:state.groups,groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language});
   delete $('expenseDialog').dataset.previousPhase;
+  $('composerSafety').textContent=cloudEnabled?'Fictional members · Saved here with private cloud backup.':'Fictional members · Saved only on this device.';
   $('composerHeading').textContent=expense?'Correct expense':'Add expense';$('composerGroup').textContent='INR · Equal split';
   $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
@@ -232,6 +236,7 @@ $('editExpense').addEventListener('click',event=>{$('detailDialog').close();star
 $('transcriptForm').onsubmit=event=>{
   event.preventDefault();speech.stop();speech.cancelReadback();flow.invalidate();
   if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}
+  if(language==='hinglish')$('transcript').value=toHinglish($('transcript').value);
   handle(flow.pending?flow.acceptTranscript($('transcript').value):flow.submit($('transcript').value));
 };
 function startMicrophone(){if(!flow || saving)return;if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}speech.start(language,flow.ticket());}
@@ -240,7 +245,7 @@ $('allowMicrophone').onclick=()=>{micConsent=true;$('readback').checked=true;$('
 $('keepTyping').onclick=()=>{$('micPrivacy').hidden=true;$('transcript').focus();};
 $('stopVoice').onclick=()=>speech.finish();
 $('cancelEntry').onclick=()=>{if(!saving)$('expenseDialog').close();};
-$('voiceLanguage').onchange=()=>{speech.dispose();language=$('voiceLanguage').value;flow.setLanguage(language);showFlow();};
+$('voiceLanguage').onchange=()=>{speech.dispose();language=$('voiceLanguage').value;if(language==='hinglish')$('transcript').value=toHinglish($('transcript').value);flow.setLanguage(language);showFlow();};
 $('readback').onchange=()=>{if(!$('readback').checked)speech.cancelReadback();};
 $('commandForm').oninput=()=>{
   speech.dispose();flow.invalidate();manualDirty=true;
@@ -269,7 +274,7 @@ async function saveExpense(value){
       const raw=next===current.state?current.raw:persist(storage,next,expected);
       snapshot={state:next,raw,error:null};
     });
-    submittedFlow.saved();refresh();$('expenseDialog').close();draft=null;$('ledgerStatus').textContent=submittedFlow.message;
+    submittedFlow.saved();refresh();if(cloudEnabled)cloudStatus('pending');void cloud?.sync();$('expenseDialog').close();draft=null;$('ledgerStatus').textContent=submittedFlow.message;
   } catch(error){submittedFlow.failed(error.message);}
   finally{
     saving=false;
@@ -299,7 +304,7 @@ $('resetLedger').addEventListener('click',()=>{
 $('cancelReset').addEventListener('click',()=>{$('resetReview').hidden=true;});
 $('confirmReset').addEventListener('click',async()=>{
   if(saving)return;saving=true;$('confirmReset').disabled=true;
-  try{await locked(()=>{snapshot=reset(storage,resetRaw);});refresh();$('resetReview').hidden=true;$('resetStatus').textContent='';$('aboutDialog').close();$('ledgerStatus').textContent='Voice Split reset to fictional samples.';}
+  try{await locked(()=>{snapshot=reset(storage,resetRaw);});refresh();if(cloudEnabled)cloudStatus('pending');void cloud?.sync();$('resetReview').hidden=true;$('resetStatus').textContent='';$('aboutDialog').close();$('ledgerStatus').textContent='Voice Split reset to fictional samples.';}
   catch(error){$('resetStatus').textContent=error.message;}
   finally{saving=false;$('confirmReset').disabled=false;}
 });
@@ -311,3 +316,28 @@ $('activityTab').addEventListener('click',()=>showView('activity'));
 refresh();showGroups();
 
 for (const id of ['expenseDialog','aboutDialog']) $(id).addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+
+function cloudStatus(status){
+  const labels={unconfigured:'Cloud backup not configured · Your local ledger still works.',connecting:'Connecting private guest backup…',ready:'Private guest backup ready · Mumbai, India',synced:'Private guest backup synced · Mumbai, India',pending:'Saved here · Newer changes are waiting for cloud backup.',error:'Cloud backup unavailable · Confirmed entries remain on this device.',conflict:'Cloud backup changed · Export your local ledger before restoring the cloud copy.'};
+  $('cloudStatus').textContent=labels[status] || labels.error;
+  $('retryCloud').hidden=!['error','conflict','pending'].includes(status);
+  $('restoreCloud').hidden=status!=='conflict';
+}
+async function startCloud(){
+  if(cloudConnecting)return;const before=load(storage).raw;cloudConnecting=true;cloudStatus('connecting');
+  try{cloud=await connectCloud(storage,cloudStatus,()=>{
+    snapshot=load(storage);refresh();
+    if(flow)$('ledgerStatus').textContent='Cloud backup loaded. Your open draft is kept; reopen it before saving against the updated ledger.';
+  });if(cloud && load(storage).raw!==before)void cloud.sync();}finally{cloudConnecting=false;}
+}
+$('retryCloud').onclick=()=>cloud?void cloud.sync():void startCloud();
+$('restoreCloud').onclick=()=>{cloudRestoreRaw=load(storage).raw;$('cloudRestoreReview').hidden=false;};
+$('cancelCloudRestore').onclick=()=>{$('cloudRestoreReview').hidden=true;};
+$('confirmCloudRestore').onclick=async()=>{
+  if(saving || !cloud)return;saving=true;$('confirmCloudRestore').disabled=true;
+  try{await locked(()=>cloud.restore(cloudRestoreRaw));$('cloudRestoreReview').hidden=true;}
+  catch{$('cloudStatus').textContent='Cloud restore was interrupted. Load the latest local data and retry backup.';}
+  finally{saving=false;$('confirmCloudRestore').disabled=false;}
+};
+window.addEventListener('online',()=>cloud?void cloud.sync():void startCloud());
+void startCloud();

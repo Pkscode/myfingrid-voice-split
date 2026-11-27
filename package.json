@@ -1,15 +1,24 @@
 {
   "name": "myfingrid-voice-split",
   "version": "1.0.0",
-  "description": "A standalone, local-first voice expense splitter with no API keys.",
+  "description": "A local-first multilingual expense splitter with optional private guest backup.",
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
     "test": "node --test test/*.test.js",
     "build": "node scripts/build.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "test:cloud": "node scripts/verify-cloud.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

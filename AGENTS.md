@@ -3,7 +3,7 @@
 ## Scope and source of truth
 - Work only in `/Users/priyanshtyagi/voice-split`, an independent repository. Do not move implementation into the empty `myFinGrid-VoiceSplit` workspace without an explicit change of scope.
 - Follow `docs/IMPLEMENTATION_PLAN.md`; record each completed step, changes, checks actually run and remaining limits in `docs/BUILD_LOG.md`.
-- Current scope: Phase 5 simple responsive UI, myFinGrid branding/glass surfaces and deployment preparation, retaining Phase 4 multilingual voice entry with group-scoped session speaker identity. Preserve exact shares, attribution, explicit preview confirmation, request/version/snapshot safeguards, failed-write recovery and balance simplification. See docs/COMMANDS.md and docs/PHASE_4_VERIFICATION.md. No microphone result alone may persist an expense.
+- Current scope: Phase 6 verification and live GitHub-connected Vercel deployment, plus the owner-requested private guest Supabase backup in Mumbai (no login screen). Retain the responsive branded UI and multilingual speaker identity. Preserve exact shares, attribution, explicit preview confirmation, request/version/snapshot safeguards, failed-write recovery and balance simplification. See docs/COMMANDS.md and docs/PHASE_4_VERIFICATION.md. No microphone result alone may persist an expense.
 - Do not copy private myFinGrid source, history, schema, customer data, credentials, configuration or internal documents. Use fictional fixtures only. Exception: the owner explicitly requested reuse of the logo and favicon; keep these in `public/assets/brand/` with provenance.
 
 ## Ponytail (full)
@@ -15,7 +15,7 @@
 - Report what changed, checks actually run, skipped checks and material risks. Never present scaffolding or an unrun check as verified behavior.
 
 ## Product boundaries
-- V1: English/Hindi/Hinglish bounded commands, English UI controls, INR, equal splits, fictional sample groups and device-local storage. No accounts, shared database, money transfer or connection to private myFinGrid systems.
+- V1: English/Hindi/Hinglish bounded commands, English UI controls, INR, equal splits, fictional sample groups and device-local storage. No visible login, shared group access, money transfer or connection to private myFinGrid systems. Optional anonymous-guest backup is permitted in the dedicated Mumbai project.
 - Always provide typing as an alternative to speech. Explain that browser speech services may send audio externally.
 - Persist only after explicit confirmation. Preserve drafts on failed saves; never claim success before persistence succeeds.
 - Use safe integer paise, deterministic exact-total shares, group isolation and IST calendar dates.
@@ -32,9 +32,17 @@
 - Use explicit aliases and focused clarification; never fuzzy-match unknown people or default missing participants to everyone.
 - Only a complete preview and a confirmation button/fresh exact confirmation phrase may save. Unknown/low speech confidence requires explicit transcript acceptance. Invalidate listening tickets on cancellation, close, language changes and manual edits.
 - Preserve original creator on corrections; legacy attribution stays absent. Save only validated group-member attribution. These demo personas do not provide authentication or private access.
-- Browser recognition is best effort; do not claim real language accuracy from controlled speech substitutes. No embedded Wispr API, credentials, new model or shared backend in this phase.
+- Browser recognition is best effort; do not claim real language accuracy from controlled speech substitutes. No embedded Wispr API or new speech model. Cloud uses only a public Supabase URL/publishable key in the client and authenticated anonymous sessions with owner RLS; never expose service-role/secret keys.
 
 ## Phase 5 hosting boundary
-- The owner selected **Prepare deployment only** on 27 November 2026. Keep Vercel settings/docs ready; do not create a hosted project, deploy, promote or change access as part of this phase.
+- Historical Phase 5 boundary: the owner selected Prepare deployment only. This is superseded by the explicit Phase 6 request to deploy with GitHub sync, select India regions and connect a private guest Supabase ledger.
 - Keep docker-compose.yml and Dockerfile as the judges’ reproducible, credential-free startup path. Vercel serves the static dist build of the same public assets; it does not use this Compose stack.
 - Keep one Add expense entry action, Groups/Activity/About reachable on both layouts, exact shares and explicit confirmation adjacent in the preview. Extra dictation/readback details may be disclosed on demand; uncertain transcripts must open for review.
+
+## Phase 6 cloud and verification
+- Vercel project myfingrid-voice-split is linked to priyanshty19/myfingrid-voice-split: main is production; branch pushes get previews. Run checks before publishing and verify the deployed SHA. Tests run in Vercel build as well as GitHub CI; Docker startup is checked by GitHub CI.
+- Supabase project jedpanaruusromvzvuzv is dedicated to this prototype in ap-south-1 (Mumbai). Never use the separate private fingrid project. Vercel function region is bom1; CDN delivery and external browser speech are not guaranteed India-only.
+- The owner chose Private guest ledger, no login screen, in organization priyanshty. Anonymous Auth sessions own their snapshots through auth.uid() RLS. Demo member names remain attribution, not cloud authorization.
+- Local confirmation/save stays authoritative. Cloud backup runs only on confirmed saved snapshots; report backup failures separately. Use compare-and-swap versions, preserve both sides on conflict and require explicit review before replacing a local copy. Never auto-merge divergent ledgers.
+- Hinglish display is Hindi in Latin letters with numeric amounts. Romanization is deterministic/editable, not a translation model; unresolved names still require clarification. Hindi mode keeps Devanagari.
+- Preserve licenses for the pinned Supabase SDK and bundled dependencies. Use npm ci before checks/build; no Supabase settings or secret keys are required for the Docker/local main screen.
