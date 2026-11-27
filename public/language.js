@@ -4,16 +4,18 @@ export const digits = text => String(text).replace(/[०-९]/g, n => String(n.c
 export const memberName = member => member.id === 'you' ? 'Guest member' : member.name;
 const names = { 'राहुल शर्मा':'rahul sharma','राहुल सिंह':'rahul singh','राहुल':'rahul','प्रिया':'priya','आशा':'asha','कबीर':'kabir','मीरा':'meera','देव':'dev','अतिथि':'guest member','गेस्ट':'guest member' };
 export function normalizedName(text) { const value=clean(text); return names[value] || value; }
+export const isSelfReference = text => /^(?:i|me|myself|mai|main|maine|mene|mera|mere|mujhe|मैं|मैने|मैंने|मुझे|मेरे|मेरा)$/u.test(clean(text));
+export const isReservedMemberName = text => isSelfReference(text) || /^(?:you|everyone|everybody|all of us|all members|sab|sabhi|sab log|सभी|सब|सब लोग)$/u.test(clean(text));
 export function matchMember(text, group, actorId = null) {
   const value=normalizedName(text);
-  if (/^(?:i|me|myself|mai|main|maine|mene|mera|mere|mujhe|मैं|मैने|मैंने|मुझे|मेरे|मेरा)$/u.test(value)) return group.members.filter(m=>m.id===actorId);
+  if (isSelfReference(value)) return group.members.filter(m=>m.id===actorId);
   const exact=group.members.filter(m=>clean(memberName(m))===value || (m.id==='you' && /^(?:guest|guest member)$/.test(value)));
   return exact.length?exact:group.members.filter(m=>clean(memberName(m)).split(' ').includes(value));
 }
 export const groupAliases = { flat:['flatmates','फ्लैटमेट्स','flatmates group'],trip:['goa weekend','गोवा वीकेंड','गोवा वीकेंड ग्रुप'],studio:['studio partners','स्टूडियो पार्टनर्स'] };
 export function mentionedGroups(text,groups) {
   const value=clean(text);
-  return groups.filter(g=>(groupAliases[g.id] || [g.name]).some(alias=>new RegExp('(?:^|[^\\p{L}\\p{N}])'+alias+'(?=$|[^\\p{L}\\p{N}])','u').test(value)));
+  return groups.filter(g=>(groupAliases[g.id] || [g.name]).some(alias=>{const literal=clean(alias).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp('(?:^|[^\\p{L}\\p{N}])'+literal+'(?=$|[^\\p{L}\\p{N}])','u').test(value);}));
 }
 export const isConfirm = text => /^(?:confirm expense|खर्च सेव करो|kharcha save karo)$/u.test(clean(text));
 export const isCancel = text => /^(?:cancel|cancel expense|discard|रद्द करो|रद्द|cancel karo|radd karo)$/u.test(clean(text));

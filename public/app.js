@@ -1,4 +1,4 @@
-import { balances, simplifyBalances, money, today, validateDraft, commitDraft } from './domain.js';
+import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup } from './domain.js';
 import { VoiceFlow, balanceText } from './conversation.js';
 import { memberName, prompt, previewText } from './language.js';
 import { createSpeech } from './speech.js';
@@ -13,7 +13,7 @@ let snapshot = load(storage);
 let state = snapshot.state;
 let activeGroup = state.groups[0];
 const actors = new Map();
-let flow=null, language='en', micConsent=false, manualDirty=false, cloud=null, cloudConnecting=false, cloudRestoreRaw;
+let flow=null, language='en', micConsent=false, manualDirty=false, cloud=null, cloudConnecting=false, cloudRestoreRaw, groupRequest=null, groupRaw;
 let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw, ledgerChanged = false;
 function element(tag, text, className) {
   const node = document.createElement(tag); node.textContent = text;
@@ -45,7 +45,7 @@ function render(group) {
   $('groupHeading').textContent = group.name;
   if(document.body.dataset.view==='groups')$('pageTitle').textContent='Group expenses';
   $('groupInitial').textContent = group.name[0];
-  $('groupMeta').textContent = `${group.members.length} members · Fictional group`;
+  $('groupMeta').textContent = `${group.members.length} members · ${group.id.startsWith('group-')?'Private group':'Fictional group'}`;
   $('groupType').textContent = group.type === 'business' ? 'Business' : 'Personal';
   for (const button of $('groups').children) button.setAttribute('aria-current', String(button.dataset.group === group.id));
   $('simplifyDetails').hidden=Boolean(snapshot.error || ledgerChanged);
@@ -121,7 +121,7 @@ function refresh() {
   ledgerChanged=false;
   state=snapshot.state;
   const wasOpen=document.body.dataset.groupOpen;
-  renderLists();render(state.groups.find(g=>g.id===activeGroup.id));
+  renderLists();render(state.groups.find(g=>g.id===activeGroup.id) || state.groups[0]);
   document.body.dataset.groupOpen=wasOpen;
   if(document.body.dataset.view==='groups'&&wasOpen!=='true'){
     $('pageTitle').textContent='Your groups';
@@ -305,13 +305,13 @@ $('confirmReset').addEventListener('click',async()=>{
   finally{saving=false;$('confirmReset').disabled=false;}
 });
 for(const id of ['aboutButton','aboutTab'])$(id).addEventListener('click',event=>openDialog($('aboutDialog'),event));
-for(const [button,dialog] of [['closeExpenseButton','expenseDialog'],['closeDetailButton','detailDialog'],['closeAboutButton','aboutDialog']])$(button).addEventListener('click',()=>{if(!saving)$(dialog).close();});
+for(const [button,dialog] of [['closeExpenseButton','expenseDialog'],['closeGroupButton','groupDialog'],['closeDetailButton','detailDialog'],['closeAboutButton','aboutDialog']])$(button).addEventListener('click',()=>{if(!saving)$(dialog).close();});
 $('groupsTab').addEventListener('click',showGroups);
 $('backToGroups').addEventListener('click',()=>{showGroups();$('groupsTab').focus();});
 $('activityTab').addEventListener('click',()=>showView('activity'));
 refresh();showGroups();
 
-for (const id of ['expenseDialog','aboutDialog']) $(id).addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+for (const id of ['expenseDialog','aboutDialog','groupDialog']) $(id).addEventListener('cancel',event=>{if(saving)event.preventDefault();});
 
 function cloudStatus(status){
   const labels={unconfigured:'Cloud backup not configured · Your local ledger still works.',connecting:'Connecting private guest backup…',ready:'Private guest backup ready · Mumbai, India',synced:'Private guest backup synced · Mumbai, India',pending:'Saved here · Newer changes are waiting for cloud backup.',error:'Cloud backup unavailable · Confirmed entries remain on this device.',conflict:'Cloud backup changed · Export your local ledger before restoring the cloud copy.'};
@@ -337,3 +337,26 @@ $('confirmCloudRestore').onclick=async()=>{
 };
 window.addEventListener('online',()=>cloud?void cloud.sync():void startCloud());
 void startCloud();
+
+$('createGroupButton').onclick=event=>{
+  groupRequest=crypto.randomUUID();groupRaw=snapshot.raw;$('createGroupForm').reset();$('groupError').textContent='';openDialog($('groupDialog'),event);
+};
+$('createGroupForm').onsubmit=async event=>{
+  event.preventDefault();if(saving || !groupRequest)return;
+  const submitted={requestId:groupRequest,name:$('newGroupName').value,memberNames:$('newGroupMembers').value.split(/\r?\n/u).map(n=>n.trim()).filter(Boolean)},expected=groupRaw;
+  saving=true;$('groupError').textContent='';
+  for(const control of $('groupDialog').querySelectorAll('button,input,textarea'))control.disabled=true;
+  try{
+    await locked(()=>{
+      const current=load(storage);if(current.error)throw Error(current.error);
+      const next=commitGroup(current.state,submitted);
+      const raw=next===current.state?current.raw:persist(storage,next,expected);
+      snapshot={state:next,raw,error:null};
+    });
+    refresh();showView('groups');render(state.groups.find(g=>g.id==='group-'+submitted.requestId));
+    $('groupDialog').close();$('ledgerStatus').textContent='Group created. Choose who’s adding the first expense.';
+    if(cloudEnabled)cloudStatus('pending');void cloud?.sync();
+  }catch(error){$('groupError').textContent=error.message;}
+  finally{saving=false;for(const control of $('groupDialog').querySelectorAll('button,input,textarea'))control.disabled=false;}
+};
+$('groupDialog').addEventListener('close',()=>{groupRequest=null;});

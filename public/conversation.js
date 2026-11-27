@@ -156,7 +156,7 @@ export class VoiceFlow {
     if(this.pending){if(isAccept(text))return this.acceptTranscript();this.message=prompt('review',this.language);return {};}
     if(/^(?:new expense|start again|naya kharcha|नया खर्च)/iu.test(text)&&this.dirty){this.message=prompt('finish',this.language);return {};}
     const mentioned=skipGroup?[]:mentionedGroups(text,this.groups);
-    if(!skipGroup && (mentioned.length>1 || /\bin (?:group )?(?!flatmates|goa weekend|studio partners)[a-z][a-z ]*$/iu.test(text))){
+    if(!skipGroup && (mentioned.length>1 || (!mentioned.length && /\bin (?:group )?[a-z][a-z ]*$/iu.test(text)))){
       if(this.dirty&&this.phase!=='group'){this.message=prompt('finish',this.language);return {};}
       this.groupQuestion=true;this.queued=text;this.message=prompt('group',this.language);this.phase='group';return {};
     }

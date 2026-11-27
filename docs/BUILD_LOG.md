@@ -193,3 +193,12 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - Desktop/phone browser checks passed entry, Rahul clarification, explicit save/cloud backup/reload, Hindi correction preserving creator/recording corrector, Hinglish preview/cancel, saved-only balances, separate group identities, exact ₹10.01 shares and JSON export. Actual SQL matched the browser’s confirmed ₹900/three ₹300 snapshot; correction reached ₹1,200.
 - Real desktop Chrome speech was attempted with the owner. English was partially misrecognized and gated for review; a Hindi-mode entry was completed; a real Hinglish result appeared in Latin letters. Full end-to-end language accuracy and physical Android/readback remain unverified. See docs/PHASE_6_VERIFICATION.md for exact observations, not simulated accuracy claims.
 - Syntax/build/whitespace and dependency audit passed locally. Docker is unavailable locally; CI and native Git-triggered public deployment are verified after publication, with results to be appended.
+
+## Phase 6 owner additions — silent output and private groups
+
+- Completely removed read-aloud output and controls in 99c7d06. Recognition stays available; no SpeechSynthesis path remains.
+- Added Create group with group name and 2–20 unique member names. Reuses ledger validation, safe persistence, explicit speaker identity, exact shares and private guest backup. Groups do not create accounts or invitations.
+- 58 tests, JavaScript syntax checks and static build pass. Six new tests cover custom group validation, duplicates, idempotency, storage failures/staleness, JSONB round-trip and voice mathematics.
+- Local browser creation/reload/expense save passed. ₹10.01 split into ₹3.35/₹3.33/₹3.33; phone viewports 390×844 and 320×740 checked, including duplicate-name error and cancellation.
+- Core Git-triggered production verified READY bom1 at 150cd5a, with actual Docker CI success (46036032732). Current group release deployment/CI results follow below. Physical iPhone Safari speech outcome still pending; Android unavailable.
+- Next: Phase 7 demo video, short deck and release/contest package.

@@ -67,7 +67,7 @@ Browser recognition may send audio to an external service and may need internet 
 
 Wispr Flow is optional external dictation into the same text box. Select Hinglish explicitly in Wispr for Romanized Hindi. This app does not call a Wispr API or supply an API key. The app does not synthesize or read responses aloud; prompts and previews remain on screen.
 
-Automated speech doubles verify lifecycle/error handling, not recognition accuracy. Desktop in-app Chromium browser flows and narrow viewport checks passed using typed transcripts. Phase 6 also attempted real desktop Chrome speech with the owner. English was partially misrecognized and correctly gated for review; Hindi-mode entry was completed with user interactions; a real Hinglish result displayed Latin text. Full hands-free accuracy/readback across all modes and actual Android Chrome remain unverified. See the detailed evidence and failures in [Phase 6 verification](docs/PHASE_6_VERIFICATION.md); the [Phase 4 notes](docs/PHASE_4_VERIFICATION.md) remain historical.
+Automated speech doubles verify lifecycle/error handling, not recognition accuracy. Desktop in-app Chromium browser flows and narrow viewport checks passed using typed transcripts. Phase 6 also attempted real desktop Chrome speech with the owner. English was partially misrecognized and correctly gated for review; Hindi-mode entry was completed with user interactions; a real Hinglish result displayed Latin text. Full hands-free recognition accuracy across all modes and actual iPhone Safari/Android Chrome remain unverified. Read-aloud is completely disabled. See the detailed evidence and failures in [Phase 6 verification](docs/PHASE_6_VERIFICATION.md); the [Phase 4 notes](docs/PHASE_4_VERIFICATION.md) remain historical.
 
 ## Simplify balances
 
@@ -113,3 +113,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Source is
 ## Third-party software
 
 Cloud Auth/Data access uses pinned `@supabase/supabase-js` and `esbuild` for a local browser bundle. See package-lock.json for exact dependencies. Build output retains upstream license files under `vendor/licenses/`; the browser never fetches SDK code from an external CDN. Only the project URL/publishable key is embedded, never privileged credentials.
+
+### Create a private group
+
+Choose **Create group**, enter its name and 2–20 member names (one per line), then create it. Choose who is adding the first expense. Groups and confirmed expenses persist in this browser and use the same optional private guest backup. These names do not invite people or create accounts. Use distinct full names for members with the same first name.

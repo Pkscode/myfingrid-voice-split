@@ -37,7 +37,7 @@
 ## Phase 5 hosting boundary
 - Historical Phase 5 boundary: the owner selected Prepare deployment only. This is superseded by the explicit Phase 6 request to deploy with GitHub sync, select India regions and connect a private guest Supabase ledger.
 - Keep docker-compose.yml and Dockerfile as the judges’ reproducible, credential-free startup path. Vercel serves the static dist build of the same public assets; it does not use this Compose stack.
-- Keep one Add expense entry action, Groups/Activity/About reachable on both layouts, exact shares and explicit confirmation adjacent in the preview. Extra dictation/readback details may be disclosed on demand; uncertain transcripts must open for review.
+- Keep one Add expense entry action, Groups/Activity/About reachable on both layouts, exact shares and explicit confirmation adjacent in the preview. Extra dictation details may be disclosed on demand; uncertain transcripts must open for review.
 
 ## Phase 6 cloud and verification
 - Vercel project myfingrid-voice-split is linked to priyanshty19/myfingrid-voice-split: main is production; branch pushes get previews. Run checks before publishing and verify the deployed SHA. Tests run in Vercel build as well as GitHub CI; Docker startup is checked by GitHub CI.
@@ -48,3 +48,5 @@
 - Preserve licenses for the pinned Supabase SDK and bundled dependencies. Use npm ci before checks/build; no Supabase settings or secret keys are required for the Docker/local main screen.
 
 - Latest owner instruction: disable all read-aloud output. Never invoke SpeechSynthesis or add an automatic spoken response/readback control. Microphone recognition remains available.
+
+- Owner-authorized private group creation: name and 2–20 member names only; preserve sample fixtures, stable IDs, explicit persona selection and guest-ledger isolation. This does not grant shared access or invite members.

@@ -10,7 +10,7 @@ The owner additionally authorized public Vercel deployment with GitHub sync, sel
 
 | Boundary | Result and evidence |
 | --- | --- |
-| Domain/storage/parser/speech | 52 Node tests pass, including 2,000 generated exact-paise ledger/settlement cases. |
+| Domain/storage/parser/speech | 58 Node tests pass, including 2,000 generated exact-paise ledger/settlement cases. |
 | Cloud state machine | Confirmed-only backup, restoration, retry, no divergent overwrite, reviewed-snapshot restore, wrong guest metadata, invalid remote ledger, JSONB key order and save-during-connect race covered. |
 | Hinglish output | Devanagari → editable Latin letters, numeric rupee amounts, mixed script, confirmation phrases and parser round-trip pass. |
 | Build | Syntax and static builds pass both with no cloud settings and with the Mumbai public URL/publishable key. Service/secret-key values are rejected. |
@@ -47,7 +47,8 @@ Actual microphone checks were attempted with the owner in desktop Chrome. They a
 | Desktop Chrome, Hinglish before romanization | Real result included `ई ऐडेड 150 रुपया`; another turn ended without words. | Does not establish reliable Hinglish accuracy. |
 | Desktop Chrome, Hinglish after romanization | Real Latin result `maine dedh sau rupaye diye` remained in transcript review. | Latin-script result observed. Latest numeric formatting is tested separately and must not be falsely described as a newly captured microphone utterance. |
 | Physical Android Chrome | No device connected/tested. | Not run. |
-| Audible readback, all modes | No controlled audible/pronunciation verification completed. | Not run. |
+| Read-aloud | Removed SpeechSynthesis, output methods and UI controls at the owner’s request. Recognition disposal test ensures no speech output. | Disabled completely. |
+| Physical iPhone Safari | Owner selected this device; requested spoken checks have no reported outcome yet. | Unverified. |
 
 A recognition session ending without a result now reports a retry/type message instead of silently returning idle. Browser ASR continues to use en-IN or hi-IN, not a new model. Romanization is deterministic/editable, not translation; unknown words/names may need correction. Hindi mode keeps Devanagari; Hinglish uses Latin letters and digits. Browser speech quality, latency and mixed language handling remain outside an accuracy guarantee.
 
@@ -63,4 +64,11 @@ A recognition session ending without a result now reports a retry/type message i
 
 ## Deployment status
 
-Core release is ready for GitHub publication. Native Git-triggered deployment, Docker CI and public-site smoke results will be recorded after publishing this exact change. Do not infer production verification from a local build.
+Core release was published through native Git sync: production deployment dpl_3NUi6a6rt8HqUvXTcTo2xngg18LT was READY in bom1 for commit 150cd5a04c87347c26ec1da0e2ce92e64aeaa249. Docker/build CI passed on the core branch (run 46036032732). The later group-creation release is recorded below after deployment verification.
+
+## Owner-requested group creation and silent output
+
+- Read-aloud is removed entirely; microphone recognition and editable text remain.
+- Simple private group form: name plus 2–20 member names, stable member/group IDs, exact saved structure validation, duplicate/reserved-name checks, idempotent creation, storage snapshot locking and failure preservation. Seed groups remain immutable; at most 50 groups including samples.
+- Six focused group tests cover validation, duplicate Rahuls, speaker/payer separation, exact shares, unchanged sample balances, JSONB ordering, persistence, quota/stale writes and custom-group balance queries.
+- Local browser: created Weekend test, reloaded, selected Priya, explicitly confirmed ₹10.01 tea; shares ₹3.35/₹3.33/₹3.33 and saved balance ₹6.66. Phone viewports 390×844 and 320×740 checked; duplicate full-name error displayed, no horizontal document overflow at narrow width. Cancelled invalid form without creation. These are viewport checks, not physical device checks.

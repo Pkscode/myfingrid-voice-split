@@ -1,3 +1,4 @@
+import { isReservedMemberName } from './language.js';
 // JSONB may reorder object keys; array order and every value still matter.
 export const canonicalJson = value => JSON.stringify(value,(_key,item)=>item && typeof item==='object' && !Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 export const MAX_AMOUNT = 1_000_000_000; // ₹1 crore, in paise.
@@ -18,7 +19,7 @@ export function splitEqual(amount, memberIds, payerId) {
 export function validateDraft(draft, groups) {
   if (!draft || typeof draft !== 'object') throw new Error('Invalid expense.');
   const group = groups.find(g => g.id === draft.groupId);
-  if (!group) throw new Error('Choose an existing sample group.');
+  if (!group) throw new Error('Choose an existing group.');
   const ids = new Set(group.members.map(m => m.id));
   for (const field of ['actorId','createdById','updatedById']) {
     if (draft[field] !== undefined && !ids.has(draft[field])) throw new Error('Attribution must name a member of this group.');
@@ -31,7 +32,7 @@ export function validateDraft(draft, groups) {
 }
 export function balances(state, groupId) {
   const group = state.groups.find(g => g.id === groupId);
-  if (!group) throw new Error('Choose an existing sample group.');
+  if (!group) throw new Error('Choose an existing group.');
   const result = group.members.map(m => ({ ...m, net: 0 }));
   const byId = new Map(result.map(m => [m.id, m]));
   function add(id, delta) {
@@ -87,7 +88,13 @@ export function seedState() {
 export function validateState(state) {
   if (!state || state.schema !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 || !Array.isArray(state.groups) || !Array.isArray(state.expenses) || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && id) || new Set(state.applied).size !== state.applied.length) throw new Error('Saved data has an unsupported format.');
   const samples = seedState().groups;
-  if (canonicalJson(state.groups) !== canonicalJson(samples)) throw new Error('Saved sample groups are invalid.');
+  if (state.groups.length>50 || canonicalJson(state.groups.slice(0,samples.length)) !== canonicalJson(samples)) throw new Error('Saved sample groups are invalid.');
+  const groupIds=new Set(samples.map(g=>g.id)),groupNames=new Set(samples.map(g=>g.name.toLowerCase()));
+  for(const group of state.groups.slice(samples.length)){
+    validateCustomGroup(group);
+    if(groupIds.has(group.id)||groupNames.has(group.name.toLowerCase()))throw new Error('Saved groups must have unique names and identifiers.');
+    groupIds.add(group.id);groupNames.add(group.name.toLowerCase());
+  }
   const ids = new Set();
   for (const e of state.expenses) {
     if (!e || typeof e.id !== 'string' || !e.id || ids.has(e.id) || !Number.isSafeInteger(e.version) || e.version < 1) throw new Error('Saved expense identifiers are invalid.');
@@ -116,4 +123,34 @@ export function simplifyBalances(state, groupId) {
     if (to.amount === 0) creditor++;
   }
   return payments;
+}
+
+function groupLabel(value){
+  if(typeof value!=='string')throw Error('Enter a name in 1–60 characters.');
+  const label=value.normalize('NFKC').replace(/\s+/gu,' ').trim();
+  if(!label || label.length>60)throw Error('Enter a name in 1–60 characters.');
+  return label;
+}
+function groupValue(requestId,name,memberNames){
+  if(typeof requestId!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(requestId))throw Error('Start a new group form and try again.');
+  if(!Array.isArray(memberNames)||memberNames.length<2||memberNames.length>20)throw Error('Add 2–20 member names, one per line.');
+  const names=memberNames.map(groupLabel);
+  if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)throw Error('Use a different full name for each member.');
+  if(names.some(isReservedMemberName))throw Error('Use member names instead of I, me, you or everyone.');
+  const members=names.map((name,index)=>({id:`member-${requestId}-${index}`,name}));
+  return {id:`group-${requestId}`,name:groupLabel(name),type:'personal',icon:'home',color:'green',me:members[0].id,members};
+}
+function validateCustomGroup(group){
+  if(!group || typeof group.id!=='string'||!group.id.startsWith('group-')||!Array.isArray(group.members))throw Error('Saved group is invalid.');
+  const expected=groupValue(group.id.slice(6),group.name,group.members.map(m=>m?.name));
+  if(canonicalJson(group)!==canonicalJson(expected))throw Error('Saved group members are invalid.');
+}
+export function commitGroup(state,{requestId,name,memberNames}){
+  const group=groupValue(requestId,name,memberNames),existing=state.groups.find(g=>g.id===group.id);
+  if(existing){if(canonicalJson(existing)===canonicalJson(group))return state;throw Error('This group request was already used. Start a new group.');}
+  if(state.applied.includes(requestId)||state.expenses.some(e=>e.id===requestId))throw Error('This request was already used. Start a new group.');
+  if(state.groups.length>=50)throw Error('This prototype supports up to 50 groups.');
+  if(state.groups.some(g=>g.name.toLowerCase()===group.name.toLowerCase()))throw Error('A group with that name already exists.');
+  if(!Number.isSafeInteger(state.revision+1))throw Error('Ledger revision limit reached. Export your data.');
+  return {...state,revision:state.revision+1,groups:[...state.groups,group],applied:[...state.applied,requestId]};
 }

@@ -145,3 +145,7 @@ V1 is a local prototype. A subsequent release can add real group creation/invite
 - Phase 5: responsive navigation/composer refinement and Vercel deployment configuration implemented. Its prepare-only boundary was explicitly superseded by the Phase 6 hosting request. Docker Compose remains the judges’ one-command startup path.
 - Phase 6: verify and publish GitHub-connected Vercel builds, Mumbai regional configuration and private anonymous-guest Supabase backup. Real shared groups/sign-in remain outside scope. Hinglish display uses Latin letters and numeric amounts.
 - Remaining: real Chrome/Android speech checks, live staging/release, final demo/deck and contest package. No deployment or submission is implied by preparing configuration.
+
+## Latest owner amendments
+
+Read-aloud is completely disabled, superseding all earlier readback requirements. Simple private group creation is now included: group name and member names, no invitations or shared accounts. Phase 6 core is publicly deployed with GitHub sync and a Mumbai private guest backup; physical iPhone Safari/Android microphone accuracy remains unverified. Next is Phase 7: demo video, short deck, reproducible release and contest package. Contest submission is a separate action.

@@ -258,3 +258,9 @@ legend { font-size: 13px; }
 
 #previewSummary, #detailMeta, #assistantDetail { overflow-wrap: anywhere; }
 #voiceStatus[data-state=error] { color: #8b382a; }
+
+.page-actions { display:flex; align-items:center; gap:10px; }
+#createGroupForm > label { margin-top:16px; }
+#groupError { color:#8b382a; }
+body[data-view=activity] #createGroupButton { display:none; }
+@media(max-width:700px) { #createGroupButton { font-size:12px; padding:10px 12px; } .page-actions { gap:0; } }
