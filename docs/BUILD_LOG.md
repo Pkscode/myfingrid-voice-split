@@ -72,3 +72,10 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 ### Remaining limits
 - This is a foundation preview. Commands, saving, corrections, export, actual microphone input and readback remain later work.
 - Domain/parser/storage/speech scaffolding has not received the planned full correctness and failure-path test suite. Local Docker is unavailable.
+
+### Observed publication result
+- Created public repository: https://github.com/priyanshty19/myfingrid-voice-split with `main` as the default branch and only its own `origin` remote.
+- Initial source commit: `cde96ea0d7ea196a64a7bf57a20c1eab3c0b167d`.
+- GitHub CI run https://github.com/priyanshty19/myfingrid-voice-split/actions/runs/46018365674 passed Node 22 syntax checks, all three tests, static build and Docker Compose startup with health, page and controller asset checks. Docker verification is now observed in CI, although Docker remains unavailable locally.
+- Final browser captured no warnings/errors. Mobile and reduced-motion emulation were reset; the local preview remains available at http://localhost:8080.
+- Both requested design documents were generated from retained templates and visually reviewed locally; no template assets were published in Git.

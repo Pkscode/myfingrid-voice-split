@@ -18,7 +18,7 @@ npm run build
 docker compose up --build
 ```
 
-Local syntax checks, server tests, static build, clean-copy startup and a browser smoke check pass. Docker is not installed locally; the CI workflow includes container startup verification but has not been run remotely. Real microphone recognition/readback and the future ledger flow remain unverified.
+Local syntax checks, server tests, static build, clean-copy startup and a browser smoke check pass. Docker is not installed locally; [GitHub CI](https://github.com/priyanshty19/myfingrid-voice-split/actions/runs/46018365674) passed Node 22 checks, tests, build and actual Docker Compose startup with health/screen/asset checks. Real microphone recognition/readback and the future ledger flow remain unverified.
 
 The server exposes `/health` and serves only public web assets. `npm run build` writes a static copy to `dist/`; `npm start` serves `public/`. CI uses Node.js 22; local checks used Node.js 26.
 
@@ -35,7 +35,7 @@ The initial commit contains the previously uncommitted standalone scaffold plus 
 - `public/`: existing interface, domain, parser, storage and speech scaffolding.
 - `server.mjs`, `scripts/`: static server and check/build scaffolding.
 - `test/`: foundation server and asset-loading tests.
-- `Dockerfile`, `docker-compose.yml`: credential-free container setup, awaiting an actual Docker run.
+- `Dockerfile`, `docker-compose.yml`: credential-free container setup, startup verified in GitHub CI.
 - `.github/workflows/checks.yml`: syntax, test, build and container startup checks.
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md), [build log](docs/BUILD_LOG.md) and [agent guidance](AGENTS.md).
 
