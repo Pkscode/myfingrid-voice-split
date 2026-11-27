@@ -72,3 +72,11 @@ Core release was published through native Git sync: production deployment dpl_3N
 - Simple private group form: name plus 2–20 member names, stable member/group IDs, exact saved structure validation, duplicate/reserved-name checks, idempotent creation, storage snapshot locking and failure preservation. Seed groups remain immutable; at most 50 groups including samples.
 - Six focused group tests cover validation, duplicate Rahuls, speaker/payer separation, exact shares, unchanged sample balances, JSONB ordering, persistence, quota/stale writes and custom-group balance queries.
 - Local browser: created Weekend test, reloaded, selected Priya, explicitly confirmed ₹10.01 tea; shares ₹3.35/₹3.33/₹3.33 and saved balance ₹6.66. Phone viewports 390×844 and 320×740 checked; duplicate full-name error displayed, no horizontal document overflow at narrow width. Cancelled invalid form without creation. These are viewport checks, not physical device checks.
+
+### Published group release
+
+- Application commit: `643171e569cd3e48a22fa86264e36847260370cf`.
+- GitHub CI passed including 58 tests, syntax, build and actual credential-free Docker Compose startup: [branch run](https://github.com/priyanshty19/myfingrid-voice-split/actions/runs/46037695794), [main run](https://github.com/priyanshty19/myfingrid-voice-split/actions/runs/46037812511).
+- Native main-push deployment `dpl_DyJwbMEiuzygb29vmGJm8tPLVvEZ` verified READY, production, bom1, exact application SHA, with public alias [live app](https://myfingrid-voice-split.vercel.app). Protected branch preview was also READY at the same SHA.
+- Public Chrome browser: created Weekend demo with Priya/Rahul Sharma/Rahul Singh, private backup synced, reloaded, chose Priya, submitted typed Hinglish `Maine dedh sau rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.`, saw ₹150 with ₹75 each, explicitly confirmed, reloaded and verified saved chai/balances. Backup again showed synced Mumbai. No captured browser errors. Typed transcript verification does not establish microphone accuracy.
+- Read-aloud remains completely removed. Physical iPhone Safari microphone results are unreported; Android Chrome unavailable. Groups are private guest-ledger entries, not shared membership/invitations.

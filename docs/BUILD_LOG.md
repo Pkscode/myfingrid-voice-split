@@ -202,3 +202,11 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - Local browser creation/reload/expense save passed. ₹10.01 split into ₹3.35/₹3.33/₹3.33; phone viewports 390×844 and 320×740 checked, including duplicate-name error and cancellation.
 - Core Git-triggered production verified READY bom1 at 150cd5a, with actual Docker CI success (46036032732). Current group release deployment/CI results follow below. Physical iPhone Safari speech outcome still pending; Android unavailable.
 - Next: Phase 7 demo video, short deck and release/contest package.
+
+### Published group release
+
+- Application commit: `643171e569cd3e48a22fa86264e36847260370cf`.
+- GitHub CI passed including 58 tests, syntax, build and actual credential-free Docker Compose startup: [branch run](https://github.com/priyanshty19/myfingrid-voice-split/actions/runs/46037695794), [main run](https://github.com/priyanshty19/myfingrid-voice-split/actions/runs/46037812511).
+- Native main-push deployment `dpl_DyJwbMEiuzygb29vmGJm8tPLVvEZ` verified READY, production, bom1, exact application SHA, with public alias [live app](https://myfingrid-voice-split.vercel.app). Protected branch preview was also READY at the same SHA.
+- Public Chrome browser: created Weekend demo with Priya/Rahul Sharma/Rahul Singh, private backup synced, reloaded, chose Priya, submitted typed Hinglish `Maine dedh sau rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.`, saw ₹150 with ₹75 each, explicitly confirmed, reloaded and verified saved chai/balances. Backup again showed synced Mumbai. No captured browser errors. Typed transcript verification does not establish microphone accuracy.
+- Read-aloud remains completely removed. Physical iPhone Safari microphone results are unreported; Android Chrome unavailable. Groups are private guest-ledger entries, not shared membership/invitations.
