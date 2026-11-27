@@ -162,7 +162,7 @@ const speech=createSpeech(window,{
   onState(status){$('voiceStatus').textContent=status==='listening'?'Listening… (up to 30 seconds)':'Microphone off';$('voiceStatus').dataset.state=status;$('stopVoice').hidden=status!=='listening';$('startVoice').hidden=status==='listening';},
   onError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
 });
-function showFlow(read=false) {
+function showFlow() {
   if(!flow)return;
   if($('entryGroup').value!==flow.groupId){$('entryGroup').value=flow.groupId;syncForm(flow.expense);}
   const name=flow.actorId?memberName(flow.group.members.find(m=>m.id===flow.actorId)):null;
@@ -188,10 +188,7 @@ function showFlow(read=false) {
     $('previewSummary').textContent=summary+(flow.expense?` ${attribution(flow.expense,flow.group)} · Correcting as ${name}`:'');
     sharesIn($('previewShares'),validateDraft(draft,state.groups),flow.group);
   }
-  if(read){
-    const shares=preview?validateDraft(flow.draft,state.groups).map(s=>`${memberName(flow.group.members.find(m=>m.id===s.memberId))}: ${money(s.amount)}`).join('. '):'';
-    speech.speak(flow.message+(preview?' '+previewText(flow.draft,state.groups,language)+' '+shares:''),micConsent&&$('readback').checked,language);
-  }
+
 }
 function handle(action={}) {
   if(!flow)return;
@@ -202,7 +199,7 @@ function handle(action={}) {
     else{flow.message=balanceText(saved.state,action.groupId,action.actorId,language);flow.detail='Saved entries only. Drafts excluded.';}
   }
   if(action.identity || action.preview){renderLists();render(activeGroup);syncForm(flow.draft || flow.expense);}
-  showFlow(true);
+  showFlow();
   if(action.preview)$('confirmExpense').focus({preventScroll:false});
   if(action.save)saveExpense(action.draft);
 }
@@ -220,33 +217,32 @@ function startEntry(event, expense=null) {
   openDialog($('expenseDialog'),event);
 }
 function switchMember(){
-  speech.stop();speech.cancelReadback();flow.invalidate();
+  speech.stop();flow.invalidate();
   if(flow.dirty || manualDirty || flow.pending){flow.message=prompt('finish',language);showFlow();return;}
   flow.actorId=null;flow.phase='identity';flow.message=prompt('identity',language);showFlow();
 }
 $('changeEntryIdentity').onclick=switchMember;
 $('switchIdentity').onclick=event=>{startEntry(event);switchMember();};
 $('entryGroup').addEventListener('change',()=>{
-  speech.stop();speech.cancelReadback();flow.invalidate();
+  speech.stop();flow.invalidate();
   if(flow.dirty || manualDirty || flow.pending){$('entryGroup').value=flow.groupId;flow.message=prompt('finish',language);showFlow();return;}
   flow=new VoiceFlow({groups:state.groups,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language});syncForm();showFlow();
 });
 $('addExpenseButton').addEventListener('click',event=>startEntry(event));
 $('editExpense').addEventListener('click',event=>{$('detailDialog').close();startEntry(event,selectedExpense);});
 $('transcriptForm').onsubmit=event=>{
-  event.preventDefault();speech.stop();speech.cancelReadback();flow.invalidate();
+  event.preventDefault();speech.stop();flow.invalidate();
   if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}
   if(language==='hinglish')$('transcript').value=toHinglish($('transcript').value);
   handle(flow.pending?flow.acceptTranscript($('transcript').value):flow.submit($('transcript').value));
 };
 function startMicrophone(){if(!flow || saving)return;if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}speech.start(language,flow.ticket());}
 $('startVoice').onclick=()=>{if(!micConsent){$('micPrivacy').hidden=false;return;}startMicrophone();};
-$('allowMicrophone').onclick=()=>{micConsent=true;$('readback').checked=true;$('micPrivacy').hidden=true;startMicrophone();};
+$('allowMicrophone').onclick=()=>{micConsent=true;$('micPrivacy').hidden=true;startMicrophone();};
 $('keepTyping').onclick=()=>{$('micPrivacy').hidden=true;$('transcript').focus();};
 $('stopVoice').onclick=()=>speech.finish();
 $('cancelEntry').onclick=()=>{if(!saving)$('expenseDialog').close();};
 $('voiceLanguage').onchange=()=>{speech.dispose();language=$('voiceLanguage').value;if(language==='hinglish')$('transcript').value=toHinglish($('transcript').value);flow.setLanguage(language);showFlow();};
-$('readback').onchange=()=>{if(!$('readback').checked)speech.cancelReadback();};
 $('commandForm').oninput=()=>{
   speech.dispose();flow.invalidate();manualDirty=true;
   flow.phase='entry';flow.session=null;flow.pending=null;flow.queued=null;draft=null;$('savePreview').hidden=true;

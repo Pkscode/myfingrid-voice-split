@@ -29,10 +29,10 @@ test('denied, missing microphone, network, timeout and unsupported browser prese
   const f=fixture();f.speech.start();const late=f.instances[0].onresult;f.timers.get(1)();late(result('hello'));assert.match(f.errors[0],/30 seconds/);assert.equal(f.texts.length,0);
   const u=fixture(false);u.speech.start();assert.equal(u.speech.supported,false);assert.match(u.errors[0],/unavailable/);
 });
-test('stop listening collects final words; readback stops recognition, uses matching voice and cleans up',()=>{
+test('stop listening collects final words and disposal ignores late speech without producing audio',()=>{
   const f=fixture();f.speech.start();const r=f.instances[0];f.speech.finish();assert.ok(r.stopped);r.onresult(result('final'));assert.equal(f.texts.length,1);
-  f.speech.start();const late=f.instances[1].onresult;f.speech.speak('नमस्ते',true,'hi');late(result('confirm expense'));assert.equal(f.texts.length,1);assert.equal(f.spoken[0].lang,'hi-IN');f.speech.dispose();assert.equal(f.spoken.length,0);
-  f.host.speechSynthesis.getVoices=()=>[];f.speech.speak('text',true,'hi');assert.match(f.errors.at(-1),/No matching/);
+  f.speech.start();const late=f.instances[1].onresult;f.speech.dispose();late(result('confirm expense'));assert.equal(f.texts.length,1);assert.equal(f.spoken.length,0);
+  assert.equal(f.speech.speak,undefined);
 });
 test('a recognition end without words reports a useful fallback instead of silently going idle',()=>{
   const f=fixture();f.speech.start();f.instances[0].onend();assert.equal(f.texts.length,0);assert.match(f.errors[0],/No speech was recognized/);assert.equal(f.states.at(-1),'idle');

@@ -142,7 +142,6 @@ textarea::placeholder, input::placeholder { color: #687561; }
 #expenseDialog[data-stage=entry] #transcriptDetails > summary { display: none; }
 #expenseDialog[data-stage=preview] #transcriptDetails { border-top: 1px solid var(--line); }
 .voice-options, #manualDetails { border-top: 1px solid var(--line); margin-top: 14px; }
-.readback-control { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--moss); flex-shrink: 0; }
 #commandForm > label { margin-top: 16px; }
 .entry-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }

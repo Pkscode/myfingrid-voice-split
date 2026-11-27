@@ -46,3 +46,5 @@
 - Local confirmation/save stays authoritative. Cloud backup runs only on confirmed saved snapshots; report backup failures separately. Use compare-and-swap versions, preserve both sides on conflict and require explicit review before replacing a local copy. Never auto-merge divergent ledgers.
 - Hinglish display is Hindi in Latin letters with numeric amounts. Romanization is deterministic/editable, not a translation model; unresolved names still require clarification. Hindi mode keeps Devanagari.
 - Preserve licenses for the pinned Supabase SDK and bundled dependencies. Use npm ci before checks/build; no Supabase settings or secret keys are required for the Docker/local main screen.
+
+- Latest owner instruction: disable all read-aloud output. Never invoke SpeechSynthesis or add an automatic spoken response/readback control. Microphone recognition remains available.

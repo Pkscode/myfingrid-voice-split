@@ -16,3 +16,7 @@ coverage/
 
 # Local Vercel links and pulled environment files
 .vercel/
+
+# Supabase CLI's local cache and branch metadata
+supabase/.temp/
+supabase/.branches/

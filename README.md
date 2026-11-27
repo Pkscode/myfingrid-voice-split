@@ -2,7 +2,7 @@
 
 An independent, MIT-licensed voice expense-splitting prototype in development. It is separate from the private myFinGrid application.
 
-**Status:** Phase 6 adds verified private guest cloud backup in Mumbai and GitHub-connected Vercel hosting. The phone/desktop interface retains myFinGrid branding and simple group/expense navigation. Phase 4 implements English, Hindi and Hinglish expense commands, speaker selection, browser speech input and optional readback. The same editable transcript works with typing, device dictation or external Wispr Flow. No embedded Wispr API, speech model download or secret key is required to open and use the main local ledger. Optional cloud backup uses anonymous Auth and a public Supabase publishable key.
+**Status:** Phase 6 adds verified private guest cloud backup in Mumbai and GitHub-connected Vercel hosting. The phone/desktop interface retains myFinGrid branding and simple group/expense navigation. Phase 4 implements English, Hindi and Hinglish expense commands, speaker selection, browser speech input. The same editable transcript works with typing, device dictation or external Wispr Flow. No embedded Wispr API, speech model download or secret key is required to open and use the main local ledger. Optional cloud backup uses anonymous Auth and a public Supabase publishable key.
 
 Choose a fictional group member, describe the expense, answer one clarification at a time, review identities and exact equal shares, then explicitly confirm. Selecting a member supplies conversational context and attribution. It does **not** authenticate that person or restrict access. Accounts, invitations and shared records remain a separate milestone.
 
@@ -41,13 +41,13 @@ The owner subsequently authorized deployment and GitHub synchronization in Phase
 
 Groups, Activity and About are reachable on phone and desktop. The desktop workspace keeps its group sidebar and a two-column ledger at wide widths. Phones use the group list, one floating Add expense action and frosted bottom navigation. The myFinGrid mark/favicon keep their original asset proportions; glass surfaces have readable, opaque fallbacks.
 
-The expense preview puts identities, shares and **Confirm and save** before voice tools. **Edit details** opens populated manual fields and invalidates the old preview. **Edit words or type a command** reveals the transcript at preview; low/unknown confidence opens it automatically. Readback and external dictation guidance are under **Voice options & dictation**. No extra selection screens or financial features were added.
+The expense preview puts identities, shares and **Confirm and save** before voice tools. **Edit details** opens populated manual fields and invalidates the old preview. **Edit words or type a command** reveals the transcript at preview; low/unknown confidence opens it automatically. External dictation guidance is under **Dictation help**. Read-aloud is disabled completely. No extra selection screens or financial features were added.
 
 ## Voice entry and identities
 
 Open **Add expense**. The first entry in each group asks **Who’s adding this expense?** Choose or say a member’s name. The selection lasts for the current page session and stays separate from the payer. “I”, “me”, “maine” and “मैंने” refer to this selected member. The historical `you` identifier is displayed as **Guest member**. Before selection, balances remain neutral. Switching identity or group requires finishing or explicitly cancelling an active draft.
 
-The language selector changes clarification/readback language and browser recognition locale: English uses `en-IN`; Hindi and Hinglish use `hi-IN`. Screen controls stay in English. All three transcript styles are accepted in every mode. Hinglish recognition uses Hindi speech and converts Devanagari into readable Latin letters with numeric amounts (for example `maine 150 rupaye chai ke liye diye`). Hindi mode keeps Devanagari. Romanization is editable and is not a translation/spelling model; actual recognition remains browser-dependent. This is a bounded command parser, not an unrestricted conversational model. Unsupported wording asks for clarification or manual entry.
+The language selector changes clarification language and browser recognition locale: English uses `en-IN`; Hindi and Hinglish use `hi-IN`. Screen controls stay in English. All three transcript styles are accepted in every mode. Hinglish recognition uses Hindi speech and converts Devanagari into readable Latin letters with numeric amounts (for example `maine 150 rupaye chai ke liye diye`). Hindi mode keeps Devanagari. Romanization is editable and is not a translation/spelling model; actual recognition remains browser-dependent. This is a bounded command parser, not an unrestricted conversational model. Unsupported wording asks for clarification or manual entry.
 
 For Priya in Flatmates, try:
 
@@ -63,9 +63,9 @@ Balance questions use validated saved entries only, excluding drafts. Participan
 
 ## Speech privacy and device limitations
 
-Browser recognition and synthesis may send audio/text to an external service and may need internet access. The app does not record or store audio. Typed transcripts and unsaved drafts stay in page memory; confirmed descriptions and identities stay in this browser’s local storage. Microphone permission normally requires HTTPS or localhost. Unsupported browsers and denied permissions retain typing/manual entry.
+Browser recognition may send audio to an external service and may need internet access. The app does not record or store audio. Typed transcripts and unsaved drafts stay in page memory; confirmed descriptions and identities stay in this browser’s local storage. Microphone permission normally requires HTTPS or localhost. Unsupported browsers and denied permissions retain typing/manual entry.
 
-Wispr Flow is optional external dictation into the same text box. Select Hinglish explicitly in Wispr for Romanized Hindi. This app does not call a Wispr API or supply an API key. Readback needs an installed matching English/Hindi voice; otherwise the prompt remains visible as text.
+Wispr Flow is optional external dictation into the same text box. Select Hinglish explicitly in Wispr for Romanized Hindi. This app does not call a Wispr API or supply an API key. The app does not synthesize or read responses aloud; prompts and previews remain on screen.
 
 Automated speech doubles verify lifecycle/error handling, not recognition accuracy. Desktop in-app Chromium browser flows and narrow viewport checks passed using typed transcripts. Phase 6 also attempted real desktop Chrome speech with the owner. English was partially misrecognized and correctly gated for review; Hindi-mode entry was completed with user interactions; a real Hinglish result displayed Latin text. Full hands-free accuracy/readback across all modes and actual Android Chrome remain unverified. See the detailed evidence and failures in [Phase 6 verification](docs/PHASE_6_VERIFICATION.md); the [Phase 4 notes](docs/PHASE_4_VERIFICATION.md) remain historical.
 

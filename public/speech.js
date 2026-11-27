@@ -1,7 +1,7 @@
 import { locales } from './language.js';
 export function createSpeech(host, { onText, onState, onError }) {
   const Recognition=host.SpeechRecognition || host.webkitSpeechRecognition;
-  let recognition=null, generation=0, timer=null, utterance=null;
+  let recognition=null, generation=0, timer=null;
   const clearTimer=()=>{if(timer!==null)host.clearTimeout(timer);timer=null;};
   function stop(abort=true) {
     generation++;clearTimer();
@@ -9,9 +9,8 @@ export function createSpeech(host, { onText, onState, onError }) {
     if(current){current.onresult=current.onerror=current.onend=null;try{abort?current.abort():current.stop();}catch{/* Already stopped. */}}
     onState('idle');
   }
-  function cancelReadback(){utterance=null;host.speechSynthesis?.cancel();}
   function start(language='en',context=null) {
-    stop();cancelReadback();
+    stop();
     if(!Recognition){onError('Speech recognition is unavailable. Type below or use your device’s dictation.');return;}
     const ticket=++generation;let delivered=false;
     try{
@@ -38,18 +37,6 @@ export function createSpeech(host, { onText, onState, onError }) {
       if(ticket===generation)timer=host.setTimeout(()=>{stop();onError('Listening timed out after 30 seconds. Your draft is kept.');},30000);
     }catch{stop();onError('Voice input could not start. Retry or type.');}
   }
-  function speak(text,enabled,language='en') {
-    if(!enabled)return;
-    stop();cancelReadback();
-    const synthesis=host.speechSynthesis;
-    if(!synthesis || !host.SpeechSynthesisUtterance)return;
-    const voices=synthesis.getVoices?.() || [];
-    const locale=locales[language] || locales.en;
-    const voice=voices.find(v=>v.lang.toLowerCase()===locale.toLowerCase()) || voices.find(v=>v.lang.startsWith(locale.slice(0,2)));
-    if(!voice){onError('No matching readback voice is available. The prompt is shown as text.');return;}
-    utterance=new host.SpeechSynthesisUtterance(text);utterance.lang=locale;utterance.voice=voice;utterance.rate=.96;
-    synthesis.speak(utterance);
-  }
   function finish(){clearTimer();try{recognition?.stop();}catch{stop();}}
-  return {supported:Boolean(Recognition),start,stop,finish,speak,cancelReadback,dispose(){stop();cancelReadback();}};
+  return {supported:Boolean(Recognition),start,stop,finish,dispose(){stop();}};
 }
