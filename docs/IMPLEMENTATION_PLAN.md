@@ -57,6 +57,10 @@ Create three fixed sample groups: Flatmates, Goa weekend and Studio partners. In
 
 Exit: calculation and persistence tests prove totals, group separation, duplicate prevention, rollback-on-failure behavior and correction integrity.
 
+### Owner-requested addition after Step 3
+
+Provide an optional Simplify balances view within each group. Suggested payments must preserve each member’s exact net balance in integer paise, must not mix groups or modify expenses, and must not imply that money was transferred. Verify conservation, zero final balances, deterministic output, tiny amounts and corrections.
+
 ## Phase 4 — complete voice interaction
 
 Implement a bounded English command grammar, not a keyword demo that only works for a single canned sentence. Publish supported examples and reject unsupported requests with a specific clarification.

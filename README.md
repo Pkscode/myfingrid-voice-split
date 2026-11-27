@@ -24,6 +24,12 @@ The server exposes `/health` and serves only public web assets. `npm run build` 
 
 Speech support varies by browser and may need an external service and internet access. It is not reliably offline. Microphone and readback remain unavailable until Step 4. The Add expense form uses explicit group, description, INR amount, date, payer and participants. Review shares, then confirm. Closing without confirmation leaves saved data unchanged. Select an expense to correct it through a new preview.
 
+## Simplify balances
+
+Open a group, then expand **Simplify balances** under Group balances. It suggests who can pay whom to settle that group while preserving each member’s exact net amount. Suggested payments can route money between different members. No money moves, no payment is recorded and no expense is changed.
+
+The deterministic algorithm produces at most one fewer payment than the number of members with nonzero balances. It does not claim the globally smallest possible number of transfers. Every amount uses integer paise. Suggestions are hidden when saved data is unreadable or another tab changes it; load the latest data before viewing a new plan.
+
 ## Local data
 
 Data uses only `myfingrid-voice-split:v1` in this browser’s local storage. No account or shared server is involved. About & privacy contains JSON export and a separately confirmed reset affecting only this app. Unreadable saved data is preserved and exported as its original text for recovery; new saves are blocked until recovery/reset.

@@ -26,11 +26,17 @@ export function validateDraft(draft, groups) {
 }
 export function balances(state, groupId) {
   const group = state.groups.find(g => g.id === groupId);
+  if (!group) throw new Error('Choose an existing sample group.');
   const result = group.members.map(m => ({ ...m, net: 0 }));
   const byId = new Map(result.map(m => [m.id, m]));
+  function add(id, delta) {
+    const next = byId.get(id).net + delta;
+    if (!Number.isSafeInteger(delta) || !Number.isSafeInteger(next)) throw new Error('Balance exceeds the safe money limit. Export your data for recovery.');
+    byId.get(id).net = next;
+  }
   for (const expense of state.expenses.filter(e => e.groupId === groupId)) {
-    byId.get(expense.paidById).net += expense.amount;
-    for (const share of expense.shares) byId.get(share.memberId).net -= share.amount;
+    add(expense.paidById, expense.amount);
+    for (const share of expense.shares) add(share.memberId, -share.amount);
   }
   return result;
 }
@@ -82,5 +88,25 @@ export function validateState(state) {
     const expected = validateDraft(e, state.groups);
     if (JSON.stringify(expected) !== JSON.stringify(e.shares)) throw new Error('Saved expense shares do not match its amount.');
   }
+  for (const group of state.groups) balances(state, group.id);
   return state;
+}
+
+export function simplifyBalances(state, groupId) {
+  const nets = balances(state, groupId);
+  if (nets.reduce((sum, member) => sum + BigInt(member.net), 0n) !== 0n) throw new Error('Group balances do not sum to zero. No payment plan can be shown.');
+  const debtors = nets.filter(m => m.net < 0).map(m => ({ id: m.id, amount: -m.net })).sort((a,b) => b.amount - a.amount);
+  const creditors = nets.filter(m => m.net > 0).map(m => ({ id: m.id, amount: m.net })).sort((a,b) => b.amount - a.amount);
+  const payments = [];
+  let debtor = 0, creditor = 0;
+  // shortcut: deterministic matching uses at most n−1 payments, not a guaranteed global minimum.
+  while (debtor < debtors.length && creditor < creditors.length) {
+    const from = debtors[debtor], to = creditors[creditor];
+    const amount = Math.min(from.amount, to.amount);
+    payments.push({ fromId: from.id, toId: to.id, amount });
+    from.amount -= amount; to.amount -= amount;
+    if (from.amount === 0) debtor++;
+    if (to.amount === 0) creditor++;
+  }
+  return payments;
 }

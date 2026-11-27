@@ -1,4 +1,4 @@
-import { balances, money, today, validateDraft, commitDraft } from './domain.js';
+import { balances, simplifyBalances, money, today, validateDraft, commitDraft } from './domain.js';
 import { parseMoney } from './numbers.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 
@@ -7,7 +7,7 @@ const storage = { getItem: key => window.localStorage.getItem(key), setItem: (ke
 let snapshot = load(storage);
 let state = snapshot.state;
 let activeGroup = state.groups[0];
-let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw;
+let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw, ledgerChanged = false;
 function element(tag, text, className) {
   const node = document.createElement(tag); node.textContent = text;
   if (className) node.className = className;
@@ -40,6 +40,17 @@ function render(group) {
   $('groupMeta').textContent = `${group.members.length} members · Fictional group`;
   $('groupType').textContent = group.type === 'business' ? 'Business' : 'Personal';
   for (const button of $('groups').children) button.setAttribute('aria-current', String(button.dataset.group === group.id));
+  $('simplifyDetails').hidden=Boolean(snapshot.error || ledgerChanged);
+  $('simplifyGroup').textContent=`Suggested payments · ${group.name}`;
+  const payments=simplifyBalances(state,group.id);
+  $('simplifiedPayments').replaceChildren(...payments.map(payment=>{
+    const row=element('div','','payment-row');
+    const from=group.members.find(m=>m.id===payment.fromId).name;
+    const to=group.members.find(m=>m.id===payment.toId).name;
+    row.append(element('span',`${from} → ${to}`),element('strong',money(payment.amount)));
+    return row;
+  }));
+  if(!payments.length)$('simplifiedPayments').append(element('p','All settled. No payments needed.','field-hint'));
   const nets = balances(state, group.id);
   const mine = nets.find(member => member.id === group.me).net;
   $('balanceLabel').textContent = mine < 0 ? 'You owe' : mine > 0 ? 'You are owed' : 'All settled';
@@ -95,6 +106,7 @@ function renderLists() {
   }
 }
 function refresh() {
+  ledgerChanged=false;
   state=snapshot.state;
   const wasOpen=document.body.dataset.groupOpen;
   renderLists();render(state.groups.find(g=>g.id===activeGroup.id));
@@ -167,7 +179,7 @@ $('confirmExpense').addEventListener('click',async()=>{
 $('expenseDialog').addEventListener('close',()=>{draft=null;});
 $('reloadLedger').addEventListener('click',()=>{snapshot=load(storage);refresh();});
 window.addEventListener('storage',event=>{
-  if(event.key===STORAGE_KEY || event.key===null){$('ledgerStatus').textContent='Saved data changed in another tab. Load the latest data. Any open draft is kept; reopen it after loading to use the latest ledger.';$('reloadLedger').hidden=false;}
+  if(event.key===STORAGE_KEY || event.key===null){ledgerChanged=true;$('simplifyDetails').open=false;$('simplifyDetails').hidden=true;$('ledgerStatus').textContent='Saved data changed in another tab. Load the latest data. Any open draft is kept; reopen it after loading to use the latest ledger.';$('reloadLedger').hidden=false;}
 });
 function exportLocal() {
   $('exportStatus').textContent='';

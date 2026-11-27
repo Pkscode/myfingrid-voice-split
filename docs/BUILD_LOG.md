@@ -116,3 +116,18 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 ### Boundary
 - Stop after Step 3. Voice parsing, recognition, readback and clarification remain Step 4.
 - No staging/production deployment or contest submission. CI publication results are available on the corresponding commit's checks; Docker remains unavailable locally.
+
+## Optional balance simplification — 27 November 2026 (IST)
+
+### Changes
+- Owner requested an option to simplify group debts with mathematically correct results.
+- Added an expandable Simplify balances section under each group's balances. It suggests debtor-to-creditor payments using exact integer paise, without changing expenses, balances or saved data, and without recording or moving money.
+- Deterministic matching produces at most n−1 payments for n nonzero members. No claim of a globally minimal number of transfers is made. Re-routing between group members is explained in the interface.
+- Suggestions are group-scoped and hidden while saved data is unreadable or another tab has changed the ledger; loading latest data restores them.
+- Added safe-integer checks during balance accumulation and saved-data validation to reject unsafe totals before displaying a plan.
+
+### Verification
+- 20 tests pass, including a chain reduced to one payment, cancelling debts, settled groups, invalid group/unbalanced input, unsafe totals and 2,000 varied ledgers with corrections. Each plan is applied using independent BigInt arithmetic; every member ends at zero, state stays unchanged, output is deterministic and amounts are positive integer paise.
+- Local syntax checks, build and whitespace checks passed.
+- Browser verified Flatmates suggestions against its displayed balances, then switched to Goa weekend: You → Asha ₹300 and Kabir → Asha ₹300 settle Asha's ₹600 receivable. Keyboard expand/collapse worked and captured browser logs contained no warnings/errors.
+- No local expenses or payments were changed during the browser check. CI results are attached to the published commit. Global minimum-transfer optimization and actual payment recording were not implemented.
