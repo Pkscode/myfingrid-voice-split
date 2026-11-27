@@ -29,6 +29,7 @@ function showExpense(expense, group, event) {
   openDialog($('detailDialog'), event);
 }
 function render(group) {
+  document.body.dataset.groupOpen = 'true';
   activeGroup = group;
   $('groupHeading').textContent = group.name;
   $('groupInitial').textContent = group.name[0];
@@ -73,7 +74,7 @@ for (const group of state.groups) {
   const info = element('span', '');
   info.append(element('strong', group.name), element('small', `${group.members.length} members`));
   button.append(element('span', group.name[0], 'nav-icon'), info);
-  button.addEventListener('click', () => render(group));
+  button.addEventListener('click', () => { showView('groups'); render(group); });
   $('groups').append(button);
 }
 $('addExpenseButton').addEventListener('click', event => {
@@ -91,4 +92,42 @@ $('aboutButton').addEventListener('click', event => openDialog($('aboutDialog'),
 for (const [button, dialog] of [['closeExpenseButton', 'expenseDialog'], ['closeDetailButton', 'detailDialog'], ['closeAboutButton', 'aboutDialog']]) {
   $(button).addEventListener('click', () => $(dialog).close());
 }
+for (const group of state.groups) {
+  const button = element('button', '', 'directory-group');
+  button.type = 'button';
+  const info = element('span', '', 'directory-info');
+  info.append(element('strong', group.name), element('small', `${group.members.length} members · ${group.type === 'business' ? 'Business' : 'Personal'}`));
+  const net = balances(state, group.id).find(member => member.id === group.me).net;
+  const balance = element('span', '', net < 0 ? 'directory-balance owes' : 'directory-balance');
+  balance.append(element('small', net < 0 ? 'you owe' : net > 0 ? 'you are owed' : 'settled up'), element('strong', money(Math.abs(net))));
+  button.append(element('span', group.name[0], 'directory-icon'), info, balance);
+  button.addEventListener('click', () => { showView('groups'); render(group); });
+  $('groupCards').append(button);
+}
+for (const expense of [...state.expenses].reverse()) {
+  const group = state.groups.find(group => group.id === expense.groupId);
+  const button = element('button', '', 'activity-row');
+  button.type = 'button';
+  const info = element('span', '', 'activity-info');
+  info.append(element('strong', expense.description), element('small', `${group.name} · ${expense.date}`));
+  button.append(element('span', group.name[0], 'directory-icon'), info, element('strong', money(expense.amount), 'activity-amount'));
+  button.addEventListener('click', event => showExpense(expense, group, event));
+  $('activityList').append(button);
+}
+function showView(view) {
+  document.body.dataset.view = view;
+  $('activityPanel').hidden = view !== 'activity';
+  $('pageTitle').textContent = view === 'activity' ? 'Recent activity' : 'Your groups';
+  $('groupsTab').setAttribute('aria-current', view === 'groups' ? 'page' : 'false');
+  $('activityTab').setAttribute('aria-current', view === 'activity' ? 'page' : 'false');
+}
+function showGroups() {
+  showView('groups');
+  document.body.dataset.groupOpen = 'false';
+}
+$('groupsTab').addEventListener('click', showGroups);
+$('backToGroups').addEventListener('click', () => { showGroups(); $('groupsTab').focus(); });
+$('activityTab').addEventListener('click', () => showView('activity'));
+$('aboutTab').addEventListener('click', event => openDialog($('aboutDialog'), event));
 render(activeGroup);
+document.body.dataset.groupOpen = 'false';

@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#284b32">
   <meta name="description" content="Shared expenses, simply. A standalone myFinGrid Voice Split preview with fictional groups.">
   <title>Split & share · myFinGrid</title>
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/brand/myfingrid-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
-<body>
+<body data-view="groups" data-group-open="false">
   <a class="skip" href="#main">Skip to expenses</a>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="myFinGrid Voice Split home"><span class="brand-mark" aria-hidden="true">m<span>F</span></span><span>myFinGrid<span class="brand-subtitle">VOICE SPLIT</span></span></a>
+    <a class="brand" href="/" aria-label="myFinGrid Voice Split home"><img class="brand-logo" src="/assets/brand/myfingrid-mark.svg" width="56" height="56" alt=""><span><span class="brand-prefix">my</span>FinGrid<span class="brand-subtitle">VOICE SPLIT</span></span></a>
     <span class="demo-badge"><span aria-hidden="true">●</span> Sample workspace</span>
   </header>
   <div class="workspace">
@@ -24,8 +24,11 @@
       <p class="sidebar-footnote">Fictional people.<br>No accounts or bank connections.</p>
     </aside>
     <main id="main">
-      <div class="page-heading"><div><p class="eyebrow">A LITTLE LESS KEEPING SCORE</p><h1>Split & share</h1></div><button id="addExpenseButton" class="button primary"><span aria-hidden="true">＋</span> Add expense</button></div>
-      <section class="group-panel" aria-labelledby="groupHeading">
+      <div class="page-heading"><div><p class="eyebrow">A LITTLE LESS KEEPING SCORE</p><h1 id="pageTitle">Your groups</h1></div><button id="addExpenseButton" class="button primary"><span aria-hidden="true">＋</span> Add expense</button></div>
+      <section id="groupDirectory" class="group-directory" aria-label="Your sample groups"><p class="directory-intro">Shared expenses, in one place.</p><div id="groupCards"></div><p class="list-note">Fictional sample groups · Balances stay separate.</p></section>
+      <button id="backToGroups" class="back-button">← All groups</button>
+      <section id="activityPanel" class="activity-panel" aria-label="Recent sample expenses" hidden><p class="directory-intro">Sample expenses across your groups.</p><div id="activityList"></div></section>
+      <section id="groupPanel" class="group-panel" aria-labelledby="groupHeading">
         <div class="group-heading"><span id="groupInitial" class="group-icon" aria-hidden="true"></span><div><h2 id="groupHeading"></h2><p id="groupMeta"></p></div><span id="groupType" class="group-type"></span></div>
         <div class="balance-banner"><div><span id="balanceLabel"></span><strong id="myBalance"></strong><p>In this group · INR</p></div><div class="balance-art" aria-hidden="true"><span>₹</span><span>÷</span></div></div>
         <div class="ledger-layout">
@@ -36,6 +39,7 @@
       <footer><p><span class="preview-dot" aria-hidden="true"></span> Foundation preview · Sample data only · Changes are not saved.</p><button id="aboutButton" class="text-button">About & privacy</button></footer>
     </main>
   </div>
+  <nav class="bottom-nav" aria-label="Main navigation"><button id="groupsTab" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M19 20v-2a6 6 0 0 0-2-4"/></svg>Groups</button><button id="activityTab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="m6 13 4-4 3 6 3-4h2"/></svg>Activity</button><button id="aboutTab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg>About</button></nav>
   <dialog id="expenseDialog" aria-labelledby="composerHeading">
     <div class="dialog-heading"><div><p class="eyebrow" id="composerGroup"></p><h2 id="composerHeading">Add expense</h2></div><button id="closeExpenseButton" class="icon-button" aria-label="Close add expense">×</button></div>
     <p class="dialog-intro">One sentence is a good place to start.</p>

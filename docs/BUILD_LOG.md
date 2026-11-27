@@ -79,3 +79,18 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - GitHub CI run https://github.com/priyanshty19/myfingrid-voice-split/actions/runs/46018365674 passed Node 22 syntax checks, all three tests, static build and Docker Compose startup with health, page and controller asset checks. Docker verification is now observed in CI, although Docker remains unavailable locally.
 - Final browser captured no warnings/errors. Mobile and reduced-motion emulation were reset; the local preview remains available at http://localhost:8080.
 - Both requested design documents were generated from retained templates and visually reviewed locally; no template assets were published in Git.
+
+## Actual brand assets and phone navigation — 27 November 2026 (IST)
+
+### Changes
+- Owner explicitly requested the actual myFinGrid logo, proper asset handling and a structured phone experience using supplied Splitwise screenshots as layout references.
+- Replaced the placeholder mark/favicon with the original Forward Leaf SVGs in `public/assets/brand/`. Both files match the provided originals byte for byte; provenance and trademark notes are stored alongside them. No private app implementation was copied.
+- Phone home now shows a vertical sample-group directory with separate balances. Group details open on demand with All groups navigation. Added recent sample activity, functional expense details, About and a floating Add expense button above frosted bottom navigation.
+- Phone dialogs use a bottom-sheet layout, readable controls and safe-area spacing. Desktop retains its sidebar and ledger layout.
+- No screenshots, contact details, avatars or financial data from the reference screenshots were included in assets, fixtures or source publication. No account, invitation, notification or payment features were added.
+
+### Verification
+- Local syntax checks, three server tests and static build passed. The server asset check includes the new nested brand SVG paths.
+- Browser checks at 390 px covered group directory, opening Flatmates, return to Groups with focus restoration, Activity, Studio supplies share details, Add expense sheet, About, and Escape dismissal.
+- 320 px phone layout and 1180 px desktop layout had no horizontal document overflow. Desktop group switching worked after viewport changes. No warnings or errors appeared in captured browser logs. Temporary viewport overrides were reset.
+- Ledger persistence and actual speech remain later implementation steps. Real device keyboard/safe-area behavior was not tested; phone checks used browser viewport emulation.
