@@ -1,6 +1,6 @@
 # Next phase — one voice entry point across the workspace
 
-Status: implementation and verification record, 28 November 2026. The stages below preserve the original design plan; the delivery notes describe the shipped scope. App-wide voice execution remains planned. A subsequent lifecycle patch adds capture-confirmed status and bounded recovery; actual iPhone recognition remains unverified. The owner reports that real iPhone Safari microphone input fails. The owner confirms Listening appears but no words arrive; actual capture events and iOS version are pending.
+Status: implementation and verification record, 28 November 2026. The stages below preserve the original design plan; the delivery notes describe the shipped scope. App-wide command routing and reviewed group/member changes are implemented. The speech lifecycle patch adds capture-confirmed status and bounded recovery; actual iPhone recognition remains unverified. The owner reports that real iPhone Safari microphone input fails. The owner confirms Listening appears but no words arrive; actual capture events and iOS version are pending.
 
 ## Outcome and boundaries
 
