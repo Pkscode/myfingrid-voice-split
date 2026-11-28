@@ -73,7 +73,7 @@
       <label for="paidBy">Paid by</label><select id="paidBy" required></select>
       <fieldset><legend>Split equally between</legend><div id="participants"></div></fieldset>
       <p class="field-hint">Choose participants explicitly. Nothing is saved until confirmation.</p>
-      <button class="button primary full" type="submit">Review expense</button>
+      <button id="reviewExpense" class="button primary full" type="submit">Review expense</button>
     </form></details>
   </dialog>
   <dialog id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-heading"><div><p class="eyebrow">EXPENSE</p><h2 id="detailHeading"></h2></div><button id="closeDetailButton" class="icon-button" aria-label="Close expense details">×</button></div><p id="detailMeta" class="dialog-intro"></p><strong id="detailAmount" class="detail-amount"></strong><h3>Split equally</h3><div id="detailShares"></div><p class="field-hint">Any remainder paise go to the payer if participating, otherwise the first participant.</p><button id="editExpense" class="button primary full">Correct expense</button></dialog>

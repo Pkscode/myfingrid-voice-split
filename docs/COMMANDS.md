@@ -20,6 +20,23 @@ Mixed script:
 
 All yield ₹900, paid by Rahul Sharma, with Rahul Sharma/Rahul Singh/Priya sharing ₹300. Priya remains the speaker and creator. Typed descriptions keep their original script; spoken Hindi uses the Latin display described above. A spoken “Rahul” requires choosing Sharma or Singh; unknown people must be explicitly resolved to a member, never silently replaced.
 
+## Natural wording
+
+With Priya selected, these examples now open a complete preview:
+
+- `I spent 450 rupees on lunch. Split it evenly with Rahul Sharma.` Priya paid; Rahul Sharma and Priya share ₹225 each.
+- `The dinner bill was ₹900. I paid it. Share it equally between Rahul Sharma and me.` Priya paid; the two listed people share ₹450 each.
+- `Rahul Sharma covered ₹900 for dinner; divide equally among Rahul Sharma, Rahul Singh and me.` Added by Priya, paid by Rahul Sharma, three ₹300 shares.
+- `Maine dinner pe 900 rupaye kharch kiye. Rahul Sharma aur mere beech barabar baant do.` Priya paid; two ₹450 shares.
+- `राहुल शर्मा ने रात के खाने का बिल ९०० रुपये दिया। राहुल शर्मा, राहुल सिंह और मेरे बीच बराबर बाँट दो।` Rahul Sharma paid; three ₹300 shares.
+- `चाय के लिए मैंने डेढ़ सौ रुपये दिए। राहुल शर्मा और मेरे बीच बराबर बांट दो।` Priya paid ₹150; two ₹75 shares.
+
+The explicit phrase **split/share/divide equally with** includes the selected speaker unless already named. **Between/among** uses exactly the listed people. A companion mentioned without split intent does not establish a complete split. Missing participants or equal-split intent still require clarification. Unknown names and ambiguous Rahuls still ask for a choice. Exclusions such as everyone except Rahul and negative split instructions require explicit participant/manual repair rather than silently choosing people. Multiple totals, including amounts without currency labels, are rejected.
+
+### Edit before confirming
+
+From any complete preview, choose **Edit details**. The form retains description, amount, date, payer and participant selections. Change any of them, then choose **Update preview** to recalculate exact shares. The previous confirmation is invalidated. Only **Confirm and save** (or a fresh exact confirmation phrase) saves the revised preview. Invalid values leave the editor open; corrected values clear old validation errors.
+
 ## Focused answers
 
 - Amount: `150`, `₹१,२००.५०`, `one hundred and twenty`, `नौ सौ`, `dedh sau` (150), `dhai hazaar` (2500), `saadhe teen sau` (350), `सवा सौ` (125), `paune teen sau` (275).

@@ -14,7 +14,7 @@ let state = snapshot.state;
 let activeGroup = state.groups[0];
 const actors = new Map();
 let flow=null, language='en', micConsent=false, manualDirty=false, cloud=null, cloudConnecting=false, cloudRestoreRaw, groupRequest=null, groupRaw;
-let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw, ledgerChanged = false;
+let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw, ledgerChanged = false, editingPreview=false;
 function element(tag, text, className) {
   const node = document.createElement(tag); node.textContent = text;
   if (className) node.className = className;
@@ -189,6 +189,8 @@ function showFlow() {
   if($('expenseDialog').dataset.previousPhase!==flow.phase){$('transcriptDetails').open=!preview;$('expenseDialog').dataset.previousPhase=flow.phase;}
   if(flow.pending)$('transcriptDetails').open=true;
   $('savePreview').hidden=!preview;$('confirmExpense').disabled=saving || Boolean(flow.pending);
+  $('backToEntry').disabled=saving || Boolean(flow.pending);
+  $('reviewExpense').textContent=editingPreview?'Update preview':'Review expense';
   if(preview){
     draft=flow.draft;
     const summary=previewText(draft,state.groups,language);
@@ -211,7 +213,7 @@ function handle(action={}) {
   if(action.save)saveExpense(action.draft);
 }
 function startEntry(event, expense=null) {
-  entryRaw=snapshot.raw;manualDirty=false;draft=null;
+  entryRaw=snapshot.raw;manualDirty=false;draft=null;editingPreview=false;
   flow=new VoiceFlow({groups:state.groups,groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language});
   delete $('expenseDialog').dataset.previousPhase;
   $('composerSafety').textContent=cloudEnabled?'Fictional members · Saved here with private cloud backup.':'Fictional members · Saved only on this device.';
@@ -264,7 +266,11 @@ $('commandForm').addEventListener('submit',event=>{
     const action=flow.manual(value);manualDirty=false;handle(action);$('confirmExpense').focus();
   } catch(error){flow.detail=error.message;showFlow();}
 });
-$('backToEntry').onclick=()=>{speech.dispose();flow.invalidate();syncForm(flow.draft);flow.phase='entry';flow.session=null;flow.pending=null;flow.message=prompt('entry',language);flow.detail='';manualDirty=true;$('manualDetails').open=true;showFlow();$('description').focus();};
+$('backToEntry').onclick=()=>{
+  const value=flow?.editPreview();if(!value)return;
+  speech.dispose();syncForm(value);draft=null;manualDirty=true;editingPreview=true;
+  $('manualDetails').open=true;showFlow();$('description').focus();
+};
 // Web Locks coordinate this app's tabs where supported; local storage alone is not transactional.
 const locked = action => navigator.locks ? navigator.locks.request(STORAGE_KEY,action) : Promise.resolve().then(action);
 async function saveExpense(value){

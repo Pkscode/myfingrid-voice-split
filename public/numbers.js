@@ -8,7 +8,10 @@ const roman = 'shunya ek do teen chaar paanch chhah saat aath nau das gyarah bar
 export const hindiNumberRoman = Object.fromEntries(hindi.map((word,index)=>[word,roman[index]]));
 const numberAliases=Object.fromEntries([...hindi.map((w,i)=>[w,String(i)]),...roman.map((w,i)=>[w,String(i)]),...Object.entries({चार:'4',पाँच:'5',छः:'6',छे:'6',पन्द्रह:'15',अठ्ठाईस:'28',इक्यानवे:'91',ninety:'ninety',char:'4',panch:'5',che:'6',chhe:'6',sau:'hundred',सौ:'hundred',hazar:'thousand',hazaar:'thousand',हजार:'thousand',हज़ार:'thousand',लाख:'lakh',करोड़:'crore',करोड:'crore',डेढ़:'dedh',देढ़:'dedh',ढाई:'dhai',सवा:'sawa',साढ़े:'saadhe',साढे:'saadhe',पौने:'paune',sadhe:'saadhe',saade:'saadhe',sade:'saadhe',paunay:'paune',और:'and',दशमलव:'point',dashamlav:'point'})]);
 const numberWords=[...Object.keys(small),...Object.keys(tens),'hundred',...Object.keys(scale),'point','and','dedh','dhai','sawa','saadhe','paune',...Object.keys(numberAliases)];
-export const numberToken='(?:\\d[\\d,]*(?:\\.\\d+)?|'+numberWords.sort((a,b)=>b.length-a.length).join('|')+')';
+export const numberToken='(?:[0-9०-९][0-9०-९,]*(?:\\.[0-9०-९]+)?|'+numberWords.sort((a,b)=>b.length-a.length).join('|')+')';
+const amountRun=`${numberToken}(?:[ -]+${numberToken})*`;
+const currencyPattern=`(?<![\\p{L}\\p{N}])(?:(?:₹\\s*|\\brs\\.?\\s*|\\binr\\s*)(${amountRun})|(${amountRun})\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|रुपये|रुपए|रुपया))`;
+export const withoutCurrencyAmounts=text=>text.replace(new RegExp(currencyPattern,'giu'),' ').replace(/\s+/gu,' ').trim();
 const normalizeAmount = text => digits(text).normalize('NFC').toLowerCase().split(/\s+/).map(w=>numberAliases[w] ?? w).join(' ');
 
 function underHundred(words) {
@@ -73,11 +76,11 @@ export function amountIn(text) {
   // shortcut: bounded amount phrases, not general multilingual conversation.
   text=digits(text).normalize('NFC').replace(/\b20\d\d-\d\d-\d\d\b/g,' ');
   if(/(?:^|[\s,])(?:or|ya|या)(?=$|[\s,])/iu.test(text))throw new Error('Please enter one unambiguous total.');
-  const run=`${numberToken}(?:[ -]+${numberToken})*`;
-  const currency=[...text.matchAll(new RegExp(`(?:₹\\s*|\\brs\\.?\\s*|\\binr\\s*)(${run})|(${run})\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|रुपये|रुपए|रुपया)`,'gi'))];
-  if(currency.length>1)throw new Error('I heard more than one amount. Please enter just the total.');
-  let raw=currency[0]?.[1] || currency[0]?.[2];
-  if(!raw)raw=text.match(new RegExp(`(?:\\b(?:paid|spent|amount to|amount is|amount|to)\\s+|राशि\\s+)(${run})`,'i'))?.[1];
+  const currency=[...text.matchAll(new RegExp(currencyPattern,'giu'))];
+  const contextual=[...text.matchAll(new RegExp(`(?:\\b(?:paid|spent|covered|costs?|bill(?: was| is)?|total(?: is| of)?|amount(?: to| is)?|to)\\s+|राशि\\s+)(${amountRun})(?![\\p{L}\\p{N}])`,'giu'))];
+  const amounts=[...currency,...contextual.filter(match=>!currency.some(other=>match.index<other.index+other[0].length && other.index<match.index+match[0].length))];
+  if(amounts.length>1)throw new Error('I heard more than one amount. Please enter just the total.');
+  const raw=amounts[0]?.[1] || amounts[0]?.[2];
   if(!raw)return null;
   if(/(?:minus|negative|माइनस|ऋणात्मक|[-−]\s*\d)|paise|पैसे/iu.test(text))throw new Error('Please enter a positive total in rupees, with at most two decimal places.');
   return parseMoney(raw);

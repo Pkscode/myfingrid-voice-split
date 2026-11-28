@@ -1,39 +1,63 @@
-import { amountIn, parseMoney } from './numbers.js';
+import { amountIn, parseMoney, withoutCurrencyAmounts } from './numbers.js';
 import { today, validateDraft, money, balances } from './domain.js';
-import { clean, digits, memberName, matchMember, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery } from './language.js';
+import { clean, digits, memberName, matchMember, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference } from './language.js';
 export { matchMember, isConfirm, isCancel, previewText };
 export const namedGroup=(text,groups)=>{const found=mentionedGroups(text,groups);return found.length===1?found[0]:null;};
-const equal = text => /\b(?:equal(?:ly)?|evenly|barabar)\b|बराबर|समान/iu.test(text);
+const equal = text => /\b(?:equal(?:ly)?|evenly|barabar|samaan)\b|बराबर|समान/iu.test(text);
 const everyone = text => /^(?:everyone|everybody|all of us|all members|sab|sabhi|sab log|सभी|सब|सब लोग)$/iu.test(clean(text));
-function namesIn(text) {
+function namesIn(text,group,actorId) {
   if(/\b(?:everyone|everybody|all members|all of us|sabhi|sab log)\b|सभी|सब लोग/iu.test(text))return ['everyone'];
-  let value=text.match(/\b(?:between|among|with)\s+(.+?)(?=[।.!?]|\s+(?:equally|evenly|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];
-  if(!value){const before=text.match(/(.+?)\s+(?:ke\s+|के\s+)?(?:beech|बीच|mein|में)\s+(?:barabar|बराबर)/iu)?.[1];if(before)value=before.split(/[।.!?]/u).at(-1);}
-  return value?value.replace(/^.*?\bbetween\s+/i,'').split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu).map(s=>s.trim()).filter(Boolean):null;
+  let withOnly=false;
+  let value=text.match(/\b(?:between|among)\s+(.+?)(?=[।!?;]|\.(?!\d)|\s+(?:equally|evenly|paid by|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];
+  if(!value){
+    const before=text.match(/(.+?)\s+(?:ke\s+|के\s+)?(?:beech|बीच|mein|में)\s+(?:barabar|बराबर|equally|evenly|samaan|समान)/iu)?.[1];
+    if(before)value=before.split(/[।.!?;]/u).at(-1).replace(/^.*?(?:^|\s)(?:diye|diya|kiye|kiya|paid|spent|covered|दिए|दिये|दिया|किए|किया)(?=\s|$)\s*(?:(?:aur|and|और)\s+)?/iu,'');
+  }
+  if(!value){value=text.match(/\bwith\s+(.+?)(?=[।!?;]|\.(?!\d)|\s+(?:equally|evenly|paid by|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];withOnly=Boolean(value);}
+  if(!value)return null;
+  const names=value.replace(/^.*?\bbetween\s+/i,'').replace(/^[,:\s]+|[,:\s]+$/gu,'').split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu).map(s=>s.trim()).filter(Boolean);
+  const includesSpeaker=names.some(name=>{const matches=group?matchMember(name,group,actorId):[];return isSelfReference(name) || (matches.length===1 && matches[0].id===actorId);});
+  if(withOnly && !includesSpeaker){
+    if(!/\b(?:split|share|divide)\b[^।!?;]*\bwith\s/iu.test(text))return null;
+    names.push('me');
+  }
+  return names;
+}
+function cleanDescription(text){
+  return withoutCurrencyAmounts(text)
+    .replace(/^.*?\s+(?:ne|ने)\s+/iu,'')
+    .replace(/^(?:maine|mene|मैंने|मैने)\s+/iu,'')
+    .replace(/^(?:the|a|an)\s+/iu,'')
+    .replace(/\s+(?:kaa? bill|का बिल|bill)$/iu,'')
+    .replace(/^[,:\s]+|[,:\s]+$/gu,'').trim();
 }
 function descriptionIn(text) {
-  const after=text.match(/(?:\bfor\s+|description(?: to| is)?\s+)(.+?)(?=[।.!?]|\s+(?:split|between|among|paid by|in flatmates|in goa|in studio)|$)/iu)?.[1];
-  if(after)return after.trim();
-  let before=text.match(/(.+?)\s+(?:ke liye|के लिए|par|पर)(?:\s|$)/iu)?.[1];
-  if(!before)return null;
-  before=before.split(/[।.!?]/u).at(-1).replace(/^.*?\s+(?:ne|ने)\s+/iu,'').replace(/^(?:maine|mene|मैंने|मैने)\s+/iu,'').replace(/^.*?(?:rupees?|rupaye|rupaya|rupay|rupe|rupaiye|रुपये|रुपए|रुपया)\s+/iu,'').trim();
-  return before || null;
+  const end='(?=[।!?;]|\\.(?!\\d)|\\s+(?:split|divide|share|between|among|with|paid by|equally|evenly|in flatmates|in goa|in studio)|$)';
+  const after=text.match(new RegExp('(?:\\bfor\\s+|description(?: to| is)?\\s+)(.+?)'+end,'iu'))?.[1];
+  if(after)return cleanDescription(after);
+  const on=text.match(new RegExp('\\bon\\s+(?!today\\b|20\\d\\d-)(.+?)'+end,'iu'))?.[1];
+  if(on && !/^(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|christmas|diwali|eid|holi|my birthday|the \d|\d)/iu.test(on))return cleanDescription(on);
+  const bill=text.match(/(?:^|[।.!?;])\s*(.+?)\s+(?:bill\s+(?:was|is)|costs?|kaa? bill|का बिल)\s+/iu)?.[1];
+  if(bill)return cleanDescription(bill);
+  const before=text.match(/(.+?)\s+(?:ke liye|के लिए|pe|par|पर|पे)(?:\s|$)/iu)?.[1];
+  return before?cleanDescription(before.split(/[।.!?;]/u).at(-1)):null;
 }
-function parseFields(text,draft) {
+function parseFields(text,draft,group) {
   const next={...draft};
-  if(/\b(?:percent(?:age)?|unequal(?:ly)?|alag alag)\b|\d\s*%|प्रतिशत|असमान|अलग अलग|split.*\b(?:half|third|quarter)\b/iu.test(text))throw Object.assign(new Error('Only equal splits are supported.'),{field:'method'});
+  if(/\b(?:not\s+(?:split\s+)?equally|do not split|don[’']t split|barabar\s+(?:mat|nahi)|percent(?:age)?|unequal(?:ly)?|alag alag)\b|\d\s*%|बराबर\s+(?:मत|नहीं)|प्रतिशत|असमान|अलग अलग|split.*\b(?:half|third|quarter)\b/iu.test(text))throw Object.assign(new Error('Only equal splits are supported.'),{field:'method'});
+  if(/\b(?:except|excluding|exclude|without|not including|not everyone|everyone but|chhodkar|chhod ke)\b|छोड़कर|छोड़कर|के अलावा/iu.test(text))throw Object.assign(new Error('Choose the exact participants in the manual form.'),{field:'participants'});
   const dates=[...digits(text).matchAll(/\b20\d\d-\d\d-\d\d\b/g)];
   if(dates.length===1){next.date=dates[0][0];next.needsDate=false;}
   else if(dates.length>1)next.needsDate=true;
-  else if(/\b(?:yesterday|tomorrow|last week|kal|parso|parson|pichle|agle|somvaar|somwar|mangalwar|budhwar|guruwar|shukrawar|shanivar|ravivar|on (?!today)[a-z0-9]+|dated|date is)\b|कल|परसों|पिछले|अगले|तारीख|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार/iu.test(text))next.needsDate=true;
+  else if(/\b(?:yesterday|tomorrow|last week|kal|parso|parson|pichle|agle|somvaar|somwar|mangalwar|budhwar|guruwar|shukrawar|shanivar|ravivar|last night|last month|next week|dated|date is|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|christmas|diwali|eid|holi|my birthday|the \d|\d))\b|कल|परसों|पिछले|अगले|तारीख|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार/iu.test(text))next.needsDate=true;
   const amount=amountIn(text);
   if(amount!==null)next.amount=amount;
   const description=descriptionIn(text);if(description)next.description=description;
-  const payer=text.match(/\b(?:paid by|payer(?: to| is)?)\s+(.+?)(?=[।,.!?]|\s+(?:split|between|for)|$)/iu)?.[1]
-    || text.match(/^(.+?)\s+(?:paid|spent|ne|ने)\s+/iu)?.[1]
-    || (/^(?:maine|mene|मैंने|मैने)\s/iu.test(text)?'me':null);
+  const payer=text.match(/\b(?:paid by|payer(?: to| is)?)\s+(.+?)(?=[।,.!?;]|\s+(?:split|between|for|on)|$)/iu)?.[1]
+    || text.match(/(?:^|[।.!?;,:])\s*(?:please\s+)?(?:add (?:an? )?expense\s*[:,-]?\s*)?([^।.!?;,:]+?)\s+(?:paid|spent|covered|ne|ने)\s+/iu)?.[1]
+    || (/(?:^|[।.!?;,:]|\bke liye\s+|के लिए\s+)(?:maine|mene|मैंने|मैने)\s/iu.test(text)?'me':null);
   if(payer){next._payer=payer.trim();next.paidById=null;}
-  const names=namesIn(text);if(names){next._names=names;next.participants=null;}
+  const names=namesIn(text,group,draft.actorId);if(names){next._names=names;next.participants=null;}
   if(equal(text))next.method='equal';
   return next;
 }
@@ -72,7 +96,7 @@ export function advance(draft,groups,language='en') {
 export function begin(text,groupId,groups,requestId,expense=null,actorId=null,language='en') {
   const draft=expense?{...expense,participants:[...expense.participants],editId:expense.id,baseVersion:expense.version,requestId,actorId,method:'equal'}:{groupId,requestId,actorId,amount:null,description:'',paidById:null,participants:null,date:today(),method:null};
   if(expense&&mentionedGroups(text,groups).some(g=>g.id!==expense.groupId))return question(draft,'repair',language,[],prompt('finish',language));
-  try{return advance(parseFields(text,draft),groups,language);}catch(error){return question(draft,error.field || 'amount',language,[],error.message);}
+  try{return advance(parseFields(text,draft,groups.find(g=>g.id===draft.groupId)),groups,language);}catch(error){return question(draft,error.field || 'amount',language,[],error.message);}
 }
 export function answer(session,text,groups,language='en') {
   let draft={...session.draft};const group=groups.find(g=>g.id===draft.groupId);
@@ -87,10 +111,10 @@ export function answer(session,text,groups,language='en') {
         else{draft._names=[...draft._names];draft._names[session.nameIndex]=memberName(matches[0]);}
         break;
       }
-      case 'participants':draft._names=namesIn(text) || text.split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu);draft.participants=null;break;
+      case 'participants':draft._names=namesIn(text,group,draft.actorId) || text.split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu);draft.participants=null;break;
       case 'method':if(!equal(text)&&!/^(?:yes|haan|han|हाँ|हां)$/u.test(clean(text)))return question(draft,'method',language,[],prompt('unsupported',language));draft.method='equal';break;
       case 'date':draft.date=digits(text).trim();draft.needsDate=false;break;
-      default:{const updated=parseFields(text,draft);if(JSON.stringify(updated)===JSON.stringify(draft))return {...session,prompt:prompt(session.ready?'preview':'repair',language),detail:prompt('repair',language)};draft=updated;}
+      default:{const updated=parseFields(text,draft,group);if(JSON.stringify(updated)===JSON.stringify(draft))return {...session,prompt:prompt(session.ready?'preview':'repair',language),detail:prompt('repair',language)};draft=updated;}
     }
     return advance(draft,groups,language);
   }catch(error){return {...session,prompt:prompt(session.field || 'repair',language),detail:error.message};}
@@ -140,10 +164,16 @@ export class VoiceFlow {
     if(this.queued){const text=this.queued;this.queued=null;return this.submit(text,undefined,Boolean(this.groupResolved));}
     return {identity:true};
   }
+  editPreview(){
+    if(this.phase!=='preview' || this.pending)return null;
+    const value=structuredClone(this.draft);this.invalidate();
+    this.phase='entry';this.session=null;this.queued=null;this.message=prompt('entry',this.language);this.detail='';
+    return value;
+  }
   manual(draft){
     if(!this.actorId || draft.groupId!==this.groupId)throw new Error('Select your identity in this group first.');
     const value={...draft,actorId:this.actorId,method:'equal'};validateDraft(value,this.groups);
-    this.session={draft:value,field:null,choices:[],ready:true};this.phase='preview';this.revision++;this.pending=null;this.message=prompt('preview',this.language);return {preview:true};
+    this.session={draft:value,field:null,choices:[],ready:true};this.phase='preview';this.revision++;this.pending=null;this.detail='';this.message=prompt('preview',this.language);return {preview:true};
   }
   submit(text,ticket={phase:this.phase,revision:this.revision},skipGroup=false){
     if(typeof text!=='string' || !text.trim() || text.length>800)return {};
