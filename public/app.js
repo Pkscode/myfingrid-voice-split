@@ -160,7 +160,11 @@ function syncForm(value) {
 }
 const speech=createSpeech(window,{
   onText(text,confidence,ticket){if(!flow || ticket?.generation!==flow.generation)return;text=prepareTranscript(text,true);$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
-  onState(status){$('voiceStatus').textContent=status==='listening'?'Listening… (up to 30 seconds)':'Microphone off';$('voiceStatus').dataset.state=status;$('stopVoice').hidden=status!=='listening';$('startVoice').hidden=status==='listening';},
+  onState(status){
+    const messages={starting:'Starting microphone… Allow access if asked.',listening:'Microphone connected. Speak now…',speech:'Speech detected…',processing:'Waiting for your words…',idle:'Microphone off'};
+    $('voiceStatus').textContent=messages[status] || messages.idle;$('voiceStatus').dataset.state=status;
+    $('stopVoice').hidden=!['starting','listening','speech'].includes(status);$('startVoice').hidden=status!=='idle';
+  },
   onError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
 });
 function prepareTranscript(text,spoken=false){

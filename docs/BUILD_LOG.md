@@ -241,3 +241,10 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - Retained existing group validation, stable request/member IDs, storage snapshot checks and failed-write recovery. No schema, invitation or authentication changes.
 - Verified browser flows at 390×844 and 1280×900: the owner's comma-separated example, removal, Enter, duplicate rejection, multiline clipboard paste, cancellation, pending-name creation and reload with all three saved names. These are browser viewport checks, not a physical iPhone keyboard test.
 - Checks: JavaScript syntax, all 69 automated tests (including three new member-entry cases and existing mathematics/storage checks), static build and diff whitespace checks passed. Docker startup is checked by the publication CI; no local Docker run is claimed.
+
+## 28 November 2026 — Speech startup and stalled Safari recovery
+
+- Owner reports iPhone Safari shows Listening but no words. Physical-device root cause remains unconfirmed. Replaced premature Listening with Starting microphone, audio-event-confirmed capture, detected speech and processing states.
+- Added a 12-second startup watchdog and stage-specific 30-second recovery messages. Stop keeps the overall deadline, fixing an indefinite processing wait when final callbacks never arrive. Stale capture/speech callbacks are ignored after stop/cancel; typed drafts and confirmation safeguards remain unchanged.
+- Added actionable permission, unavailable Safari service and unsupported-language messages. Retained current hi-IN recognition hint; this patch does not claim automatic audio-language detection or repair of Apple's speech service.
+- npm ci, syntax checks, all 72 tests and static build passed. Three new controlled speech tests cover missing capture, audio/speech with no transcript, Stop without final callbacks and late events. No physical iPhone microphone verification performed. Docker startup is checked by GitHub CI.
