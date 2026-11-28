@@ -68,3 +68,19 @@ Ask `What do I owe?`, `मेरा हिसाब`, or `kitna dena hai`. `What
 Open a saved expense and choose **Correct expense**, then say `amount to 1200`, `राशि १२०० रुपये`, or `description to dinner`. Review every field/share, then explicitly confirm again. Participants can be changed with `split equally between Rahul Sharma and me`; payer with `paid by Rahul Singh`. For other repairs use the manual fields. The expense keeps its original creator; the selected speaker becomes its corrector. Historical records with no creator stay unattributed.
 
 Speaker choice is remembered per group only until page reload. “Guest member” is the existing member previously displayed as “You”; its stored ID is unchanged. Switching does not authenticate anyone. This fictional device-local ledger is open to whoever can access that browser.
+
+## Workspace commands from Voice
+
+Tap Voice, speak after the capture status appears, review the words and respond to one clarification at a time. The same box accepts typed commands. English controls remain available throughout.
+
+| Task | English | Hindi / Hinglish |
+| --- | --- | --- |
+| Create group | Create a group called Goa trip with Priya and Rahul Sharma | Goa trip naam ka group banao. Priya aur Rahul Sharma ko add karo. / गोवा यात्रा नाम का ग्रुप बनाओ। प्रिया और राहुल शर्मा को जोड़ो। |
+| Add members | Add Asha Rao and Kabir Sen to Flatmates | Flatmates mein Asha Rao aur Kabir Sen ko add karo / Flatmates में आशा राव और कबीर सेन को जोड़ो |
+| Open group | Open Flatmates | Flatmates kholo |
+| Simplify | Simplify balances in Flatmates | Flatmates balances simplify karo |
+| Navigate | Show groups / Open activity / Privacy | Groups dikhao / Activity dikhao |
+| Correct expense | Change Dinner at home to 900 rupees | Select a matching saved expense when asked; the existing multilingual amount clarification then applies. |
+| Edit draft group | Rename group to Picnic / Add Rahul Singh / Remove Rahul Singh | Group ka naam Picnic rakho / Rahul Singh ko add karo / Rahul Singh ko hatao |
+
+Save only after preview: **confirm group**, **group save karo**, **ग्रुप सेव करो**; or **confirm members**, **members save karo**, **सदस्य सेव करो**. Existing expense confirmation phrases remain unchanged. Say a full name for removal from the pending list; existing saved people cannot be removed by voice. Group names resolve literally or through existing explicit aliases, without fuzzy guessing. Saying multiple tasks at once may require separate commands/confirmations.

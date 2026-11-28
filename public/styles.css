@@ -270,3 +270,8 @@ legend { font-size: 13px; }
 .member-chip button { flex-shrink:0; width:44px; height:44px; background:transparent; border-radius:50%; font-size:23px; color:var(--muted); }
 body[data-view=activity] #createGroupButton { display:none; }
 @media(max-width:700px) { #createGroupButton { font-size:12px; padding:10px 12px; } .page-actions { gap:0; } }
+
+#addExpenseButton, #startVoice { border-radius:999px; }
+#workspacePreview { border:1px solid var(--line); border-radius:20px; padding:18px; background:var(--glass); margin-bottom:18px; }
+#workspacePreview > label { margin-top:12px; }
+#workspacePreviewHint { margin-top:12px; }

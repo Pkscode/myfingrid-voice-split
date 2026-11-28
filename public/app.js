@@ -1,5 +1,6 @@
-import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup } from './domain.js';
-import { VoiceFlow, balanceText } from './conversation.js';
+import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup, commitMembers } from './domain.js';
+import { balanceText } from './conversation.js';
+import { WorkspaceFlow } from './workspace-voice.js';
 import { memberName, prompt, previewText } from './language.js';
 import { createSpeech } from './speech.js';
 import { prepareWords } from './auto-language.js';
@@ -175,20 +176,28 @@ function prepareTranscript(text,spoken=false){
 function showFlow() {
   if(!flow)return;
   if($('entryGroup').value!==flow.groupId){$('entryGroup').value=flow.groupId;syncForm(flow.expense);}
+  $('entryGroup').disabled=saving||Boolean(flow.expense);
+  const workspace=flow.mode!=='expense';
+  $('composerHeading').textContent=workspace?(flow.mode==='group'?'Create group':flow.mode==='members'?'Add members':'Voice'):flow.expense?'Correct expense':'Add expense';
+  $('composerGroup').textContent=workspace?'VOICE SPLIT':'INR · Equal split';
+  document.querySelector('.entry-context').hidden=workspace;document.querySelector('.entry-identity').hidden=workspace;
+  $('workspacePreview').hidden=!flow.workspaceAction;
+  $('manualExpense').hidden=!workspace||Boolean(flow.workspaceAction);
   const name=flow.actorId?memberName(flow.group.members.find(m=>m.id===flow.actorId)):null;
   const empty=element('option','Choose name');empty.value='';empty.disabled=true;
   $('entryMember').replaceChildren(empty,...flow.group.members.map(member=>{const option=element('option',memberName(member));option.value=member.id;return option;}));
   $('entryMember').value=flow.actorId || '';
   $('entryMember').disabled=saving || Boolean(flow.pending) || (flow.phase!=='identity' && (flow.dirty || manualDirty));
-  $('manualDetails').hidden=!name || flow.phase==='preview' || flow.phase==='saving';
-  $('assistantText').textContent=flow.message;$('assistantText').hidden=flow.phase==='identity' && !flow.pending;$('assistantDetail').textContent=flow.detail;
+  $('manualDetails').hidden=workspace || !name || flow.phase==='preview' || flow.phase==='saving';
+  $('assistantText').textContent=flow.message;$('assistantText').hidden=!workspace && flow.phase==='identity' && !flow.pending;$('assistantDetail').textContent=flow.detail;
   $('useTranscript').textContent=flow.pending?'Use these words':'Continue';
-  $('transcript').placeholder=language==='hinglish'?'Maine 150 rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.':language==='hi'?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
+  $('transcript').placeholder=workspace?'Create a group called Goa trip with Priya and Rahul Sharma.':language==='hinglish'?'Maine 150 rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.':language==='hi'?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
   $('clarificationChoices').replaceChildren(...(flow.pending || flow.phase==='identity'?[]:flow.choices).map(choice=>{
     const button=element('button',choice.label,'button');button.type='button';
     button.onclick=()=>{speech.stop();flow.invalidate();handle(flow.choose(choice.value));};return button;
   }));
-  const preview=['preview','saving'].includes(flow.phase);
+  const preview=!workspace && ['preview','saving'].includes(flow.phase);
+  if(flow.workspaceAction)renderWorkspacePreview();
   $('expenseDialog').dataset.stage=preview?'preview':'entry';
   $('expenseDialog').setAttribute('aria-busy',String(saving));
   if($('expenseDialog').dataset.previousPhase!==flow.phase){$('transcriptDetails').open=!preview;$('expenseDialog').dataset.previousPhase=flow.phase;}
@@ -207,6 +216,16 @@ function showFlow() {
 function handle(action={}) {
   if(!flow)return;
   if(action.cancel){const message=flow.message;$('expenseDialog').close();$('ledgerStatus').textContent=message;return;}
+  if(action.navigate){
+    const group=state.groups.find(g=>g.id===action.groupId);
+    $('expenseDialog').close();
+    if(action.navigate==='groups')showGroups();
+    else if(action.navigate==='activity')showView('activity');
+    else if(action.navigate==='about')openDialog($('aboutDialog'));
+    else {showView('groups');render(group);if(action.navigate==='simplify'){$('simplifyDetails').open=true;$('simplifyDetails').scrollIntoView({block:'center'});}}
+    return;
+  }
+  if(action.saveWorkspace){saveWorkspace(action.operation);return;}
   if(action.balance){
     const saved=load(storage);
     if(saved.error){flow.message=prompt('failed',language);flow.detail=saved.error;}
@@ -219,34 +238,34 @@ function handle(action={}) {
 }
 function startEntry(event, expense=null) {
   entryRaw=snapshot.raw;manualDirty=false;draft=null;editingPreview=false;
-  flow=new VoiceFlow({groups:state.groups,groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language});
+  flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:document.body.dataset.view==='groups'&&document.body.dataset.groupOpen==='true',groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language});
   delete $('expenseDialog').dataset.previousPhase;
   $('composerSafety').textContent=cloudEnabled?'Fictional members · Saved here with private cloud backup.':'Fictional members · Saved only on this device.';
-  $('composerHeading').textContent=expense?'Correct expense':'Add expense';$('composerGroup').textContent='INR · Equal split';
+  $('composerHeading').textContent=expense?'Correct expense':'What would you like to do?';$('composerGroup').textContent='INR · Equal split';
   $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
-  $('transcript').value='';$('micPrivacy').hidden=true;
+  $('transcript').value='';$('voiceMemberInput').value='';$('micPrivacy').hidden=true;
   $('manualDetails').open=false;$('commandForm').hidden=false;syncForm(expense);showFlow();
   $('voiceStatus').textContent=speech.supported?'Microphone off':'Browser speech unavailable. Type or use device dictation.';
   openDialog($('expenseDialog'),event);
 }
 function switchMember(){
-  speech.stop();flow.invalidate();
+  flow.mode='expense';speech.stop();flow.invalidate();
   if(flow.dirty || manualDirty || flow.pending){flow.message=prompt('finish',language);showFlow();return;}
   flow.actorId=null;flow.phase='identity';flow.message=prompt('identity',language);showFlow();
 }
 $('entryMember').onchange=()=>{
   if(!flow || saving)return;
   if(flow.pending || (flow.phase!=='identity' && (flow.dirty || manualDirty))){showFlow();return;}
-  speech.stop();flow.invalidate();handle(flow.selectIdentity($('entryMember').value,true));
+  flow.mode='expense';speech.stop();flow.invalidate();handle(flow.selectIdentity($('entryMember').value,true));
 };
 $('switchIdentity').onclick=event=>{startEntry(event);switchMember();};
 $('entryGroup').addEventListener('change',()=>{
   speech.stop();flow.invalidate();
   if(flow.dirty || manualDirty || flow.pending){$('entryGroup').value=flow.groupId;flow.message=prompt('finish',language);showFlow();return;}
-  flow=new VoiceFlow({groups:state.groups,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language});syncForm();showFlow();
+  flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:true,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language});syncForm();showFlow();
 });
-$('addExpenseButton').addEventListener('click',event=>startEntry(event));
+$('addExpenseButton').addEventListener('click',event=>{startEntry(event);if(micConsent)startMicrophone();else $('micPrivacy').hidden=false;});
 $('editExpense').addEventListener('click',event=>{$('detailDialog').close();startEntry(event,selectedExpense);});
 $('transcriptForm').onsubmit=event=>{
   event.preventDefault();speech.stop();flow.invalidate();
@@ -254,7 +273,7 @@ $('transcriptForm').onsubmit=event=>{
   $('transcript').value=prepareTranscript($('transcript').value);
   handle(flow.pending?flow.acceptTranscript($('transcript').value):flow.submit($('transcript').value));
 };
-function startMicrophone(){if(!flow || saving)return;if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}speech.start('auto',flow.ticket());}
+function startMicrophone(){if(!flow || saving)return;if(flow.workspaceAction&&$('voiceMemberInput').value.trim()&&!addVoiceMembers())return;if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}speech.start('auto',flow.ticket());}
 $('startVoice').onclick=()=>{if(!micConsent){$('micPrivacy').hidden=false;return;}startMicrophone();};
 $('allowMicrophone').onclick=()=>{micConsent=true;$('micPrivacy').hidden=true;startMicrophone();};
 $('keepTyping').onclick=()=>{$('micPrivacy').hidden=true;$('transcript').focus();};
@@ -291,7 +310,7 @@ async function saveExpense(value){
       const raw=next===current.state?current.raw:persist(storage,next,expected);
       snapshot={state:next,raw,error:null};
     });
-    submittedFlow.saved();refresh();if(cloudEnabled)cloudStatus('pending');void cloud?.sync();$('expenseDialog').close();draft=null;$('ledgerStatus').textContent=submittedFlow.message;
+    submittedFlow.saved();refresh();showView('groups');render(state.groups.find(g=>g.id===submitted.groupId));if(cloudEnabled)cloudStatus('pending');void cloud?.sync();$('expenseDialog').close();draft=null;$('ledgerStatus').textContent=submittedFlow.message;
   } catch(error){submittedFlow.failed(error.message);}
   finally{
     saving=false;
@@ -411,3 +430,58 @@ $('createGroupForm').onsubmit=async event=>{
   finally{saving=false;for(const control of $('groupDialog').querySelectorAll('button,input,textarea'))control.disabled=false;}
 };
 $('groupDialog').addEventListener('close',()=>{groupRequest=null;});
+
+function renderWorkspacePreview(){
+  const op=flow.workspaceAction,adding=op.kind==='members',busy=saving||Boolean(flow.pending);
+  $('workspacePreviewLabel').textContent=adding?'REVIEW NEW MEMBERS':'REVIEW GROUP';
+  $('voiceGroupNameLabel').hidden=adding;$('voiceGroupName').hidden=adding;
+  if($('voiceGroupName').value!==op.name)$('voiceGroupName').value=op.name||'';
+  $('voiceGroupName').disabled=busy;$('voiceMemberInput').disabled=busy;$('voiceAddMember').disabled=busy;
+  const group=state.groups.find(g=>g.id===op.groupId);
+  $('workspaceMemberContext').textContent=adding?`${group.name} · ${group.members.length} existing members. Existing splits stay unchanged.`:'Members · Full names help distinguish people.';
+  $('voiceMemberChips').replaceChildren(...op.memberNames.map((name,index)=>{
+    const chip=element('li','','member-chip'),remove=element('button','×');remove.type='button';remove.disabled=busy;remove.setAttribute('aria-label',`Remove ${name}`);
+    remove.onclick=()=>{speech.stop();const names=[...op.memberNames];names.splice(index,1);handle(flow.updateAction(op.name||'',names));};
+    chip.append(element('span',name),remove);return chip;
+  }));
+  $('workspacePreviewHint').textContent=`${op.memberNames.length} ${adding?'new ':''}member${op.memberNames.length===1?'':'s'} · ${adding?'Say “confirm members”':'Say “confirm group”'} after checking the names.`;
+  $('confirmWorkspace').textContent=adding?'Confirm members':'Confirm group';$('confirmWorkspace').disabled=busy||flow.phase!=='preview';
+}
+function addVoiceMembers(){
+  if(!flow?.workspaceAction||saving||flow.pending)return false;
+  try{
+    const op=flow.workspaceAction,names=addMemberNames(op.memberNames,$('voiceMemberInput').value);speech.stop();
+    $('voiceMemberInput').value='';handle(flow.updateAction(op.name||'',names));return true;
+  }catch(error){flow.detail=error.message;showFlow();return false;}
+}
+$('voiceAddMember').onclick=addVoiceMembers;
+$('voiceMemberInput').oninput=()=>{speech.stop();flow?.invalidate();};
+$('voiceMemberInput').onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addVoiceMembers();}};
+$('voiceMemberInput').onpaste=event=>{
+  const text=event.clipboardData.getData('text');if(!/[\r\n]/u.test(text))return;
+  event.preventDefault();const input=$('voiceMemberInput');input.setRangeText(text.replace(/[\r\n]+/gu,','),input.selectionStart,input.selectionEnd,'end');addVoiceMembers();
+};
+$('voiceGroupName').oninput=()=>{if(!flow?.workspaceAction||saving||flow.pending)return;speech.stop();handle(flow.updateAction($('voiceGroupName').value,flow.workspaceAction.memberNames));};
+$('confirmWorkspace').onclick=()=>{
+  if(!flow||saving||flow.pending)return;
+  if($('voiceMemberInput').value.trim()){addVoiceMembers();return;}
+  handle(flow.submit(flow.workspaceAction.kind==='members'?'confirm members':'confirm group'));
+};
+async function saveWorkspace(operation){
+  if(saving||flow?.phase!=='saving')return;
+  const submittedFlow=flow,submitted=structuredClone(operation),expected=entryRaw;saving=true;speech.dispose();submittedFlow.invalidate();showFlow();
+  try{
+    await locked(()=>{
+      const current=load(storage);if(current.error)throw Error(current.error);
+      const next=submitted.kind==='group'?commitGroup(current.state,submitted):commitMembers(current.state,submitted);
+      const raw=next===current.state?current.raw:persist(storage,next,expected);snapshot={state:next,raw,error:null};
+    });
+    submittedFlow.saved();refresh();showView('groups');render(state.groups.find(g=>g.id===(submitted.groupId||'group-'+submitted.requestId)));
+    $('expenseDialog').close();$('ledgerStatus').textContent=submitted.kind==='group'?'Group created. Tap Voice to add an expense.':'Members added. Existing splits are unchanged.';
+    if(cloudEnabled)cloudStatus('pending');void cloud?.sync();
+  }catch(error){submittedFlow.failed(error.message);}
+  finally{saving=false;if(flow)showFlow();}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){speech.dispose();flow?.invalidate();}});
+
+$('manualExpense').onclick=()=>{if(!flow||saving||flow.dirty||flow.pending)return;speech.stop();flow.invalidate();flow.mode='expense';flow.phase=flow.actorId?'entry':'identity';flow.message=prompt(flow.phase,language);showFlow();$('manualDetails').open=true;if(!flow.actorId)$('entryMember').focus();};

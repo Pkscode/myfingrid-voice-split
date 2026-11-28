@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createClient} from '@supabase/supabase-js';
-import {seedState,commitDraft,validateState} from '../public/domain.js';
+import {seedState,commitDraft,commitMembers,validateState} from '../public/domain.js';
 const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_PUBLISHABLE_KEY;
 assert.ok(url && key,'Set the public Supabase URL and publishable key for this optional live integration check.');
 const client=()=>createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -20,3 +20,9 @@ const update=await a.rpc('save_guest_ledger',{expected_version:1,new_ledger:ledg
 const stale=await a.rpc('save_guest_ledger',{expected_version:1,new_ledger:seedState()});assert.equal(stale.error?.code,'40001');
 const malformed=await b.rpc('save_guest_ledger',{expected_version:null,new_ledger:{schema:1}});assert.equal(malformed.error?.code,'23514');
 console.log('PASS: real anonymous Auth, own ledger write/read, two-guest isolation, public denial, owner-change denial, stale CAS and malformed payload rejection.');
+
+const expanded=commitMembers(ledger,{requestId:crypto.randomUUID(),groupId:'flat',baseVersion:1,memberNames:['Cloud Guest']});
+const membership=await a.rpc('save_guest_ledger',{expected_version:2,new_ledger:expanded});assert.equal(membership.error,null);assert.equal(membership.data,3);
+const restored=await a.from('guest_ledgers').select('ledger').eq('user_id',id).single();assert.equal(restored.error,null);validateState(restored.data.ledger);assert.deepEqual(restored.data.ledger.expenses,ledger.expenses);assert.equal(restored.data.ledger.schema,2);
+const future=await b.rpc('save_guest_ledger',{expected_version:null,new_ledger:{...expanded,schema:3}});assert.equal(future.error?.code,'23514');
+console.log('PASS: schema-2 membership backup/restore preserves historical expenses; unsupported versions rejected.');

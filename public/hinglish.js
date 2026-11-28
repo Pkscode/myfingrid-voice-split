@@ -1,6 +1,7 @@
 import {digits} from './language.js';
 import {hindiNumberRoman, numericAmounts} from './numbers.js';
 const words={...hindiNumberRoman,
+  ग्रुप:'group',समूह:'group',बनाओ:'banao',बनाएं:'banaiye',नाम:'naam',का:'ka',जोड़ो:'jodo',जोड़ें:'jodiye',खोलो:'kholo',दिखाओ:'dikhao',में:'mein',सदस्य:'members',गोवा:'Goa',
   मैं:'main',मैंने:'maine',मैने:'maine',मेरे:'mere',मुझे:'mujhe',मेरा:'mera',हम:'hum',हमने:'humne',ने:'ne',
   रुपये:'rupaye',रुपए:'rupaye',रुपया:'rupaya',पैसे:'paise',
   चाय:'chai',खाना:'khaana',खाने:'khaane',लिए:'liye',के:'ke',दिए:'diye',दिये:'diye',दिया:'diya',बीच:'beech',

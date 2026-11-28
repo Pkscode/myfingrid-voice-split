@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCloudSync} from '../public/cloud-sync.js';
-import {seedState,commitDraft} from '../public/domain.js';
+import {seedState,commitDraft,commitMembers} from '../public/domain.js';
 const entry=(requestId='a')=>({requestId,groupId:'flat',actorId:'priya',description:'Cloud tea',amount:101,paidById:'priya',participants:['priya','rahul-s'],date:'2026-11-27'});
 function fixture(local=null,remote=null){
   let raw=local?JSON.stringify(local):null,known=null,row=remote?{version:1,ledger:remote}:null,status=[],writes=0,restores=0,fail=false;
@@ -17,6 +17,11 @@ test('confirmed snapshots back up once, including attribution and exact paise',a
   const state=commitDraft(seedState(),entry()),f=fixture(state);await f.sync.sync();await f.sync.sync();
   assert.equal(f.writes,1);assert.deepEqual(f.row.ledger,state);assert.equal(f.row.ledger.expenses.at(-1).createdById,'priya');assert.equal(f.status.at(-1),'synced');
   f.raw=JSON.stringify(commitDraft(state,entry('b')));await f.sync.sync();assert.equal(f.row.version,2);assert.equal(f.writes,2);
+});
+test('schema-2 membership snapshots back up and restore with historical expenses untouched',async()=>{
+  const old=commitDraft(seedState(),entry()),expanded=commitMembers(old,{requestId:'members',groupId:'flat',baseVersion:1,memberNames:['Asha Rao']}),f=fixture(expanded);
+  await f.sync.sync();assert.deepEqual(f.row.ledger,expanded);assert.deepEqual(f.row.ledger.expenses,old.expenses);
+  const restored=fixture(null,f.row.ledger);await restored.sync.sync();assert.deepEqual(JSON.parse(restored.raw),expanded);assert.equal(restored.writes,0);
 });
 test('a saved guest restores a valid cloud copy without writes, preserving unrelated local changes',async()=>{
   const state=commitDraft(seedState(),entry()),f=fixture(null,state);await f.sync.sync();assert.equal(f.raw,JSON.stringify(state));assert.equal(f.writes,0);assert.equal(f.restores,1);
