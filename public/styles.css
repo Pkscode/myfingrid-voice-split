@@ -130,9 +130,7 @@ textarea::placeholder, input::placeholder { color: #687561; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .choices:empty { display: none; }
 .choices .button { background: #e2ebdd; border-color: #c6d3c0; }
-.voice-controls { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
-.voice-controls label { margin: 0; }
-.voice-controls select { width: auto; min-width: 128px; }
+#startVoice { border-radius: 999px; padding-inline: 24px; }
 .voice-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 12px 0 0; }
 #voiceStatus { margin: 9px 0 14px; font-size: 12px; }
 #voiceStatus[data-state=listening] { color: var(--moss); font-weight: 650; }
@@ -141,7 +139,7 @@ textarea::placeholder, input::placeholder { color: #687561; }
 #transcriptDetails { margin-top: 14px; }
 #expenseDialog[data-stage=entry] #transcriptDetails > summary { display: none; }
 #expenseDialog[data-stage=preview] #transcriptDetails { border-top: 1px solid var(--line); }
-.voice-options, #manualDetails { border-top: 1px solid var(--line); margin-top: 14px; }
+#manualDetails { border-top: 1px solid var(--line); margin-top: 14px; }
 input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--moss); flex-shrink: 0; }
 #commandForm > label { margin-top: 16px; }
 .entry-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }

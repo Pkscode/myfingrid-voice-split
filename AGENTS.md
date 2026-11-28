@@ -50,3 +50,5 @@
 - Latest owner instruction: disable all read-aloud output. Never invoke SpeechSynthesis or add an automatic spoken response/readback control. Microphone recognition remains available.
 
 - Owner-authorized private group creation: name and 2–20 member names only; preserve sample fixtures, stable IDs, explicit persona selection and guest-ledger isolation. This does not grant shared access or invite members.
+
+- Latest composer request: no language selector or Dictation Help disclosure. The rounded Add expense microphone button replaces Start microphone. Infer transcript language conservatively, preserve neutral-answer language and confidence/confirmation tickets, and show spoken Hindi/Hinglish in Latin letters with numeric amounts. Browser ASR uses a hi-IN hint, not guaranteed automatic audio language detection.

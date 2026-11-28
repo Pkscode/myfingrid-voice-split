@@ -1,6 +1,8 @@
 # Phase 4 command guide
 
-Choose a group and a fictional speaker first. All examples accept typing, browser recognition or external dictation in the same text box. Speech quality and mixed-language transcription depend on the browser. Hinglish mode displays Hindi speech in Latin letters; amounts are shown as digits, e.g. `maine 150 rupaye chai ke liye diye`. Romanization is editable and is not translation. Hindi mode retains Devanagari. Screen labels stay English; questions and readback follow the selected language.
+Choose a group and a fictional speaker first. Use the rounded **Add expense** microphone button or type into Your words. There is no language selector or Dictation Help dropdown. The app infers English, Hindi or Hinglish from the words and keeps short answers/names in the current language. Spoken Hindi/Hinglish uses Latin letters and numeric amounts, e.g. `maine 150 rupaye chai ke liye diye`. Typed Hindi retains Devanagari. Screen labels stay English and clarification text follows the inferred transcript language. Read-aloud is disabled completely.
+
+Browser recognition needs a language hint and currently uses `hi-IN` for Hindi/mixed speech. This is not guaranteed automatic audio-language identification. English/mixed recognition depends on the browser; review or type corrections. External device/Wispr dictation still works in the same text box, without an embedded API.
 
 ## Addition (Flatmates, adding as Priya)
 
@@ -16,7 +18,7 @@ Hinglish:
 Mixed script:
 > Rahul Sharma paid ₹९०० for खाना. Split equally between राहुल शर्मा, Rahul Singh and me.
 
-All yield ₹900, paid by Rahul Sharma, with Rahul Sharma/Rahul Singh/Priya sharing ₹300. Priya remains the speaker and creator. Descriptions keep their original script. A spoken “Rahul” requires choosing Sharma or Singh; unknown people must be explicitly resolved to a member, never silently replaced.
+All yield ₹900, paid by Rahul Sharma, with Rahul Sharma/Rahul Singh/Priya sharing ₹300. Priya remains the speaker and creator. Typed descriptions keep their original script; spoken Hindi uses the Latin display described above. A spoken “Rahul” requires choosing Sharma or Singh; unknown people must be explicitly resolved to a member, never silently replaced.
 
 ## Focused answers
 

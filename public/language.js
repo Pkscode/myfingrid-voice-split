@@ -1,4 +1,4 @@
-export const locales = { en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN' };
+export const locales = { en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', auto: 'hi-IN' };
 export const clean = text => String(text).normalize('NFKC').toLowerCase().replace(/[।.!?]+$/u, '').replace(/\s+/g, ' ').trim();
 export const digits = text => String(text).replace(/[०-९]/g, n => String(n.charCodeAt(0) - 0x966));
 export const memberName = member => member.id === 'you' ? 'Guest member' : member.name;

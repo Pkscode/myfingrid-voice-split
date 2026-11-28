@@ -2,9 +2,9 @@ import { balances, simplifyBalances, money, today, validateDraft, commitDraft, c
 import { VoiceFlow, balanceText } from './conversation.js';
 import { memberName, prompt, previewText } from './language.js';
 import { createSpeech } from './speech.js';
-import { toHinglish } from './hinglish.js';
+import { prepareWords } from './auto-language.js';
 import { connectCloud, cloudEnabled } from './cloud.js';
-import { parseMoney, numericAmounts } from './numbers.js';
+import { parseMoney } from './numbers.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 
 const $ = id => document.getElementById(id);
@@ -158,10 +158,15 @@ function syncForm(value) {
   $('expenseDate').value=value?.date || today();fillMembers(value);
 }
 const speech=createSpeech(window,{
-  onText(text,confidence,ticket){if(!flow)return;text=language==='hinglish'?toHinglish(text):numericAmounts(text);$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
+  onText(text,confidence,ticket){if(!flow || ticket?.generation!==flow.generation)return;text=prepareTranscript(text,true);$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
   onState(status){$('voiceStatus').textContent=status==='listening'?'Listening… (up to 30 seconds)':'Microphone off';$('voiceStatus').dataset.state=status;$('stopVoice').hidden=status!=='listening';$('startVoice').hidden=status==='listening';},
   onError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
 });
+function prepareTranscript(text,spoken=false){
+  const words=prepareWords(text,{spoken,fallback:language});
+  // Presentation language must not clear an uncertain transcript or invalidate its listening ticket.
+  language=words.language;flow.language=language;return words.text;
+}
 function showFlow() {
   if(!flow)return;
   if($('entryGroup').value!==flow.groupId){$('entryGroup').value=flow.groupId;syncForm(flow.expense);}
@@ -211,7 +216,7 @@ function startEntry(event, expense=null) {
   $('composerHeading').textContent=expense?'Correct expense':'Add expense';$('composerGroup').textContent='INR · Equal split';
   $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
-  $('voiceLanguage').value=language;$('transcript').value='';$('micPrivacy').hidden=true;
+  $('transcript').value='';$('micPrivacy').hidden=true;
   $('manualDetails').open=false;$('commandForm').hidden=false;syncForm(expense);showFlow();
   $('voiceStatus').textContent=speech.supported?'Microphone off':'Browser speech unavailable. Type or use device dictation.';
   openDialog($('expenseDialog'),event);
@@ -233,16 +238,15 @@ $('editExpense').addEventListener('click',event=>{$('detailDialog').close();star
 $('transcriptForm').onsubmit=event=>{
   event.preventDefault();speech.stop();flow.invalidate();
   if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}
-  if(language==='hinglish')$('transcript').value=toHinglish($('transcript').value);
+  $('transcript').value=prepareTranscript($('transcript').value);
   handle(flow.pending?flow.acceptTranscript($('transcript').value):flow.submit($('transcript').value));
 };
-function startMicrophone(){if(!flow || saving)return;if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}speech.start(language,flow.ticket());}
+function startMicrophone(){if(!flow || saving)return;if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}speech.start('auto',flow.ticket());}
 $('startVoice').onclick=()=>{if(!micConsent){$('micPrivacy').hidden=false;return;}startMicrophone();};
 $('allowMicrophone').onclick=()=>{micConsent=true;$('micPrivacy').hidden=true;startMicrophone();};
 $('keepTyping').onclick=()=>{$('micPrivacy').hidden=true;$('transcript').focus();};
 $('stopVoice').onclick=()=>speech.finish();
 $('cancelEntry').onclick=()=>{if(!saving)$('expenseDialog').close();};
-$('voiceLanguage').onchange=()=>{speech.dispose();language=$('voiceLanguage').value;if(language==='hinglish')$('transcript').value=toHinglish($('transcript').value);flow.setLanguage(language);showFlow();};
 $('commandForm').oninput=()=>{
   speech.dispose();flow.invalidate();manualDirty=true;
   flow.phase='entry';flow.session=null;flow.pending=null;flow.queued=null;draft=null;$('savePreview').hidden=true;

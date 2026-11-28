@@ -9,8 +9,8 @@ function fixture(supported=true){
   return {host,speech,instances,texts,states,errors,timers,spoken};
 }
 const result=(text,confidence=.99)=>({resultIndex:0,results:[Object.assign([{transcript:text,confidence}],{isFinal:true})]});
-test('each listening turn uses selected locale, delivers once and stops before text',()=>{
-  for(const [lang,locale] of [['en','en-IN'],['hi','hi-IN'],['hinglish','hi-IN']]){
+test('each listening turn uses its locale hint, delivers once and stops before text',()=>{
+  for(const [lang,locale] of [['en','en-IN'],['hi','hi-IN'],['hinglish','hi-IN'],['auto','hi-IN']]){
     const f=fixture();f.speech.start(lang,'ticket');const r=f.instances[0],late=r.onresult;
     assert.equal(r.lang,locale);late(result('नौ सौ'));assert.deepEqual(f.texts,[['नौ सौ',.99,'ticket']]);assert.ok(r.aborted);assert.equal(f.timers.size,0);
     late(result('confirm expense'));assert.equal(f.texts.length,1);assert.equal(f.states.at(-1),'idle');
