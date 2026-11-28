@@ -22,7 +22,7 @@ export const isCancel = text => /^(?:cancel|cancel expense|discard|रद्द 
 export const isAccept = text => /^(?:use these words|इन शब्दों का उपयोग करो|यही शब्द इस्तेमाल करो|yehi shabd istemal karo)$/u.test(clean(text));
 export const isBalanceQuery = text => /\b(?:owe|owed|balances?|hisab|hisaab|bakaya)\b|बकाया|हिसाब|कितना (?:देना|लेना)|kitna (?:dena|lena)/iu.test(text);
 const prompts = {
- identity:["Who’s adding this expense? Choose or say one member’s full name.",'यह खर्च कौन जोड़ रहा है? सदस्य का पूरा नाम बताएं।','Yeh kharcha kaun jod raha hai? Member ka poora naam bataiye.'],
+ identity:["Who’s adding this expense?",'यह खर्च कौन जोड़ रहा है?','Yeh kharcha kaun jod raha hai?'],
  entry:['Describe an expense, ask for balances, or use the manual form.','खर्च बताएं, बकाया पूछें, या फॉर्म भरें।','Kharcha bataiye, balance poochhiye, ya form bhariye.'],
  group:['Which group is this for?','यह किस ग्रुप का खर्च है?','Yeh kis group ka kharcha hai?'],
  amount:['What is the total amount in rupees?','कुल कितने रुपये हुए?','Kul kitne rupaye hue?'],

@@ -218,3 +218,10 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - Browser recognition still needs a BCP-47 locale hint. The UI-free path uses hi-IN for Hindi/mixed speech. This is transcript inference, not guaranteed audio language identification. Source specification: https://webaudio.github.io/web-speech-api/#dom-speechrecognition-lang . Real microphone accuracy for this hint is unverified; typing remains available.
 - 61 tests, JavaScript syntax checks and static build passed. New cases cover all scripts/styles, mixed Devanagari digits, neutral names, spoken romanization, uncertainty review and stale/fresh confirmation.
 - Local browser checked English/Hindi/Hinglish ₹150 previews with two ₹75 shares and cancellation. Phone viewport 390×844 checked CTA radius 999px, missing selector/help controls and first-use consent. Actual physical-device microphone checks were not repeated.
+
+## 28 November 2026 — simple person dropdown
+
+- Replaced composer member buttons/selection status with a native Who’s adding this expense? dropdown. Removed Demo member not selected / Not an authenticated identity and the repeated full-name selection instruction from the composer. Kept account/privacy limitations under About and in documentation.
+- The dropdown contains only the current group's members, remembers the selected person per group for the page session, and locks during active drafts or uncertain transcript review. Selection still attributes the creator independently of payer. Pending expense words can be entered first, then completed by selecting the speaker.
+- All 61 tests, syntax checks and static build pass. Local browser verified queued ₹150 expense plus Priya selection gives two ₹75 shares, the preview freezes selection, clean entry allows a different speaker, and switching to Goa weekend requires its own selection. Phone 390×844 checked with Asha selected. No expense was saved during these UI checks.
+- LLM work remains planning only. No provider, charges, credentials or LLM deployment enabled. Existing real-device microphone limitations remain unchanged.

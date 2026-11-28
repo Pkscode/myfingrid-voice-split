@@ -32,7 +32,7 @@
       <button id="backToGroups" class="back-button">← All groups</button>
       <section id="activityPanel" class="activity-panel" aria-label="Recent expenses" hidden><p class="directory-intro">Expenses across your groups.</p><div id="activityList"></div></section>
       <section id="groupPanel" class="group-panel" aria-labelledby="groupHeading">
-        <p class="identity-bar"><span id="actorLabel">Select a demo member to personalize balances.</span> <button id="switchIdentity" class="text-button">Choose member</button></p><div class="group-heading"><span id="groupInitial" class="group-icon" aria-hidden="true"></span><div><h2 id="groupHeading"></h2><p id="groupMeta"></p></div><span id="groupType" class="group-type"></span></div>
+        <p class="identity-bar"><span id="actorLabel">Who’s adding this expense?</span> <button id="switchIdentity" class="text-button">Choose member</button></p><div class="group-heading"><span id="groupInitial" class="group-icon" aria-hidden="true"></span><div><h2 id="groupHeading"></h2><p id="groupMeta"></p></div><span id="groupType" class="group-type"></span></div>
         <div class="balance-banner"><div><span id="balanceLabel"></span><strong id="myBalance"></strong><p>In this group · INR</p></div><div class="balance-art" aria-hidden="true"><span>₹</span><span>÷</span></div></div>
         <div class="ledger-layout">
           <section class="expense-section" aria-labelledby="expenseHeading"><div class="section-heading"><h3 id="expenseHeading">Expenses</h3><span id="expenseCount"></span></div><div id="expenses" class="expenses"></div><p class="list-note">Select an expense to see the split.</p></section>
@@ -57,7 +57,7 @@
     <div class="dialog-heading"><div><p class="eyebrow" id="composerGroup">INR · Equal split</p><h2 id="composerHeading">Add expense</h2></div><button id="closeExpenseButton" class="icon-button" aria-label="Close add expense">×</button></div>
     <p id="composerSafety" class="field-hint">Fictional members · Saved only on this device.</p>
     <div class="entry-context"><label for="entryGroup">Group</label><select id="entryGroup" required></select></div>
-    <div class="entry-identity"><p id="entryActor" class="identity-bar"></p><button id="changeEntryIdentity" class="text-button" type="button">Switch member</button></div>
+    <div class="entry-identity"><label for="entryMember">Who’s adding this expense?</label><select id="entryMember" required></select></div>
     <section id="voiceComposer" aria-label="Voice expense entry">
       <p id="assistantText" class="composer-notice" role="status" aria-live="polite"></p><p id="assistantDetail" class="field-hint" role="alert"></p><div id="clarificationChoices" class="choices"></div>
       <section id="savePreview" hidden aria-label="Review expense"><p class="eyebrow">REVIEW YOUR EXPENSE</p><p id="previewSummary"></p><div id="previewShares"></div><p class="field-hint">Any leftover paise go to the payer if included, otherwise the first participant.</p><div class="preview-actions"><button id="confirmExpense" class="button primary full">Confirm and save</button><button id="backToEntry" class="text-button">Edit details</button></div></section>

@@ -61,7 +61,7 @@ function render(group) {
   if(!payments.length)$('simplifiedPayments').append(element('p','All settled. No payments needed.','field-hint'));
   const nets = balances(state, group.id);
   const actor=actors.get(group.id), mine=nets.find(member=>member.id===actor)?.net;
-  $('actorLabel').textContent=actor?`Adding as: ${memberName(group.members.find(m=>m.id===actor))}`:'Choose a demo member to personalize balances.';
+  $('actorLabel').textContent=actor?`Adding as: ${memberName(group.members.find(m=>m.id===actor))}`:'Who’s adding this expense?';
   $('switchIdentity').textContent=actor?'Switch':'Choose member';
   $('balanceLabel').textContent = mine === undefined ? 'Group balances' : mine < 0 ? 'You owe' : mine > 0 ? 'You are owed' : 'All settled';
   $('myBalance').textContent = mine===undefined?'Select a member':money(Math.abs(mine));
@@ -171,13 +171,15 @@ function showFlow() {
   if(!flow)return;
   if($('entryGroup').value!==flow.groupId){$('entryGroup').value=flow.groupId;syncForm(flow.expense);}
   const name=flow.actorId?memberName(flow.group.members.find(m=>m.id===flow.actorId)):null;
-  $('entryActor').textContent=name?`Adding as: ${name}`:'Demo member not selected · Not an authenticated identity';
-  $('changeEntryIdentity').hidden=!name;
+  const empty=element('option','Choose name');empty.value='';empty.disabled=true;
+  $('entryMember').replaceChildren(empty,...flow.group.members.map(member=>{const option=element('option',memberName(member));option.value=member.id;return option;}));
+  $('entryMember').value=flow.actorId || '';
+  $('entryMember').disabled=saving || Boolean(flow.pending) || (flow.phase!=='identity' && (flow.dirty || manualDirty));
   $('manualDetails').hidden=!name || flow.phase==='preview' || flow.phase==='saving';
-  $('assistantText').textContent=flow.message;$('assistantDetail').textContent=flow.detail;
+  $('assistantText').textContent=flow.message;$('assistantText').hidden=flow.phase==='identity' && !flow.pending;$('assistantDetail').textContent=flow.detail;
   $('useTranscript').textContent=flow.pending?'Use these words':'Continue';
   $('transcript').placeholder=language==='hinglish'?'Maine 150 rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.':language==='hi'?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
-  $('clarificationChoices').replaceChildren(...(flow.pending?[]:flow.choices).map(choice=>{
+  $('clarificationChoices').replaceChildren(...(flow.pending || flow.phase==='identity'?[]:flow.choices).map(choice=>{
     const button=element('button',choice.label,'button');button.type='button';
     button.onclick=()=>{speech.stop();flow.invalidate();handle(flow.choose(choice.value));};return button;
   }));
@@ -226,7 +228,11 @@ function switchMember(){
   if(flow.dirty || manualDirty || flow.pending){flow.message=prompt('finish',language);showFlow();return;}
   flow.actorId=null;flow.phase='identity';flow.message=prompt('identity',language);showFlow();
 }
-$('changeEntryIdentity').onclick=switchMember;
+$('entryMember').onchange=()=>{
+  if(!flow || saving)return;
+  if(flow.pending || (flow.phase!=='identity' && (flow.dirty || manualDirty))){showFlow();return;}
+  speech.stop();flow.invalidate();handle(flow.selectIdentity($('entryMember').value,true));
+};
 $('switchIdentity').onclick=event=>{startEntry(event);switchMember();};
 $('entryGroup').addEventListener('change',()=>{
   speech.stop();flow.invalidate();

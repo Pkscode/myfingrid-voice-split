@@ -52,3 +52,5 @@
 - Owner-authorized private group creation: name and 2–20 member names only; preserve sample fixtures, stable IDs, explicit persona selection and guest-ledger isolation. This does not grant shared access or invite members.
 
 - Latest composer request: no language selector or Dictation Help disclosure. The rounded Add expense microphone button replaces Start microphone. Infer transcript language conservatively, preserve neutral-answer language and confidence/confirmation tickets, and show spoken Hindi/Hinglish in Latin letters with numeric amounts. Browser ASR uses a hi-IN hint, not guaranteed automatic audio language detection.
+
+- Speaker picker uses a native dropdown labelled Who’s adding this expense?, without authentication warnings or identity button lists in the composer. Keep per-group memory, explicit selection and draft freezing. The LLM proposal remains planning only until the owner resumes it.
