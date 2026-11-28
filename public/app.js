@@ -5,6 +5,7 @@ import { createSpeech } from './speech.js';
 import { prepareWords } from './auto-language.js';
 import { connectCloud, cloudEnabled } from './cloud.js';
 import { parseMoney } from './numbers.js';
+import { addMemberNames } from './member-entry.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 
 const $ = id => document.getElementById(id);
@@ -354,12 +355,42 @@ $('confirmCloudRestore').onclick=async()=>{
 window.addEventListener('online',()=>cloud?void cloud.sync():void startCloud());
 void startCloud();
 
+let groupMembers=[];
+function renderGroupMembers(){
+  $('memberChips').replaceChildren(...groupMembers.map((name,index)=>{
+    const chip=element('li','', 'member-chip'),label=element('span',name),remove=element('button','×');
+    remove.type='button';remove.setAttribute('aria-label',`Remove ${name}`);
+    remove.onclick=()=>{if(saving)return;groupMembers.splice(index,1);renderGroupMembers();$('groupError').textContent='';$('newGroupMembers').focus();};
+    chip.append(label,remove);return chip;
+  }));
+  $('newGroupMemberCount').textContent=`${groupMembers.length} member${groupMembers.length===1?'':'s'} · ${groupMembers.length<2?'Add at least 2':'Up to 20'}`;
+}
+function collectGroupMembers(){
+  try{
+    groupMembers=addMemberNames(groupMembers,$('newGroupMembers').value);
+    $('newGroupMembers').value='';$('groupError').textContent='';renderGroupMembers();return true;
+  }catch(error){$('groupError').textContent=error.message;return false;}
+}
+$('addGroupMember').onclick=()=>{if(!saving){collectGroupMembers();$('newGroupMembers').focus();}};
+$('newGroupMembers').addEventListener('keydown',event=>{
+  if(event.key==='Enter'&&!event.isComposing){event.preventDefault();if(!saving)collectGroupMembers();}
+});
+$('newGroupMembers').addEventListener('input',event=>{
+  if(!saving&&!event.isComposing&&$('newGroupMembers').value.endsWith(','))collectGroupMembers();
+});
+$('newGroupMembers').addEventListener('paste',event=>{
+  const text=event.clipboardData.getData('text');
+  if(saving||!/[\r\n]/u.test(text))return;
+  event.preventDefault();const input=$('newGroupMembers');
+  input.setRangeText(text.replace(/[\r\n]+/gu,','),input.selectionStart,input.selectionEnd,'end');collectGroupMembers();
+});
 $('createGroupButton').onclick=event=>{
-  groupRequest=crypto.randomUUID();groupRaw=snapshot.raw;$('createGroupForm').reset();$('groupError').textContent='';openDialog($('groupDialog'),event);
+  groupRequest=crypto.randomUUID();groupRaw=snapshot.raw;groupMembers=[];$('createGroupForm').reset();renderGroupMembers();$('groupError').textContent='';openDialog($('groupDialog'),event);
 };
 $('createGroupForm').onsubmit=async event=>{
   event.preventDefault();if(saving || !groupRequest)return;
-  const submitted={requestId:groupRequest,name:$('newGroupName').value,memberNames:$('newGroupMembers').value.split(/\r?\n/u).map(n=>n.trim()).filter(Boolean)},expected=groupRaw;
+  if(!collectGroupMembers())return;
+  const submitted={requestId:groupRequest,name:$('newGroupName').value,memberNames:[...groupMembers]},expected=groupRaw;
   saving=true;$('groupError').textContent='';
   for(const control of $('groupDialog').querySelectorAll('button,input,textarea'))control.disabled=true;
   try{

@@ -116,4 +116,4 @@ Cloud Auth/Data access uses pinned `@supabase/supabase-js` and `esbuild` for a l
 
 ### Create a private group
 
-Choose **Create group**, enter its name and 2–20 member names (one per line), then create it. Choose who is adding the first expense. Groups and confirmed expenses persist in this browser and use the same optional private guest backup. These names do not invite people or create accounts. Use distinct full names for members with the same first name.
+Choose **Create group**, enter its name and 2–20 member names. Press **Add** or Enter after a name, or paste a comma-separated list or one name per line. Names appear as removable chips; any name still in the input is included when you choose **Create group**. Choose who is adding the first expense. Groups and confirmed expenses persist in this browser and use the same optional private guest backup. These names do not invite people or create accounts. Use distinct full names for members with the same first name.

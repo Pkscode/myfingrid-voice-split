@@ -48,8 +48,11 @@
     <p id="groupPrivacy" class="field-hint">Private to this guest ledger. Members are names for splitting, not invitations or accounts.</p>
     <form id="createGroupForm">
       <label for="newGroupName">Group name</label><input id="newGroupName" maxlength="60" required placeholder="Weekend trip">
-      <label for="newGroupMembers">Member names</label><textarea id="newGroupMembers" rows="4" maxlength="1220" required placeholder="Priya&#10;Rahul Sharma&#10;Rahul Singh"></textarea>
-      <p class="field-hint">Add 2–20 names, one per line. Use full names when people share a first name. Nothing is created until you choose Create group.</p>
+      <label for="newGroupMembers">Members</label>
+      <ul id="memberChips" class="member-chips" aria-label="Members to add"></ul>
+      <div class="member-entry"><input id="newGroupMembers" maxlength="1220" autocomplete="off" enterkeyhint="done" placeholder="Type a name" aria-describedby="memberHint newGroupMemberCount"><button id="addGroupMember" class="button secondary" type="button">Add</button></div>
+      <p id="memberHint" class="field-hint">Press Add or Enter after a name, or paste names separated by commas or new lines. Use full names if needed.</p>
+      <p id="newGroupMemberCount" class="field-hint" role="status">0 members · Add at least 2</p>
       <p id="groupError" class="field-hint" role="alert"></p><button class="button primary full" type="submit">Create group</button>
     </form>
   </dialog>

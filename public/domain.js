@@ -133,7 +133,7 @@ function groupLabel(value){
 }
 function groupValue(requestId,name,memberNames){
   if(typeof requestId!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(requestId))throw Error('Start a new group form and try again.');
-  if(!Array.isArray(memberNames)||memberNames.length<2||memberNames.length>20)throw Error('Add 2–20 member names, one per line.');
+  if(!Array.isArray(memberNames)||memberNames.length<2||memberNames.length>20)throw Error('Add 2–20 member names.');
   const names=memberNames.map(groupLabel);
   if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)throw Error('Use a different full name for each member.');
   if(names.some(isReservedMemberName))throw Error('Use member names instead of I, me, you or everyone.');
