@@ -113,3 +113,20 @@ test('server timeouts report timeout status without raw provider details',async(
  const fetcher=async url=>{if(url.endsWith('/user'))return Response.json({id:'guest'});if(url.includes('/rpc/'))return Response.json(true);throw Object.assign(Error('private timeout detail'),{name:'TimeoutError'});};
  const r=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher});assert.equal(r.status,504);assert.match((await r.json()).error,/took too long/);
 });
+
+test('request diagnostics identify status and validation stage without recording input, identities, tokens or provider data',async()=>{
+ const logs=[];let invalid=true;const fetcher=async url=>{if(url.endsWith('/user'))return Response.json({id:'private-guest'});if(url.includes('/rpc/'))return Response.json(true);const p=proposal();if(invalid)p.expense.amountText='901';return modelResponse(p);};
+ const options={env,fetcher,logger:entry=>logs.push(entry)};const rejected=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),options);assert.equal(rejected.status,422);assert.match((await rejected.json()).error,/V18/);assert.equal(logs[0].stage,'validation');assert.equal(logs[0].code,'V18');assert.equal(logs[0].status,422);assert.equal(logs[0].requestId,rejected.headers.get('X-Voice-Request-ID'));assert.deepEqual(Object.keys(logs[0]).sort(),['code','elapsedMs','event','requestId','stage','status']);
+ invalid=false;const ok=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),options);assert.equal(ok.status,200);assert.equal(logs[1].stage,'complete');assert.notEqual(logs[0].requestId,logs[1].requestId);
+ for(const privateValue of [text,'private-guest','valid.jwt.here','server-key','Priyansh','dinner'])assert.ok(!JSON.stringify(logs).includes(privateValue),privateValue);
+ const brokenLogging=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher,logger(){throw Error('log unavailable');}});assert.equal(brokenLogging.status,200);
+});
+test('the field-level validation reason survives HTTP without exposing arbitrary provider messages',async()=>{
+ const client=createInterpreter({fetcher:async(_url,options)=>options?.method==='POST'?Response.json({error:'AI fields could not be verified (V17-item2-payer). private details'},{status:422,headers:{'X-Voice-Request-ID':'support-id'}}):Response.json({enabled:true})});
+ let captured;try{await client.interpret(input());}catch(error){captured=error;}assert.equal(captured.validationCode,'V17-item2-payer');assert.equal(captured.requestId,'support-id');
+ const f=fixture();let notice='';const runner=createAIRunner({client:{interpret:async()=>{throw captured;}},currentFlow:()=>f,onBusy(){},onAction(){},onNotice:value=>notice=value});await runner.run(f,text,f.ticket(),{fallback(){}});assert.match(notice,/Expense 2:.*payer/);assert.ok(!notice.includes('private details'));assert.ok(!notice.includes('V17'));
+});
+test('closing an unsaved first preview does not prevent a fresh second entry from calling AI',async()=>{
+ const actors=new Map(),make=()=>{const state=seedState();return new WorkspaceFlow({state,groups:state.groups,groupId:'flat',requestId:crypto.randomUUID(),actors});};let current=make(),calls=0,actions=0,fallbacks=0;const runner=createAIRunner({client:{interpret:async()=>{calls++;return {result:proposal()};}},currentFlow:()=>current,onBusy(){},onNotice(){},onAction(){actions++;}});
+ const first=current;await runner.run(first,text,first.ticket(),{uncertain:true,fallback:()=>fallbacks++});assert.equal(first.phase,'preview');runner.cancel();first.close();current=make();await runner.run(current,text,current.ticket(),{uncertain:true,fallback:()=>fallbacks++});assert.equal(current.phase,'preview');assert.equal(calls,2);assert.equal(actions,2);assert.equal(fallbacks,0);assert.equal(current.ledger.groups.length,3);assert.equal(first.ledger.groups.length,3);
+});
