@@ -111,6 +111,11 @@ test('name-boundary choice invalidates old confirmation and preserves unknown-co
   const f=fixture();f.submit('group Party with Priyansh Piyush Shivam');const old=f.ticket();f.choose('separate-member-words');assert.equal(f.submit('confirm group',old).saveWorkspace,undefined);assert.equal(f.phase,'preview');
   const speech=fixture();speech.submit('group Party with Priyansh Piyush Shivam');speech.receiveSpeech('each word is a member',null,speech.ticket());assert.ok(speech.pending);speech.choose('separate-member-words');assert.equal(speech.phase,'clarification');speech.acceptTranscript();assert.equal(speech.phase,'preview');
 });
+test('editing and resubmitting the complete transcript refreshes the same unsaved group request',()=>{
+  const f=fixture();f.submit('group paarti with priyaansh piyoosh shivam');const old=f.ticket(),requestId=f.operation.requestId;
+  f.submit('create a group Party with Priyansh and Piyush and Shivam');assert.equal(f.phase,'preview');assert.equal(f.operation.requestId,requestId);assert.equal(f.operation.name,'Party');assert.deepEqual(f.operation.memberNames,['Priyansh','Piyush','Shivam']);
+  assert.equal(f.submit('confirm group',old).saveWorkspace,undefined);assert.equal(f.ledger.groups.length,3);
+});
 
 test('a missing comma before the last and asks about an unfamiliar full-name boundary',()=>{
   const f=fixture();f.submit('create a group party with priyansh piyush and shivam');assert.equal(f.phase,'clarification');assert.deepEqual(f.memberWords,['priyansh','piyush','shivam']);

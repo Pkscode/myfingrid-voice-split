@@ -113,6 +113,10 @@ export class WorkspaceFlow extends VoiceFlow {
       this.message=prompt('early',this.language);return {};
     }
     if(this.mode==='group'||this.mode==='members'){
+      if(this.mode==='group'){
+        const revised=workspaceIntent(text);
+        if(revised.kind==='group')return this.updateAction(revised.name,revised.names);
+      }
       if(this.memberWords&&/^(?:each word is a member|separate names|alag alag naam|अलग अलग नाम)$/iu.test(clean(text)))return this.choose('separate-member-words');
       if(this.phase==='preview'||/^(?:add|remove|rename|change(?: the)? group name|group ka naam)\b/iu.test(text)||/^ग्रुप का नाम/u.test(text)||/(?:ko add karo|को जोड़ो|ko hatao|को हटाओ)$/iu.test(trim(text))){
         let edit=text.match(/^(?:rename(?: the)? group to|change(?: the)? group name to|group ka naam)\s+(.+?)(?:\s+rakho)?$/iu)||text.match(/^ग्रुप का नाम\s+(.+?)\s+रखो$/u);
