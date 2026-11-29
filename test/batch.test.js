@@ -102,3 +102,9 @@ test('known participants omitted by an AI proposal remain in the exact spoken su
  const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush paid 500 rupees for repair split equally between Piyush and Shivam and Priyansh only.',words='Create test with Priyansh, Piyush and Shivam. '+one+two;
  const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:two,description:'repair'};const f=fixture();f.receiveInterpretation(p,words,f.ticket());assert.deepEqual(f.batch.errors,['','']);assert.equal(f.batch.drafts[1].participants.length,3);
 });
+
+
+test('a grounded combined model participant hint resolves through the same exact-name rules',()=>{
+ const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush paid 500 rupees for repair split equally for Piyush Shivam.',words='Create test with Priyansh, Piyush and Shivam. '+one+two;
+ const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:two,description:'repair',participantTexts:['Piyush Shivam']};const f=fixture();f.receiveInterpretation(p,words,f.ticket());assert.deepEqual(f.batch.errors,['','']);assert.deepEqual(f.batch.drafts[1].participants.map(id=>f.group.members.find(m=>m.id===id).name),['Piyush','Shivam']);assert.deepEqual(validateBatchDraft(f.batch.drafts[1],f.groups).map(s=>s.amount),[25000,25000]);
+});

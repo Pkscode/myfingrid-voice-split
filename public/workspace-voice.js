@@ -111,6 +111,7 @@ export class WorkspaceFlow extends VoiceFlow {
   }
   resolveBatchNames(draft){
     const value={...draft};
+    value._names=participantNames(value._names,this.group,value.actorId);
     if(!value.paidById&&value._payer){const matches=matchMember(value._payer,this.group,value.actorId);if(matches.length===1)value.paidById=matches[0].id;}
     if(!value.participants&&value._names?.length){
       if(value._names.length===1&&/^(?:everyone|all members|sabhi|सभी)$/iu.test(value._names[0]))value.participants=this.group.members.map(m=>m.id);
