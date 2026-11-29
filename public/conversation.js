@@ -55,7 +55,7 @@ function parseFields(text,draft,group) {
   const description=descriptionIn(text);if(description)next.description=description;
   else if(!next.description&&amount!==null&&/\btransaction\s+(?:done|paid)\s+by\b/iu.test(text))next.description='Shared expense';
   const payer=text.match(/\b(?:paid by|payer(?: to| is)?)\s+(.+?)(?=[।,.!?;]|\s+(?:split|between|for|on)|$)/iu)?.[1]
-    || text.match(/\btransaction\s+(?:done|paid)\s+by\s+(.+?)\s+(?:was|is|of)\s+/iu)?.[1]
+    || text.match(/\btransaction\s+(?:done|paid)\s+by\s+(.+?)\s+(?:was|is|of|worth)\s+/iu)?.[1]
     || text.match(/(?:^|[।.!?;,:])\s*(?:please\s+)?(?:add (?:an? )?expense\s*[:,-]?\s*)?([^।.!?;,:]+?)\s+(?:paid|spent|covered|ne|ने)\s+/iu)?.[1]
     || (/(?:^|[।.!?;,:]|\bke liye\s+|के लिए\s+)(?:maine|mene|मैंने|मैने)\s/iu.test(text)?'me':null);
   if(payer){next._payer=payer.trim();next.paidById=null;}
@@ -68,7 +68,7 @@ const choicesFor = members => members.map(m=>({label:memberName(m),value:m.id}))
 export function advance(draft,groups,language='en') {
   const group=groups.find(g=>g.id===draft.groupId);
   if(!group)return question(draft,'group',language,groups.map(g=>({label:g.name,value:g.id})));
-  if(!draft.actorId)return question(draft,'identity',language,choicesFor(group.members));
+  if(!draft.actorId&&(isSelfReference(draft._payer||'')||draft._names?.some(isSelfReference)))return question(draft,'identity',language,choicesFor(group.members));
   if(!draft.amount)return question(draft,'amount',language);
   if(!draft.description?.trim())return question(draft,'description',language);
   if(!draft.paidById){
@@ -96,7 +96,7 @@ export function advance(draft,groups,language='en') {
   return {draft,field:null,ready:true,choices:[],prompt:prompt('preview',language),detail:''};
 }
 export function begin(text,groupId,groups,requestId,expense=null,actorId=null,language='en') {
-  const draft=expense?{...expense,participants:[...expense.participants],editId:expense.id,baseVersion:expense.version,requestId,actorId,method:'equal'}:{groupId,requestId,actorId,amount:null,description:'',paidById:null,participants:null,date:today(),method:null};
+  const draft=expense?{...expense,participants:[...expense.participants],editId:expense.id,baseVersion:expense.version,requestId,actorId:actorId||undefined,method:'equal'}:{groupId,requestId,actorId:actorId||undefined,amount:null,description:'',paidById:null,participants:null,date:today(),method:null};
   if(expense&&mentionedGroups(text,groups).some(g=>g.id!==expense.groupId))return question(draft,'repair',language,[],prompt('finish',language));
   try{return advance(parseFields(text,draft,groups.find(g=>g.id===draft.groupId)),groups,language);}catch(error){return question(draft,error.field || 'amount',language,[],error.message);}
 }
@@ -167,6 +167,11 @@ export class VoiceFlow {
     const matches=byId?this.group.members.filter(m=>m.id===text):matchMember(text,this.group);
     if(matches.length!==1){this.message=prompt('identity',this.language);this.detail=text;return {};}
     this.actorId=matches[0].id;this.actors.set(this.groupId,this.actorId);this.phase='entry';this.message=prompt('entry',this.language);this.detail='';
+    if(this.session?.field==='identity'){
+      this.session=advance({...this.session.draft,actorId:this.actorId},this.groups,this.language);this.revision++;
+      this.phase=this.session.ready?'preview':'clarification';this.message=this.session.prompt;this.detail=this.session.detail;
+      return this.session.ready?{preview:true}:{};
+    }
     if(this.queued){const text=this.queued;this.queued=null;return this.submit(text,undefined,Boolean(this.groupResolved));}
     return {identity:true};
   }
@@ -177,8 +182,8 @@ export class VoiceFlow {
     return value;
   }
   manual(draft){
-    if(!this.actorId || draft.groupId!==this.groupId)throw new Error('Select your identity in this group first.');
-    const value={...draft,actorId:this.actorId,method:'equal'};validateDraft(value,this.groups);
+    if(draft.groupId!==this.groupId)throw new Error('Choose this draft’s group.');
+    const value={...draft,actorId:this.actorId||undefined,method:'equal'};validateDraft(value,this.groups);
     this.session={draft:value,field:null,choices:[],ready:true};this.phase='preview';this.revision++;this.pending=null;this.detail='';this.message=prompt('preview',this.language);return {preview:true};
   }
   submit(text,ticket={phase:this.phase,revision:this.revision},skipGroup=false){
@@ -221,7 +226,7 @@ export class VoiceFlow {
   }
   parse(text){
     const result=this.session?answer(this.session,text,this.groups,this.language):begin(text,this.groupId,this.groups,this.requestId,this.expense,this.actorId,this.language);
-    this.session=result;this.phase=result.ready?'preview':'clarification';this.revision++;this.message=result.prompt;this.detail=result.detail || '';
+    this.session=result;this.phase=result.ready?'preview':result.field==='identity'?'identity':'clarification';this.revision++;this.message=result.prompt;this.detail=result.detail || '';
     return result.ready?{preview:true}:{};
   }
   saved(){this.phase='saved';this.message=prompt('saved',this.language);this.invalidate();}

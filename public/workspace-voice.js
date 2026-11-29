@@ -1,5 +1,5 @@
-import {VoiceFlow,advance} from './conversation.js';
-import {clean, isCancel, isConfirm, isBalanceQuery, mentionedGroups, matchMember, normalizedName, prompt} from './language.js';
+import {VoiceFlow,advance,begin} from './conversation.js';
+import {clean, isCancel, isConfirm, isBalanceQuery, isSelfReference, mentionedGroups, matchMember, normalizedName, prompt} from './language.js';
 import {addMemberNames} from './member-entry.js';
 import {commitGroup,commitMembers,commitDraft} from './domain.js';
 
@@ -115,11 +115,13 @@ export class WorkspaceFlow extends VoiceFlow {
     this.actorId=actorName?group.members.find(member=>normalizedName(member.name)===normalizedName(actorName))?.id:null;
     this.phase=this.actorId?'entry':'identity';
     let text=this.expenseText.replace(/\b(?:between|among)\s+(?:them|it|us|(?:all\s+)?(?:the\s+)?(?:group members|members))\b/giu,'between everyone');
+    // A new group's first transaction defaults to the app's equal split, visibly reviewed before saving.
+    if(!/\b(?:split|divide|share|equal(?:ly)?|evenly|barabar|samaan|unequal(?:ly)?|percent(?:age)?)\b|%|बराबर|बांट|बाँट|असमान|प्रतिशत/iu.test(text))text+='. Split equally';
     // In a single create-and-split command, an unqualified equal split targets that new group's explicit member list.
     if(/\b(?:split|divide)\b.*\b(?:equal(?:ly)?|evenly)\b|barabar|बराबर/iu.test(text)&&!(/\b(?:between|among|with|beech|mein)\b|बीच|में/u.test(text)))text+=' between everyone';
     const identity=text.match(/^(?:I am|I'm|adding as|main|मैं)\s+([^.!।]+)[.!।]\s*(.+)$/iu);
     if(identity){const matches=matchMember(identity[1].replace(/\s+(?:hoon|hun|हूँ|हूं)$/iu,''),group);if(matches.length===1){this.selectIdentity(matches[0].id,true);text=identity[2];}}
-    return super.submit(text,undefined,true);
+    return this.submit(text,undefined,true);
   }
   choose(value){
     if(this.pending||['saving','saved','cancelled'].includes(this.phase))return {};
@@ -178,6 +180,10 @@ export class WorkspaceFlow extends VoiceFlow {
       if(['group','members','groups','activity','about','open','simplify','correction'].includes(next.kind)&&!(next.kind==='correction'&&this.dirty)){
         if(this.dirty){this.message=prompt('finish',this.language);return {};}
         this.mode='route';return this.submit(text,ticket,skipGroup);
+      }
+      if(this.phase==='identity'&&next.kind==='expense'&&!isBalanceQuery(text)&&!text.split(/[\s,।.!?;]+/u).some(isSelfReference)){
+        const parsed=begin(text,this.groupId,this.groups,this.requestId,this.expense,null,this.language);
+        if(parsed.field!=='identity'){this.phase='entry';return this.parse(text);}
       }
       return super.submit(text,ticket,skipGroup);
     }
@@ -241,7 +247,7 @@ export class WorkspaceFlow extends VoiceFlow {
     this.mode='expense';this.groupId=group.id;this.actorId=this.actors.get(group.id)||null;this.phase=this.actorId?'entry':'identity';
     const identity=text.match(/(?:^|[.!।,]\s*)(?:I am|I'm|adding as|main|मैं)\s+([^.!।]+)[.!।]\s*(.+)$/iu);
     if(identity){const matches=matchMember(identity[1].replace(/\s+(?:hoon|hun|हूँ|हूं)$/iu,''),group);if(matches.length===1){this.selectIdentity(matches[0].id,true);return super.submit(identity[2]);}}
-    return super.submit(text);
+    return this.submit(text,ticket,skipGroup);
   }
 }
 

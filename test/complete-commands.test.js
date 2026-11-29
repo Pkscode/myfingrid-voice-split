@@ -15,8 +15,9 @@ test('one complete command previews group, attribution and exact shares before o
  assert.equal(f.submit('confirm group').saveWorkspace,undefined);assert.equal(f.submit('yes').save,undefined);
  const result=f.submit('confirm expense');assert.equal(result.save,true);const next=commitWorkspaceExpense(before,f.operation,result.draft);validateState(next);assert.equal(next.groups.length,before.groups.length+1);assert.equal(next.expenses.length,before.expenses.length+1);assert.strictEqual(commitWorkspaceExpense(next,f.operation,result.draft),next);assert.equal(next.expenses.at(-1).createdById,f.draft.actorId);
 });
-test('unselected speaker asks once and retains all supplied expense fields',()=>{
- const f=fixture();f.submit(complete.replace('Adding as Priyansh. ',''));assert.equal(f.phase,'identity');assert.ok(f.queued);assert.equal(f.submit('confirm expense').save,undefined);f.selectIdentity(f.group.members[1].id,true);assert.equal(f.phase,'preview',f.detail);assert.equal(f.draft.actorId,f.group.members[1].id);assert.equal(f.draft.paidById,f.group.members[0].id);assert.equal(f.draft.amount,90000);
+test('a named payer does not require speaker attribution or silently become the speaker',()=>{
+ const f=fixture();f.submit(complete.replace('Adding as Priyansh. ',''));assert.equal(f.phase,'preview');assert.equal(f.actorId,null);assert.equal(f.draft.actorId,undefined);assert.equal(f.draft.paidById,f.group.members[0].id);assert.equal(f.draft.amount,90000);assert.equal(f.actors.size,0);
+ const action=f.submit('confirm expense');const next=commitWorkspaceExpense(f.ledger,f.operation,action.draft);assert.equal(next.expenses.at(-1).createdById,undefined);validateState(next);
 });
 test('clarification replies fill every supplied field instead of discarding the rest',()=>{
  const f=new VoiceFlow({groups:seedState().groups,groupId:'flat',requestId:'reply',actors:new Map([['flat','priya']])});f.submit('Add an expense');assert.equal(f.session.field,'amount');f.submit('I paid 900 rupees for dinner. Split equally between Priya and Rahul Sharma');assert.equal(f.phase,'preview',f.detail);assert.equal(f.draft.description,'dinner');assert.equal(f.draft.amount,90000);
@@ -38,7 +39,7 @@ test('Hindi and Hinglish compound commands keep explicit payer and group-wide sh
  }
 });
 test('group preview can accept its first expense in the next turn without saving the group first',()=>{
- const f=fixture();f.submit('Create a group called Party with Priyansh and Piyush and Shivam');f.submit('Add transaction done by Priyansh was 900 split equally');assert.equal(f.phase,'identity');f.selectIdentity(f.group.members[0].id,true);assert.equal(f.phase,'preview');assert.equal(f.ledger.groups.length,3);
+ const f=fixture();f.submit('Create a group called Party with Priyansh and Piyush and Shivam');f.submit('Add transaction done by Priyansh was 900 split equally');assert.equal(f.phase,'preview');assert.equal(f.draft.actorId,undefined);assert.equal(f.ledger.groups.length,3);
 });
 test('complete commands retain uncertain transcript gates, unknown names and unsupported split safeguards',()=>{
  const f=fixture();f.receiveSpeech(complete,null,f.ticket());assert.ok(f.pending);assert.equal(f.pending.previewed,true);assert.equal(f.ledger.groups.length,3);f.acceptTranscript();assert.equal(f.phase,'preview');

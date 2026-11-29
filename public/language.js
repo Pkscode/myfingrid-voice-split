@@ -46,7 +46,7 @@ const prompts = {
 };
 export function prompt(code,language='en') { return prompts[code]?.[language==='hi'?1:language==='hinglish'?2:0] || prompts.repair[0]; }
 export function previewText(draft,groups,language='en') {
-  const group=groups.find(g=>g.id===draft.groupId),name=id=>memberName(group.members.find(m=>m.id===id));
+  const group=groups.find(g=>g.id===draft.groupId),name=id=>id?memberName(group.members.find(m=>m.id===id)):'not recorded';
   const labels=language==='hi'?['ग्रुप','खर्च','कुल','जोड़ने वाले','पैसे देने वाले']:language==='hinglish'?['Group','Kharcha','Total','Jodne wale','Paise dene wale']:['Group','Expense','Total','Added by','Paid by'];
   return `${labels[0]}: ${group.name}. ${labels[1]}: ${draft.description}. ${labels[2]}: ₹${(draft.amount/100).toFixed(2)}. ${draft.editId?(language==='hi'?'सुधारने वाले':language==='hinglish'?'Sudhaarne wale':'Correcting by'):labels[3]}: ${name(draft.actorId)}. ${labels[4]}: ${name(draft.paidById)}. ${draft.date}.`;
 }

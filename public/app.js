@@ -188,15 +188,17 @@ function showFlow() {
   const workspace=flow.mode!=='expense';
   $('composerHeading').textContent=workspace?(flow.mode==='group'?'Create group':flow.mode==='members'?'Add members':'Voice'):flow.expense?'Correct expense':flow.workspaceAction?'Create group & split':'Add expense';
   $('composerGroup').textContent=workspace?'VOICE SPLIT':'INR · Equal split';
-  document.querySelector('.entry-context').hidden=workspace;document.querySelector('.entry-identity').hidden=workspace;
+  document.querySelector('.entry-context').hidden=workspace;document.querySelector('.entry-identity').hidden=workspace||(!flow.actorId&&flow.phase!=='identity');
   $('workspacePreview').hidden=!flow.workspaceAction;
   $('manualExpense').hidden=!workspace||Boolean(flow.workspaceAction);
   const name=flow.actorId?memberName(flow.group.members.find(m=>m.id===flow.actorId)):null;
-  const empty=element('option','Choose name');empty.value='';empty.disabled=true;
+  const identityRequired=flow.phase==='identity';
+  document.querySelector('.entry-identity label').textContent=identityRequired?'Who’s adding this expense?':'Adding as (optional)';
+  const empty=element('option',identityRequired?'Choose name':'Not specified');empty.value='';empty.disabled=true;
   $('entryMember').replaceChildren(empty,...flow.group.members.map(member=>{const option=element('option',memberName(member));option.value=member.id;return option;}));
   $('entryMember').value=flow.actorId || '';
   $('entryMember').disabled=saving || Boolean(flow.pending) || (flow.phase!=='identity' && (flow.dirty || manualDirty));
-  $('manualDetails').hidden=workspace || !name || flow.phase==='preview' || flow.phase==='saving';
+  $('manualDetails').hidden=workspace || (!name&&!flow.draft&&!manualDirty) || flow.phase==='preview' || flow.phase==='saving';
   $('assistantText').textContent=flow.message;$('assistantText').hidden=!workspace && flow.phase==='identity' && !flow.pending;$('assistantDetail').textContent=flow.detail;
   $('useTranscript').textContent=flow.pending?'Use these words':'Continue';
   $('useTranscript').hidden=Boolean(flow.pending?.previewed&&!flow.wordsChanged);
@@ -510,4 +512,4 @@ async function saveWorkspace(operation){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){speech.dispose();flow?.invalidate();}});
 
-$('manualExpense').onclick=()=>{if(!flow||saving||flow.dirty||flow.pending)return;speech.stop();flow.invalidate();flow.mode='expense';flow.phase=flow.actorId?'entry':'identity';flow.message=prompt(flow.phase,language);showFlow();$('manualDetails').open=true;if(!flow.actorId)$('entryMember').focus();};
+$('manualExpense').onclick=()=>{if(!flow||saving||flow.dirty||flow.pending)return;speech.stop();flow.invalidate();flow.mode='expense';flow.phase='entry';manualDirty=true;flow.message=prompt('entry',language);showFlow();$('manualDetails').open=true;$('description').focus();};
