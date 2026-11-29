@@ -34,7 +34,7 @@ const prompts = {
  date:['Which date? Enter or say YYYY-MM-DD, or use the date field.','कौन सी तारीख? YYYY-MM-DD बताएं या तारीख का फील्ड भरें।','Kaun si tareekh? YYYY-MM-DD bataiye ya date field bhariye.'],
  repair:['Please clarify the expense, or edit the manual form.','कृपया खर्च स्पष्ट करें या फॉर्म में सुधार करें।','Kharcha saaf bataiye ya form mein sudhaar kariye.'],
  preview:['Review the identities and shares. Say “confirm expense” to save, or cancel.','नाम और हिस्से जांचें। बचाने के लिए “खर्च सेव करो” बोलें, या रद्द करें।','Naam aur shares jaanchiye. Save karne ke liye “kharcha save karo” boliye, ya cancel kariye.'],
- review:['Check the transcript. Choose “Use these words”, or say it in a new turn.','पहले लिखे हुए शब्द जांचें। “Use these words” चुनें या “यही शब्द इस्तेमाल करो” बोलें।','Pehle likhe hue shabd jaanchiye. “Use these words” chuniye ya “yehi shabd istemal karo” boliye.'],
+ review:['Check the words below and edit any mistakes. Tap “Use these words” to continue. Nothing is saved yet.','नीचे लिखे शब्द जांचें और गलतियां सुधारें। आगे बढ़ने के लिए “Use these words” चुनें। अभी कुछ सेव नहीं हुआ है।','Neeche likhe shabd jaanchiye aur galtiyan sudhariye. Aage badhne ke liye “Use these words” chuniye. Abhi kuch save nahi hua hai.'],
  unsupported:['Only equal splits are supported. Say equally or cancel.','अभी सिर्फ बराबर हिस्से समर्थित हैं। बराबर या रद्द बोलें।','Abhi sirf barabar shares supported hain. Barabar ya cancel boliye.'],
  cancelled:['Entry cancelled. Nothing was saved.','खर्च रद्द हुआ। कुछ सेव नहीं हुआ।','Kharcha cancel hua. Kuch save nahi hua.'],
  saving:['Saving on this device…','इस डिवाइस पर सेव हो रहा है…','Is device par save ho raha hai…'],

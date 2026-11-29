@@ -14,6 +14,7 @@ test('spoken Hindi uses Latin letters and numeric amounts; names retain the curr
   const spoken=prepareWords('मैंने डेढ़ सौ रुपये चाय के लिए दिए।',{spoken:true});assert.equal(spoken.language,'hinglish');assert.match(spoken.text,/maine 150 rupaye chai ke liye diye/i);assert.doesNotMatch(spoken.text,/[\u0900-\u097f]/u);
   for(const fallback of ['en','hi','hinglish'])assert.equal(prepareWords('Rahul Sharma',{fallback}).language,fallback);
   assert.equal(prepareWords('What do I owe?',{fallback:'hi'}).language,'en');
+  assert.equal(prepareWords('group Party with Priyansh and Piyush',{fallback:'hinglish'}).language,'en');
 });
 test('automatic presentation language keeps uncertain words gated and confirmation fresh',()=>{
   const f=new VoiceFlow({groups:seedState().groups,groupId:'flat',actors:new Map([['flat','priya']]),requestId:'auto-language'});

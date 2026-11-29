@@ -1,5 +1,5 @@
 import {VoiceFlow} from './conversation.js';
-import {clean, isCancel, isConfirm, isBalanceQuery, mentionedGroups, matchMember, prompt} from './language.js';
+import {clean, isCancel, isConfirm, isBalanceQuery, mentionedGroups, matchMember, normalizedName, prompt} from './language.js';
 import {addMemberNames} from './member-entry.js';
 import {commitGroup,commitMembers} from './domain.js';
 
@@ -12,6 +12,9 @@ export function workspaceIntent(text){
   const value=trim(text);
   let m=value.match(/^(?:please\s+)?(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group(?:\s+(?:called|named))?(?:\s+(.*))?$/iu);
   if(m){const parts=(m[1]||'').split(/(?:^|\s+)(?:with|including)\s+|[.!।]\s*(?:add|members?\s*(?:are|:))\s+/iu);return {kind:'group',name:trim(parts[0]||''),names:parts[1]||''};}
+  // Speech can omit the opening verb; a group name plus an explicit member list still needs review.
+  m=value.match(/^(?:a\s+)?group\s+(?:(?:called|named)\s+)?(.+?)\s+(?:with|including)\s+(.+)$/iu);
+  if(m)return {kind:'group',name:trim(m[1]),names:m[2]};
   m=value.match(/^(.*?)\s*(?:naam\s+ka\s+|नाम\s+का\s+)?(?:group|ग्रुप|समूह)\s+(?:banao|bana do|बनाओ|बना दो)(?:[.!।]\s*|\s+)?(.*)$/iu);
   if(m)return {kind:'group',name:trim(m[1].replace(/\s*(?:naam ka|नाम का)$/iu,'')),names:m[2]||''};
   m=value.match(/^(?:add|include)\s+(.+?)\s+to\s+(?:the\s+)?(?:group\s+)?(.+)$/iu);
@@ -49,7 +52,15 @@ export class WorkspaceFlow extends VoiceFlow {
     }
     return action;
   }
-  choose(value){if(this.mode==='expense')return super.choose(value);return this.submit(value);}
+  choose(value){
+    if(this.pending||['saving','saved','cancelled'].includes(this.phase))return {};
+    if(this.memberWords&&value==='separate-member-words')return this.updateAction(this.operation.name,[...this.memberWords]);
+    if(this.memberWords&&value==='keep-member-names')return this.updateAction(this.operation.name,[...this.memberNamesHeard]);
+    if(this.memberWords&&value==='enter-full-names'){
+      this.memberWords=null;this.actionChoices=[];this.say('members');this.detail='Add one full name at a time below, or separate names with “and”.';return {};
+    }
+    if(this.mode==='expense')return super.choose(value);return this.submit(value);
+  }
   findGroup(text){const exact=this.groups.find(g=>g.id===text||clean(g.name)===clean(text));if(exact)return exact;const found=mentionedGroups(text,this.groups);return found.length===1?found[0]:null;}
   askGroup(intent){this.routeIntent=intent;this.mode='target';this.phase='clarification';this.say('group');this.actionChoices=this.groups.map(g=>({label:g.name,value:g.id}));return {};}
   routeTo(intent,group){
@@ -62,10 +73,20 @@ export class WorkspaceFlow extends VoiceFlow {
     this.mode='expense';this.phase=this.actorId?'entry':'identity';return this.submit(intent.text);
   }
   updateAction(name,names){
-    this.invalidate();this.pending=null;this.revision++;this.detail='';this.actionChoices=[];
+    if(['saving','saved','cancelled'].includes(this.phase))return {};
+    if(this.memberWords&&Array.isArray(names)&&names.length===0)names=this.memberNamesHeard.join(' and ');
+    this.invalidate();this.pending=null;this.revision++;this.detail='';this.actionChoices=[];this.memberWords=null;this.memberNamesHeard=null;
     try{
       if(this.mode==='group')this.operation.name=trim(name).normalize('NFKC').replace(/\s+/gu,' ');
-      this.operation.memberNames=typeof names==='string'?list(names):addMemberNames([],names.join(','));
+      const parsed=typeof names==='string'?list(names):addMemberNames([],names.join(','));
+      const multiword=parsed.filter(name=>/\s/u.test(name)),knownFullName=name=>this.groups.some(group=>group.members.some(member=>normalizedName(member.name)===normalizedName(name)));
+      const unclear=(parsed.length===1&&multiword.length>0) || (typeof names==='string'&&!/[,\r\n]/u.test(names)&&parsed.some(name=>!/\s/u.test(name))&&multiword.some(name=>!knownFullName(name)));
+      if(this.mode==='group'&&typeof names==='string'&&unclear){
+        this.operation.memberNames=[];this.memberNamesHeard=parsed;this.memberWords=parsed.flatMap(name=>name.split(/\s+/u));this.phase='clarification';this.actionField='members';
+        this.say('members');this.detail=`I heard “${parsed.join(' and ')}”. Is each word a separate person? Full names can contain spaces.`;
+        this.actionChoices=[{label:'Each word is a member',value:'separate-member-words'},parsed.length>1?{label:'Keep full names',value:'keep-member-names'}:{label:'Enter full names instead',value:'enter-full-names'}];return {};
+      }
+      this.operation.memberNames=parsed;
       if(this.mode==='group'&&(!this.operation.name||this.operation.name.length>60||this.groups.some(g=>clean(g.name)===clean(this.operation.name)))){
         this.actionField='name';this.phase='clarification';this.say('groupName');
         if(this.operation.name)this.detail='Use a new group name in 1–60 characters.';return {};
@@ -92,6 +113,7 @@ export class WorkspaceFlow extends VoiceFlow {
       this.message=prompt('early',this.language);return {};
     }
     if(this.mode==='group'||this.mode==='members'){
+      if(this.memberWords&&/^(?:each word is a member|separate names|alag alag naam|अलग अलग नाम)$/iu.test(clean(text)))return this.choose('separate-member-words');
       if(this.phase==='preview'||/^(?:add|remove|rename|change(?: the)? group name|group ka naam)\b/iu.test(text)||/^ग्रुप का नाम/u.test(text)||/(?:ko add karo|को जोड़ो|ko hatao|को हटाओ)$/iu.test(trim(text))){
         let edit=text.match(/^(?:rename(?: the)? group to|change(?: the)? group name to|group ka naam)\s+(.+?)(?:\s+rakho)?$/iu)||text.match(/^ग्रुप का नाम\s+(.+?)\s+रखो$/u);
         if(edit&&this.mode==='group')return this.updateAction(edit[1],this.operation.memberNames);

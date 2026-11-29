@@ -90,3 +90,31 @@ test('missing or duplicate group names preserve members and failed saves preserv
   f.submit('Flatmates');assert.equal(f.actionField,'name');f.submit('New picnic');assert.equal(f.phase,'preview');const first=f.submit('confirm group');f.failed('Storage is full');assert.equal(f.phase,'preview');const retry=f.submit('confirm group');assert.deepEqual(retry.operation,first.operation);
   const mixed=fixture();mixed.submit('Create a group called Trip with Priya and Rahul Sharma and confirm group');assert.notEqual(mixed.phase,'preview');assert.equal(mixed.ledger.groups.length,3);
 });
+
+test('Safari screenshot transcript accepts a missing creation verb and clarifies unseparated names',()=>{
+  const f=fixture(),ticket=f.ticket();f.receiveSpeech('group paarti with priyaansh piyoosh shivam',null,ticket);
+  assert.ok(f.pending);assert.equal(f.operation,null);assert.equal(f.submit('confirm group').saveWorkspace,undefined);
+  f.acceptTranscript();assert.equal(f.mode,'group');assert.equal(f.operation.name,'paarti');assert.equal(f.phase,'clarification');assert.deepEqual(f.operation.memberNames,[]);
+  assert.deepEqual(f.memberWords,['priyaansh','piyoosh','shivam']);assert.equal(f.submit('confirm group').saveWorkspace,undefined);
+  f.updateAction('Party',[]);assert.deepEqual(f.memberWords,['priyaansh','piyoosh','shivam']);assert.equal(f.choices.length,2);
+  f.choose('separate-member-words');assert.equal(f.phase,'preview');assert.deepEqual(f.operation.memberNames,['priyaansh','piyoosh','shivam']);
+  f.updateAction('Party',['Priyansh','Piyush','Shivam']);const action=f.submit('confirm group');assert.equal(action.saveWorkspace,true);
+  const next=commitGroup(f.ledger,action.operation);assert.deepEqual(next.groups.at(-1).members.map(m=>m.name),['Priyansh','Piyush','Shivam']);assert.equal(next.groups.at(-1).name,'Party');
+});
+test('unseparated full names are never silently split and explicit boundaries preserve full names',()=>{
+  const f=fixture();f.submit('create a group party with Priyansh Piyush Shivam');assert.equal(f.phase,'clarification');f.choose('enter-full-names');assert.equal(f.phase,'clarification');assert.deepEqual(f.operation.memberNames,[]);
+  f.submit('Priyansh and Piyush and Shivam');assert.equal(f.phase,'preview');assert.deepEqual(f.operation.memberNames,['Priyansh','Piyush','Shivam']);
+  const full=fixture();full.submit('group Party with Rahul Sharma and Rahul Singh');assert.equal(full.phase,'preview');assert.deepEqual(full.operation.memberNames,['Rahul Sharma','Rahul Singh']);
+  const cancel=fixture();cancel.submit('group Party with Priyansh Piyush Shivam');cancel.submit('cancel');cancel.choose('separate-member-words');assert.equal(cancel.phase,'cancelled');
+});
+test('name-boundary choice invalidates old confirmation and preserves unknown-confidence gating',()=>{
+  const f=fixture();f.submit('group Party with Priyansh Piyush Shivam');const old=f.ticket();f.choose('separate-member-words');assert.equal(f.submit('confirm group',old).saveWorkspace,undefined);assert.equal(f.phase,'preview');
+  const speech=fixture();speech.submit('group Party with Priyansh Piyush Shivam');speech.receiveSpeech('each word is a member',null,speech.ticket());assert.ok(speech.pending);speech.choose('separate-member-words');assert.equal(speech.phase,'clarification');speech.acceptTranscript();assert.equal(speech.phase,'preview');
+});
+
+test('a missing comma before the last and asks about an unfamiliar full-name boundary',()=>{
+  const f=fixture();f.submit('create a group party with priyansh piyush and shivam');assert.equal(f.phase,'clarification');assert.deepEqual(f.memberWords,['priyansh','piyush','shivam']);
+  f.choose('separate-member-words');assert.deepEqual(f.operation.memberNames,['priyansh','piyush','shivam']);assert.equal(f.phase,'preview');
+  const full=fixture();full.submit('create a group party with Alex Kim and Sam');assert.equal(full.phase,'clarification');full.choose('keep-member-names');assert.deepEqual(full.operation.memberNames,['Alex Kim','Sam']);assert.equal(full.phase,'preview');
+  const explicit=fixture();explicit.submit('create a group party with Alex Kim, Sam');assert.equal(explicit.phase,'preview');assert.deepEqual(explicit.operation.memberNames,['Alex Kim','Sam']);
+});

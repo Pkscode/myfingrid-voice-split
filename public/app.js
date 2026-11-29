@@ -444,7 +444,7 @@ function renderWorkspacePreview(){
     remove.onclick=()=>{speech.stop();const names=[...op.memberNames];names.splice(index,1);handle(flow.updateAction(op.name||'',names));};
     chip.append(element('span',name),remove);return chip;
   }));
-  $('workspacePreviewHint').textContent=`${op.memberNames.length} ${adding?'new ':''}member${op.memberNames.length===1?'':'s'} · ${adding?'Say “confirm members”':'Say “confirm group”'} after checking the names.`;
+  $('workspacePreviewHint').textContent=flow.phase==='preview'?`${op.memberNames.length} ${adding?'new ':''}member${op.memberNames.length===1?'':'s'} · ${adding?'Say “confirm members”':'Say “confirm group”'} after checking the names.`:adding?'Add at least one new member to review.':'Add a group name and at least 2 members to review.';
   $('confirmWorkspace').textContent=adding?'Confirm members':'Confirm group';$('confirmWorkspace').disabled=busy||flow.phase!=='preview';
 }
 function addVoiceMembers(){
