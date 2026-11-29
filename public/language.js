@@ -55,3 +55,20 @@ export function isMultiExpenseCommand(text){
   if(/\b(?:two|three|four|five|[2-5]|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu.test(digits(text)))return true;
   return [...text.matchAll(/\b(?:transaction|expense)\s+(?:(?:done|paid)\s+by|by|for|worth)\b|\bthe other\s+(?:done|paid)\s+by\b/giu)].length>1;
 }
+
+// Recover only exact known-name coverage; any unexplained person/token keeps clarification.
+export function participantNames(parsed,group,actorId,proposed=null){
+  if(!parsed?.length)return proposed||parsed;
+  if(!group||parsed.every(name=>matchMember(name,group,actorId).length===1))return parsed;
+  const strict=Boolean(proposed?.length),candidates=strict?proposed:[...new Set([...parsed.filter(name=>matchMember(name,group,actorId).length===1),...group.members.map(memberName)])];
+  let remaining=clean(parsed.join(' '));const resolved=[];
+  for(const name of [...candidates].sort((a,b)=>b.length-a.length)){
+    const escaped=clean(name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),pattern=new RegExp('(?<![\\p{L}\\p{N}])'+escaped+'(?![\\p{L}\\p{N}])','gu'),occurrences=[...remaining.matchAll(pattern)];
+    if(!occurrences.length){if(strict)return parsed;continue;}
+    const people=matchMember(name,group,actorId);
+    if(occurrences.length!==1||people.length!==1||resolved.some(person=>person.id===people[0].id))return parsed;
+    resolved.push({name,id:people[0].id,index:occurrences[0].index});remaining=remaining.replace(pattern,match=>' '.repeat(match.length));
+  }
+  const extra=remaining.replace(/\b(?:and|aur|only|sirf|bas|hi)\b|(?:^|\s)(?:और|ही|केवल|सिर्फ)(?=\s|$)|[,;&]/giu,' ').trim();
+  return !extra&&resolved.length?resolved.sort((a,b)=>a.index-b.index).map(person=>person.name):parsed;
+}

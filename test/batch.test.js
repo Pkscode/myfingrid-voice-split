@@ -81,3 +81,24 @@ test('the canonical provider list and identical redundant legacy batch field pre
  const {sourceText,...redundant}=p.expenses[0];const result=validateInterpretation({...p,expense:redundant},command);assert.equal(result.expense,null);assert.equal(result.expenses.length,2);assert.equal(p.expense,null);
  assert.throws(()=>validateInterpretation({...p,expense:{...redundant,amountText:'901'}},command));
 });
+
+test('grounded Piyush/Shivam AI participants survive unresolved rule-parser connectors in the repair preview',()=>{
+ for(const ending of ['Piyush and Shivam only','Piyush Shivam','Piyush aur Shivam hi']){
+  const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush paid 500 rupees for repair split equally between '+ending+'.',words='Create test with Priyansh, Piyush and Shivam. '+one+two;
+  const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:two,description:'repair'};const f=fixture();f.receiveInterpretation(p,words,f.ticket(),true);
+  assert.deepEqual(f.batch.errors,['','']);assert.deepEqual(f.batch.drafts[1].participants.map(id=>f.group.members.find(m=>m.id===id).name),['Piyush','Shivam']);assert.deepEqual(validateBatchDraft(f.batch.drafts[1],f.groups).map(s=>s.amount),[25000,25000]);assert.equal(f.ledger.groups.length,3);assert.equal(f.ledger.expenses.length,4);
+ }
+});
+test('participant recovery cannot ignore extra people, add missing model people, deduplicate names or guess an ambiguous name',()=>{
+ for(const [ending,names] of [['Piyush, Shivam and Rohan',['Piyush','Shivam']],['Piyush and Shivam only',['Priyansh','Piyush','Shivam']],['Piyush, Piyush and Shivam only',['Piyush','Shivam']]]){
+  const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush paid 500 rupees for repair split equally between '+ending+'.',words='Create test with Priyansh, Piyush and Shivam. '+one+two;
+  const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:two,description:'repair',participantTexts:names};const f=fixture();
+  try{f.receiveInterpretation(p,words,f.ticket());assert.ok(f.batch.errors[1]);assert.equal(f.confirmPreview(words).saveBatch,undefined);}catch(error){assert.match(error.message,/person|Participants/);}
+ }
+});
+
+
+test('known participants omitted by an AI proposal remain in the exact spoken subset',()=>{
+ const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush paid 500 rupees for repair split equally between Piyush and Shivam and Priyansh only.',words='Create test with Priyansh, Piyush and Shivam. '+one+two;
+ const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:two,description:'repair'};const f=fixture();f.receiveInterpretation(p,words,f.ticket());assert.deepEqual(f.batch.errors,['','']);assert.equal(f.batch.drafts[1].participants.length,3);
+});

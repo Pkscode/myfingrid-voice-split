@@ -1,5 +1,5 @@
 import {VoiceFlow,advance,begin} from './conversation.js';
-import {clean, isCancel, isConfirm, isBalanceQuery, isMultiExpenseCommand, isSelfReference, mentionedGroups, matchMember, normalizedName, prompt} from './language.js';
+import {clean, isCancel, isConfirm, isBalanceQuery, isMultiExpenseCommand, isSelfReference, participantNames, mentionedGroups, matchMember, normalizedName, prompt} from './language.js';
 import {addMemberNames} from './member-entry.js';
 import {commitGroup,commitMembers,commitDraft} from './domain.js';
 import {parseMoney} from './numbers.js';
@@ -93,11 +93,12 @@ export class WorkspaceFlow extends VoiceFlow {
   }
   populateAIExpense(value,text,speakerText=this.aiProposal?.speakerText,{partialBatch=false}={}){
     if(speakerText){const people=matchMember(speakerText,this.group);if(people.length!==1)throw Error('Clarify the speaker’s full name.');if(this.actorId&&this.actorId!==people[0].id)throw Error('Finish the draft before switching speaker.');this.actorId=people[0].id;}
-    const source=this.aiManual?{date:value.dateText,needsDate:false}:begin(text,this.groupId,this.groups,this.requestId,null,this.actorId,this.language).draft;
+    const sourceSession=this.aiManual?null:begin(text,this.groupId,this.groups,this.requestId,null,this.actorId,this.language);
+    const source=this.aiManual?{date:value.dateText,needsDate:false}:sourceSession.draft;
     const compound=this.operation?.kind==='group';
     const sourcePayer=source._payer&&matchMember(source._payer,this.group,this.actorId),modelPayer=value.payerText&&matchMember(value.payerText,this.group,this.actorId);
     if(sourcePayer?.length===1&&modelPayer?.length===1&&sourcePayer[0].id!==modelPayer[0].id)throw Error('Payer disagrees with the explicit words.');
-    const draft={groupId:this.groupId,requestId:this.requestId,actorId:this.actorId||undefined,amount:value.amountText?parseMoney(value.amountText):source.amount,description:value.description||source.description||(compound?'Shared expense':''),paidById:null,participants:null,_payer:isSelfReference(source._payer||'')?source._payer:value.payerText||source._payer,_names:source._names||value.participantTexts||(compound&&!partialBatch?['everyone']:null),method:value.splitMethod||source.method||(compound&&!partialBatch?'equal':null),date:source.date,needsDate:source.needsDate||Boolean(value.dateText&&!/^20\d\d-\d\d-\d\d$/.test(value.dateText))};
+    const draft={groupId:this.groupId,requestId:this.requestId,actorId:this.actorId||undefined,amount:value.amountText?parseMoney(value.amountText):source.amount,description:value.description||source.description||(compound?'Shared expense':''),paidById:null,participants:null,_payer:isSelfReference(source._payer||'')?source._payer:value.payerText||source._payer,_names:sourceSession?.detail==='A participant was repeated.'?[]:participantNames(source._names,this.group,this.actorId,value.participantTexts)||(compound&&!partialBatch?['everyone']:null),method:value.splitMethod||source.method||(compound&&!partialBatch?'equal':null),date:source.date,needsDate:source.needsDate||Boolean(value.dateText&&!/^20\d\d-\d\d-\d\d$/.test(value.dateText))};
     if(value.dateText&&/^20\d\d-\d\d-\d\d$/.test(value.dateText)){if(!this.aiManual&&!text.includes(value.dateText))draft.needsDate=true;else draft.date=value.dateText;}
     this.session=value.splitMethod==='unsupported'?{draft:{...draft,method:null},ready:false,field:'method',choices:[],prompt:prompt('unsupported',this.language),detail:'Only equal splits are supported.'}:advance(draft,this.groups,this.language);
     this.mode='expense';this.phase=this.session.ready?'preview':this.session.field==='identity'?'identity':'clarification';this.message=this.session.prompt;this.detail=this.session.detail;this.revision++;

@@ -1,6 +1,6 @@
 import { amountIn, parseMoney, withoutCurrencyAmounts } from './numbers.js';
 import { today, validateDraft, money, balances } from './domain.js';
-import { clean, digits, memberName, matchMember, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference } from './language.js';
+import { clean, digits, memberName, matchMember, participantNames, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference } from './language.js';
 export { matchMember, isConfirm, isCancel, previewText };
 export const namedGroup=(text,groups)=>{const found=mentionedGroups(text,groups);return found.length===1?found[0]:null;};
 const equal = text => /\b(?:equal(?:ly)?|evenly|barabar|samaan)\b|बराबर|समान/iu.test(text);
@@ -15,7 +15,8 @@ function namesIn(text,group,actorId) {
   }
   if(!value){value=text.match(/\bwith\s+(.+?)(?=[।!?;]|\.(?!\d)|\s+(?:equally|evenly|paid by|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];withOnly=Boolean(value);}
   if(!value)return null;
-  const names=value.replace(/^.*?\bbetween\s+/i,'').replace(/^[,:\s]+|[,:\s]+$/gu,'').split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu).map(s=>s.trim()).filter(Boolean);
+  let names=value.replace(/^.*?\bbetween\s+/i,'').replace(/^[,:\s]+|[,:\s]+$/gu,'').split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu).map(s=>s.trim()).filter(Boolean);
+  names=participantNames(names,group,actorId);
   const includesSpeaker=names.some(name=>{const matches=group?matchMember(name,group,actorId):[];return isSelfReference(name) || (matches.length===1 && matches[0].id===actorId);});
   if(withOnly && !includesSpeaker){
     if(!/\b(?:split|share|divide)\b[^।!?;]*\bwith\s/iu.test(text))return null;
