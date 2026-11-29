@@ -3,6 +3,7 @@ import {clean, isCancel, isConfirm, isBalanceQuery, isSelfReference, mentionedGr
 import {addMemberNames} from './member-entry.js';
 import {commitGroup,commitMembers,commitDraft} from './domain.js';
 import {parseMoney} from './numbers.js';
+import {batchItemId,validateBatchDraft} from './expense-batch.js';
 import {validateInterpretation} from './ai-fields.js';
 
 const trim = text => text.trim().replace(/^[,।.!\s]+|[,।.!\s]+$/gu,'');
@@ -56,7 +57,7 @@ const words={
 export class WorkspaceFlow extends VoiceFlow {
   constructor(options){super(options);this.ledger=options.state;this.contextGroup=Boolean(options.contextGroup);this.mode=options.expense?'expense':'route';this.operation=null;this.actionField=null;this.actionChoices=[];if(this.mode==='route'){this.phase='entry';this.say('welcome');}}
   say(key){this.message=words[key][this.language==='hi'?1:this.language==='hinglish'?2:0];}
-  get dirty(){return Boolean(this.operation)||super.dirty;}
+  get dirty(){return Boolean(this.batch||this.operation)||super.dirty;}
   get choices(){return this.mode==='expense'?super.choices:this.actionChoices;}
   get workspaceAction(){return this.operation;}
   canInterpret(text=''){return !this.pending&&!this.expense&&!this.session&&!this.operation&&!['preview','saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!isBalanceQuery(text)&&!['groups','activity','about','open','simplify','correction'].includes(workspaceIntent(text).kind);}
@@ -76,7 +77,7 @@ export class WorkspaceFlow extends VoiceFlow {
     this.aiProposal=value;this.aiText=text;
     if(value.kind==='create_group'){
       this.mode='group';this.operation={kind:'group',requestId:this.requestId,name:'',memberNames:[]};
-      this.aiExpense=value.expense;this.expenseText=value.expense?text:'';
+      this.aiBatch=value.expenses?.length?value.expenses:null;this.aiExpense=value.expense;this.expenseText=value.expense||this.aiBatch?text:'';
       return this.updateAction(value.groupName||'',value.memberNames);
     }
     const explicit=value.groupName?this.findGroup(value.groupName):null;
@@ -84,6 +85,7 @@ export class WorkspaceFlow extends VoiceFlow {
     if(value.kind==='add_members'){
       const intent={kind:'members',names:value.memberNames};return group?this.routeTo(intent,group):this.askGroup(intent);
     }
+    if(value.expenses?.length)return group?this.populateBatch(value.expenses,text):this.askGroup({kind:'aiBatch',proposal:value,text});
     if(!value.expense)throw Error('No proposed expense.');
     if(!group)return this.askGroup({kind:'aiExpense',proposal:value,text});
     this.groupId=group.id;this.actorId=this.actors.get(group.id)||null;this.mode='expense';return this.populateAIExpense(value.expense,text,value.speakerText);
@@ -104,6 +106,48 @@ export class WorkspaceFlow extends VoiceFlow {
     const action=super.manual(draft);
     if(this.aiExpense){const name=id=>this.group.members.find(member=>member.id===id)?.name;this.aiManual=true;this.aiExpense={amountText:(draft.amount/100).toFixed(2),description:draft.description,payerText:name(draft.paidById),participantTexts:draft.participants.map(name),splitMethod:'equal',dateText:draft.date};}
     return action;
+  }
+  populateBatch(items,text){
+    const root=this.operation?.requestId||this.requestId,drafts=[],errors=[];let needsIdentity=false;
+    for(const [index,item] of items.entries()){
+      this.requestId=batchItemId(root,index);
+      const words=item.sourceText.replace(/\b(?:among|between)\s+(?:(?:all|the)\s+)*(?:group\s+)?members\b/giu,'between everyone');
+      this.populateAIExpense(item,words);
+      drafts.push(structuredClone(this.draft));errors.push(this.session.ready?'':this.session.detail||this.session.prompt);needsIdentity ||= this.session.field==='identity';
+    }
+    this.requestId=root;this.session=null;this.mode='batch';this.phase='preview';
+    this.batch={drafts,errors,needsIdentity,groupSnapshot:structuredClone(this.group),dirty:false,groupError:''};this.actionChoices=[];
+    this.message='Review every expense, then choose Good to go.';this.detail='';return {batchPreview:true};
+  }
+  selectIdentity(text,byId=false){
+    if(!this.batch)return super.selectIdentity(text,byId);
+    const matches=byId?this.group.members.filter(m=>m.id===text):matchMember(text,this.group);
+    if(matches.length!==1||this.actorId&&this.actorId!==matches[0].id)return {};
+    if(this.batch.dirty){this.detail='Update review before selecting who is adding.';return {};}
+    this.markBatchEdited();this.actorId=matches[0].id;this.actors.set(this.groupId,this.actorId);this.batch.needsIdentity=false;
+    this.batch.drafts=this.batch.drafts.map((draft,index)=>{const session=advance({...draft,actorId:this.actorId},this.groups,this.language);this.batch.errors[index]=session.ready?'':session.detail||session.prompt;this.batch.needsIdentity ||= session.field==='identity';return session.draft;});
+    this.batch.dirty=false;return {batchPreview:true};
+  }
+  batchValue(){return {requestId:this.requestId,operation:this.operation?structuredClone(this.operation):null,groupSnapshot:structuredClone(this.batch.groupSnapshot),drafts:structuredClone(this.batch.drafts)};}
+  markBatchEdited(){if(!this.batch||['saving','saved','cancelled'].includes(this.phase))return;this.pending=null;this.batch.dirty=true;this.invalidate();this.revision++;}
+  updateBatch(drafts){
+    if(!this.batch||['saving','saved','cancelled'].includes(this.phase)||drafts.length!==this.batch.drafts.length)throw Error('This review expired.');
+    this.markBatchEdited();
+    this.batch.drafts=drafts.map((value,index)=>({...value,groupId:this.groupId,requestId:batchItemId(this.requestId,index),actorId:this.actorId||undefined}));
+    this.batch.errors=this.batch.drafts.map(d=>{try{validateBatchDraft(d,this.groups);return '';}catch(error){return error.message;}});
+    this.batch.needsIdentity=false;this.batch.dirty=false;this.message='Review the updated shares, then choose Good to go.';return {batchPreview:true};
+  }
+  updateBatchGroup(name,names){
+    if(this.operation?.kind!=='group'||['saving','saved','cancelled'].includes(this.phase))return {};
+    this.markBatchEdited();const old=this.group;
+    try{
+      const op={...this.operation,name,memberNames:Array.isArray(names)?names:addMemberNames([],names)},staged=commitGroup(this.ledger,op),group=staged.groups.at(-1);
+      const remap=id=>id?group.members.find(m=>normalizedName(m.name)===normalizedName(old.members.find(n=>n.id===id)?.name||''))?.id:null;
+      if(this.batch.drafts.some(d=>d.paidById&&!remap(d.paidById)||d.participants?.some(id=>!remap(id)))||this.actorId&&!remap(this.actorId))throw Error('Update the expense payer/participants before removing that member.');
+      this.batch.drafts=this.batch.drafts.map(d=>({...d,paidById:remap(d.paidById),participants:d.participants?.map(remap),actorId:remap(d.actorId)||undefined}));
+      this.actorId=remap(this.actorId);this.groups=staged.groups;this.operation=op;this.batch.groupSnapshot=structuredClone(group);this.batch.groupError='';
+    }catch(error){this.batch.groupError=error.message;}
+    return {batchPreview:true};
   }
   receiveSpeech(text,confidence,ticket){
     if(ticket?.generation===this.generation&&!this.pending&&!['saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!Object.values(confirmations).some(regex=>regex.test(clean(text)))&&(confidence===null||!Number.isFinite(confidence)||confidence<.65)){
@@ -137,7 +181,7 @@ export class WorkspaceFlow extends VoiceFlow {
       if(text!==this.pending.text)return this.acceptTranscript(text);
       this.acceptTranscript(text);
     }
-    return this.submit(this.mode==='expense'?'confirm expense':this.operation?.kind==='members'?'confirm members':'confirm group');
+    return this.submit(this.batch||this.mode==='expense'?'confirm expense':this.operation?.kind==='members'?'confirm members':'confirm group');
   }
   submitTranscript(text){
     this.wordsChanged=false;
@@ -168,6 +212,7 @@ export class WorkspaceFlow extends VoiceFlow {
     this.groups=staged.groups;this.groupId=group.id;this.requestId=this.operation.requestId+'-expense';this.contextGroup=true;this.mode='expense';this.session=null;this.queued=null;
     this.actorId=actorName?group.members.find(member=>normalizedName(member.name)===normalizedName(actorName))?.id:null;
     this.phase=this.actorId?'entry':'identity';
+    if(this.aiBatch)return this.populateBatch(this.aiBatch,this.aiText);
     if(this.aiExpense)return this.populateAIExpense(this.aiExpense,this.aiText);
     let text=this.expenseText.replace(/\b(?:between|among)\s+(?:them|it|us|(?:all\s+)?(?:the\s+)?(?:group members|members))\b/giu,'between everyone');
     // A new group's first transaction defaults to the app's equal split, visibly reviewed before saving.
@@ -192,6 +237,7 @@ export class WorkspaceFlow extends VoiceFlow {
   routeTo(intent,group){
     this.groupId=group.id;this.actorId=this.actors.get(group.id)||null;this.contextGroup=true;this.actionChoices=[];
     if(['open','simplify'].includes(intent.kind)){this.mode='route';this.phase='entry';this.say('welcome');return {navigate:intent.kind,groupId:group.id};}
+    if(intent.kind==='aiBatch')return this.populateBatch(intent.proposal.expenses,intent.text);
     if(intent.kind==='aiExpense'){this.mode='expense';return this.populateAIExpense(intent.proposal.expense,intent.text,intent.proposal.speakerText);}
     if(intent.kind==='members'){
       this.mode='members';this.operation={kind:'members',requestId:this.requestId,groupId:group.id,baseVersion:group.version??1,memberNames:[]};
@@ -200,6 +246,7 @@ export class WorkspaceFlow extends VoiceFlow {
     this.mode='expense';this.phase=this.actorId?'entry':'identity';return this.submit(intent.text);
   }
   updateAction(name,names){
+    if(this.batch)return this.updateBatchGroup(name,names);
     if(['saving','saved','cancelled'].includes(this.phase))return {};
     if(this.memberWords&&Array.isArray(names)&&names.length===0)names=this.memberNamesHeard.join(' and ');
     const compound=this.operation?.kind==='group'&&Boolean(this.expenseText);
@@ -231,6 +278,10 @@ export class WorkspaceFlow extends VoiceFlow {
     if(typeof text!=='string'||!text.trim()||text.length>800||['saving','saved','cancelled'].includes(this.phase))return {};
     if(isCancel(text))return super.submit(text,ticket,skipGroup);
     if(this.pending){if(/^(?:use these words|yehi shabd istemal karo|यही शब्द इस्तेमाल करो)$/iu.test(clean(text)))return this.acceptTranscript();this.message=prompt('review',this.language);return {};}
+    if(this.batch){
+      if(isConfirm(text)&&this.phase==='preview'&&ticket.phase==='preview'&&ticket.revision===this.revision&&!this.wordsChanged&&!this.batch.dirty&&!this.batch.errors.some(Boolean)&&!this.batch.groupError){this.phase='saving';return {saveBatch:true,batch:this.batchValue()};}
+      this.message='Review all expenses and choose Good to go, or cancel.';return {};
+    }
     if(this.mode==='expense'){
       const next=workspaceIntent(text);
       if(['group','members','groups','activity','about','open','simplify','correction'].includes(next.kind)&&!(next.kind==='correction'&&this.dirty)){
@@ -277,6 +328,7 @@ export class WorkspaceFlow extends VoiceFlow {
       const expense=matches[0];this.expense=expense;this.mode='expense';this.groupId=expense.groupId;this.actorId=this.actors.get(this.groupId)||null;this.phase=this.actorId?'entry':'identity';this.contextGroup=true;
       return super.submit(this.correctionText);
     }
+    if(/\b(?:two|three|four|five|[2-5]|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu.test(text)){this.message='Multiple expenses need AI interpretation. Retry the command or enter each expense manually; nothing has been saved.';return {};}
     const intent=workspaceIntent(text);
     if(intent.kind==='unknown'){this.say('welcome');this.detail='Try “Create a group called Goa trip with Priya and Rahul Sharma”.';return {};}
     if(['groups','activity','about'].includes(intent.kind)){this.say('welcome');return {navigate:intent.kind};}

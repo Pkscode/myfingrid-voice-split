@@ -14,7 +14,7 @@ const input=()=>({...interpretationContext(fixture()),transcript:text});
 const modelResponse=value=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}]});
 test('Groq adapter sends a strict schema with bounded context, never records or browser credentials',async()=>{
  let sent;const result=await interpretWithGroq({...input(),ledger:{secret:'do not send'}},{apiKey:'test-server-key',fetcher:async(url,options)=>{assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');sent=JSON.parse(options.body);assert.equal(options.headers.Authorization,'Bearer test-server-key');return modelResponse(proposal());}});
- assert.equal(sent.model,MODEL);assert.equal(sent.response_format.json_schema.strict,true);assert.equal(sent.temperature,0);assert.equal(sent.max_completion_tokens,1800);assert.ok(!JSON.stringify(sent).includes('do not send'));assert.deepEqual(result,proposal());
+ assert.equal(sent.model,MODEL);assert.equal(sent.response_format.json_schema.strict,true);assert.equal(sent.temperature,0);assert.equal(sent.max_completion_tokens,3000);assert.ok(!JSON.stringify(sent).includes('do not send'));assert.deepEqual(result,proposal());
 });
 test('model output is grounded: invented people, group, description, money, identity, save fields and unsupported intent are rejected',()=>{
  for(const mutate of [p=>p.memberNames.push('Rohan'),p=>p.groupName='Invented group',p=>p.expense.description='Invented meal',p=>p.expense.amountText='901',p=>p.speakerText='Priyansh',p=>p.save=true,p=>p.expense.participantTexts=['Rohan'],p=>p.expense.amountText='900.001']){const p=proposal();mutate(p);assert.throws(()=>validateInterpretation(p,text));}

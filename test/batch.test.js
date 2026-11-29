@@ -1,0 +1,60 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {WorkspaceFlow} from '../public/workspace-voice.js';
+import {commitExpenseBatch,validateBatchDraft} from '../public/expense-batch.js';
+import {seedState,validateState,balances,canonicalJson,commitGroup} from '../public/domain.js';
+import {validateInterpretation} from '../public/ai-fields.js';
+import {load,persist} from '../public/storage.js';
+import {command,proposal} from './fixtures/batch.js';
+const fixture=()=>{const state=seedState();return new WorkspaceFlow({state,groups:state.groups,groupId:'flat',requestId:'batch-test',actors:new Map()});};
+test('exact reported command builds two independent unsaved expenses and saves one snapshot only after confirmation',()=>{
+ const f=fixture(),before=canonicalJson(f.ledger);const result=f.receiveInterpretation(proposal(),command,f.ticket(),true);assert.equal(result.batchPreview,true);assert.equal(f.phase,'preview');assert.equal(f.batch.drafts.length,2);assert.deepEqual(f.batch.errors,['','']);assert.equal(canonicalJson(f.ledger),before);
+ assert.deepEqual(f.batch.drafts.map(d=>validateBatchDraft(d,f.groups).map(s=>s.amount)),[[30000,30000,30000],[25000,25000]]);assert.equal(f.submit('confirm expense').saveBatch,undefined);assert.equal(f.submit('yes').saveBatch,undefined);
+ const action=f.confirmPreview(command);assert.equal(action.saveBatch,true);const next=commitExpenseBatch(f.ledger,action.batch);assert.equal(next.groups.length,4);assert.equal(next.expenses.length,6);validateState(next);assert.deepEqual(next.expenses.slice(-2).map(e=>e.createdById),[undefined,undefined]);assert.deepEqual(balances(next,f.groupId).map(m=>m.net),[60000,-5000,-55000]);assert.strictEqual(commitExpenseBatch(next,action.batch),next);
+});
+test('batch evidence cannot merge amounts, swap clauses, invent names, overlap or omit requested transactions',()=>{
+ for(const mutate of [p=>p.expenses[1].amountText='900',p=>p.expenses[1].payerText='Priyansh',p=>p.expenses[1].sourceText=p.expenses[0].sourceText,p=>p.expenses.reverse(),p=>p.expenses.pop(),p=>p.expenses[0].amountText='1400',p=>p.expenses[1].participantTexts=['Unknown'],p=>p.expenses[1].sourceText='invented',p=>p.expense=p.expenses[0]]){const p=proposal();mutate(p);assert.throws(()=>validateInterpretation(p,command));}
+});
+test('manual batch edits refresh each exact split and invalidate previous confirmation tickets',()=>{
+ const f=fixture();f.receiveInterpretation(proposal(),command,f.ticket(),true);const old=f.ticket();f.markBatchEdited();assert.equal(f.confirmPreview(command).saveBatch,undefined);
+ const drafts=structuredClone(f.batch.drafts);drafts[0].amount=100001;drafts[1].participants=[drafts[0].participants[0]];f.updateBatch(drafts);assert.deepEqual(validateBatchDraft(f.batch.drafts[0],f.groups).map(s=>s.amount),[33335,33333,33333]);assert.equal(f.submit('confirm expense',old).saveBatch,undefined);assert.equal(f.confirmPreview(command).saveBatch,true);
+});
+test('one invalid expense, stale group, partial request or failed write saves no partial group or expense',()=>{
+ const f=fixture();f.receiveInterpretation(proposal(),command,f.ticket());const value=f.batchValue(),before=canonicalJson(f.ledger);const bad=structuredClone(value);bad.drafts[1].participants=['other-group'];assert.throws(()=>commitExpenseBatch(f.ledger,bad));assert.equal(canonicalJson(f.ledger),before);
+ const next=commitExpenseBatch(f.ledger,value);const db={raw:null,getItem(){return this.raw;},setItem(){throw Error('full');}};assert.throws(()=>persist(db,next,null));assert.equal(load(db).state.groups.length,3);f.failed('full');assert.equal(f.batch.drafts.length,2);db.setItem=function(_key,value){this.raw=value;};persist(db,commitExpenseBatch(f.ledger,value),null);assert.equal(load(db).state.expenses.length,6);
+ assert.throws(()=>commitExpenseBatch(commitGroup(f.ledger,value.operation),value));
+ const partial={...next,applied:next.applied.filter(id=>id!==value.requestId+'-batch')};assert.throws(()=>commitExpenseBatch(partial,value));const changed=structuredClone(value);changed.drafts[0].amount++;assert.throws(()=>commitExpenseBatch(next,changed));assert.throws(()=>persist(db,next,'stale'));
+});
+test('batch edits with missing payer, invalid amounts, dates or unsupported splits cannot confirm',()=>{
+ const f=fixture();f.receiveInterpretation(proposal(),command,f.ticket());for(const change of [d=>d.paidById=null,d=>d.amount=0,d=>d.date='2026-02-30',d=>d.method='unsupported']){const drafts=structuredClone(f.batch.drafts);change(drafts[1]);f.updateBatch(drafts);assert.ok(f.batch.errors[1]);assert.equal(f.confirmPreview(command).saveBatch,undefined);}
+});
+
+test('Hindi and Hinglish batches retain each clause, description and exact everyday amount',()=>{
+ for(const [intro,one,two,names,groupName,description] of [
+  ['यात्रा ग्रुप बनाओ आशा और कबीर के साथ। दो खर्च जोड़ो।','आशा ने १५० रुपये चाय के लिए दिए, सभी में बराबर बांटो।','कबीर ने ५०० रुपये खाने के लिए दिए, आशा और कबीर में बराबर बांटो।',['आशा','कबीर'],'यात्रा',['चाय','खाने']],
+  ['Picnic group banao Asha aur Kabir ke saath. Do kharche add karo.','Asha ne dedh sau rupaye chai ke liye diye, sabhi mein barabar baanto.','Kabir ne paanch sau rupaye dinner ke liye diye, Asha aur Kabir mein barabar baanto.',['Asha','Kabir'],'Picnic',['chai','dinner']]
+ ]){
+  const p={kind:'create_group',groupName,memberNames:names,speakerText:null,expense:null,expenses:[{sourceText:one,amountText:'150',description:description[0],payerText:names[0],participantTexts:['everyone'],splitMethod:'equal',dateText:null},{sourceText:two,amountText:'500',description:description[1],payerText:names[1],participantTexts:names,splitMethod:'equal',dateText:null}]};
+  const f=fixture();f.receiveInterpretation(p,intro+one+two,f.ticket());assert.deepEqual(f.batch.errors,['','']);assert.deepEqual(f.batch.drafts.map(d=>validateBatchDraft(d,f.groups).map(s=>s.amount)),[[7500,7500],[25000,25000]]);
+ }
+});
+test('existing group batches resolve speaker pronouns separately from payers and reject stale group membership',()=>{
+ const one='I paid 900 rupees for tennis, split equally between me and Rahul Sharma.',two='Priya paid 500 rupees for dinner, split equally between Rahul Singh and Priya.';
+ const p={kind:'expense',groupName:'Flatmates',memberNames:[],speakerText:null,expense:null,expenses:[{sourceText:one,amountText:'900',description:'tennis',payerText:'me',participantTexts:['me','Rahul Sharma'],splitMethod:'equal',dateText:null},{sourceText:two,amountText:'500',description:'dinner',payerText:'Priya',participantTexts:['Rahul Singh','Priya'],splitMethod:'equal',dateText:null}]};
+ const f=fixture();f.contextGroup=true;f.receiveInterpretation(p,one+two,f.ticket(),true);assert.equal(f.batch.needsIdentity,true);assert.equal(f.confirmPreview(one+two).saveBatch,undefined);f.selectIdentity('rahul-r',true);assert.equal(f.actorId,'rahul-r');assert.equal(f.batch.drafts[0].paidById,'rahul-r');assert.equal(f.batch.drafts[1].paidById,'priya');assert.deepEqual(f.batch.errors,['','']);f.selectIdentity('priya',true);assert.equal(f.actorId,'rahul-r');
+ const action=f.confirmPreview(one+two),next=commitExpenseBatch(f.ledger,action.batch);assert.equal(next.groups.length,3);assert.equal(next.expenses.length,6);assert.ok(next.expenses.slice(-2).every(e=>e.createdById==='rahul-r'));
+ const changed=structuredClone(f.ledger);changed.groups[0].members.push({id:'other',name:'Other Person'});assert.throws(()=>commitExpenseBatch(changed,action.batch),/group changed/);
+});
+test('batch group edits keep identity-based participants and prohibit silently removing referenced members',()=>{
+ const f=fixture();f.receiveInterpretation(proposal(),command,f.ticket());const old=f.ticket();f.updateBatchGroup('Tennis',['Shivam','Priyansh','Piyush']);assert.equal(f.group.name,'Tennis');assert.equal(f.batch.dirty,true);assert.equal(f.confirmPreview(command).saveBatch,undefined);assert.equal(f.group.members.find(m=>m.id===f.batch.drafts[0].paidById).name,'Priyansh');assert.deepEqual(f.batch.drafts[1].participants.map(id=>f.group.members.find(m=>m.id===id).name),['Piyush','Shivam']);
+ f.updateBatch(f.batch.drafts);assert.equal(f.submit('confirm expense',old).saveBatch,undefined);f.updateBatchGroup('Tennis',['Priyansh','Shivam']);assert.match(f.batch.groupError,/before removing/);assert.equal(f.confirmPreview(command).saveBatch,undefined);assert.equal(f.batch.drafts.length,2);
+});
+test('unknown/ambiguous payers and unsupported methods remain editable but cannot save until resolved',()=>{
+ for(const [source,payer,method] of [['Rahul paid 100 rupees for tea split equally between Priya and Rahul Sharma.','Rahul','equal'],['Rohan paid 100 rupees for tea split unequally between Priya and Rahul Sharma.','Rohan','unsupported']]){
+  const second='Priya paid 500 rupees for dinner split equally between Priya and Rahul Singh.';
+  const p={kind:'expense',groupName:'Flatmates',memberNames:[],speakerText:null,expense:null,expenses:[{sourceText:source,amountText:'100',description:'tea',payerText:payer,participantTexts:['Priya','Rahul Sharma'],splitMethod:method,dateText:null},{sourceText:second,amountText:'500',description:'dinner',payerText:'Priya',participantTexts:['Priya','Rahul Singh'],splitMethod:'equal',dateText:null}]};const f=fixture();f.contextGroup=true;f.receiveInterpretation(p,source+second,f.ticket());assert.ok(f.batch.errors[0]);assert.equal(f.confirmPreview(source+second).saveBatch,undefined);assert.equal(f.ledger.expenses.length,4);
+ }
+});
+test('declared batches cannot quietly become one expense, and omitted numeric evidence is rejected',()=>{
+ const p=proposal();assert.throws(()=>validateInterpretation({...p,expense:p.expenses[0],expenses:[]},command));assert.throws(()=>validateInterpretation(p,command.replace('two transactions','three transactions')));assert.throws(()=>validateInterpretation(p,command+' and 700 for a third expense'));
+});

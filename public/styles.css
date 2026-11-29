@@ -290,3 +290,17 @@ body[data-view=activity] #createGroupButton { display:none; }
   .voice-dialog-body { padding:21px; }
   #voiceDock { padding-left:18px; padding-right:max(18px,env(safe-area-inset-right)); }
 }
+
+.batch-expense { margin:18px 0; padding:18px; background:var(--glass); min-width:0; }
+.batch-expense > label { margin-top:12px; }
+.batch-expense > input, .batch-expense > select { width:100%; min-width:0; }
+.batch-participants label, .batch-equal { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:400; }
+.batch-expense-error { color:#8b3b2e; font-size:13px; margin-top:10px; }
+.batch-expense-error:empty { display:none; }
+.batch-shares { margin-top:14px; }
+
+@media (min-width: 760px) {
+  #expenseDialog[data-stage=batch] { max-width:860px; }
+  #batchExpenses { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .batch-expense { margin:18px 0 0; }
+}

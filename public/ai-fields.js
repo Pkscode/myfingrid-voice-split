@@ -2,9 +2,12 @@ import {parseMoney,amountIn} from './numbers.js';
 import {clean,digits,normalizedName,isSelfReference,mentionedGroups,memberName} from './language.js';
 import {prepareWords} from './auto-language.js';
 const nullable={type:['string','null']};
-export const interpretationSchema={type:'object',additionalProperties:false,required:['kind','groupName','memberNames','speakerText','expense'],properties:{
+const expenseProperties={amountText:nullable,description:nullable,payerText:nullable,participantTexts:{anyOf:[{type:'null'},{type:'array',items:{type:'string'}}]},splitMethod:{type:['string','null'],enum:['equal','unsupported',null]},dateText:nullable};
+const expenseSchema={type:'object',additionalProperties:false,required:Object.keys(expenseProperties),properties:expenseProperties};
+export const interpretationSchema={type:'object',additionalProperties:false,required:['kind','groupName','memberNames','speakerText','expense','expenses'],properties:{
   kind:{type:'string',enum:['create_group','add_members','expense','unknown']},groupName:nullable,memberNames:{type:'array',items:{type:'string'}},speakerText:nullable,
-  expense:{anyOf:[{type:'null'},{type:'object',additionalProperties:false,required:['amountText','description','payerText','participantTexts','splitMethod','dateText'],properties:{amountText:nullable,description:nullable,payerText:nullable,participantTexts:{anyOf:[{type:'null'},{type:'array',items:{type:'string'}}]},splitMethod:{type:['string','null'],enum:['equal','unsupported',null]},dateText:nullable}}]}
+  expense:{anyOf:[{type:'null'},expenseSchema]},
+  expenses:{type:'array',maxItems:5,items:{...expenseSchema,required:['sourceText',...expenseSchema.required],properties:{sourceText:{type:'string'},...expenseProperties}}}
 }};
 function object(value,keys){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||keys.some(key=>!Object.hasOwn(value,key)))throw Error('Invalid interpretation format.');}
 const string=(value,max)=>value===null||(typeof value==='string'&&value.trim().length>0&&value.length<=max);
@@ -14,13 +17,32 @@ export function appears(value,text){
   return forms(value).some(name=>forms(text).some(source=>new RegExp('(?:^|[^\\p{L}\\p{N}])'+escape(name)+'(?=$|[^\\p{L}\\p{N}])','u').test(source)));
 }
 export function validateInterpretation(value,text){
-  object(value,['kind','groupName','memberNames','speakerText','expense']);
+  object(value,['kind','groupName','memberNames','speakerText','expense',...(Object.hasOwn(value,'expenses')?['expenses']:[])]);
+  if(value.expenses!==undefined&&(!Array.isArray(value.expenses)||value.expenses.length>5))throw Error('Use at most five expenses in one review.');
   if(!['create_group','add_members','expense','unknown'].includes(value.kind)||!string(value.groupName,60)||!string(value.speakerText,60)||!Array.isArray(value.memberNames)||value.memberNames.length>20||value.memberNames.some(n=>!string(n,60)||n===null||!appears(n,text)))throw Error('Unverified group or member names.');
   if(value.kind==='create_group'&&value.groupName&&!appears(value.groupName,text))throw Error('The group name was not in your words.');
   if(value.speakerText){
     const identity=text.match(/(?:^|[.!।,]\s*)(?:adding as|I am|I'm|this is|main|मैं)\s+([^.!।,]+)/iu)?.[1];
     if(!identity||!appears(value.speakerText,identity))throw Error('Speaker identity was not explicitly supplied.');
   }
+  if(value.expenses?.length){
+    if(value.expenses.length<2||value.expense!==null||!['create_group','expense'].includes(value.kind))throw Error('Invalid expense batch.');
+    let cursor=0,remainder=text;
+    for(const item of value.expenses){
+      object(item,['sourceText',...Object.keys(expenseProperties)]);
+      if(typeof item.sourceText!=='string'||!item.sourceText.trim()||item.sourceText.length>800)throw Error('Missing expense evidence.');
+      const start=text.indexOf(item.sourceText,cursor);if(start<0)throw Error('Each expense needs separate, unchanged words in order.');cursor=start+item.sourceText.length;
+      const {sourceText,...expense}=item;
+      validateInterpretation({kind:value.kind,groupName:null,memberNames:[],speakerText:null,expense},sourceText);
+      remainder=remainder.replace(sourceText,' ');
+    }
+    const declared=digits(text).match(/\b(2|3|4|5|two|three|four|five|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu)?.[0];
+    if(declared){const count=parseMoney(declared.replace(/\s+(?:transactions?|expenses?|kharch[ae]|खर्च)$/iu,''))/100;if(count!==value.expenses.length)throw Error('Some requested expenses were omitted.');remainder=remainder.replace(declared,' ');}
+    for(const name of [value.groupName,...value.memberNames].filter(Boolean))remainder=remainder.replaceAll(name,' ');
+    if(/\d/u.test(digits(remainder))||amountIn(remainder)!==null)throw Error('Some amount or expense words were omitted.');
+    return structuredClone(value);
+  }
+  if(/\b(?:two|three|four|five|[2-5]|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu.test(digits(text))&&value.kind!=='unknown')throw Error('Multiple requested expenses need separate proposals.');
   const expense=value.expense;if(expense===null){if(value.kind==='create_group'&&amountIn(text)!==null)throw Error('The expense was omitted.');return structuredClone(value);}
   object(expense,['amountText','description','payerText','participantTexts','splitMethod','dateText']);
   if(!string(expense.amountText,100)||!string(expense.description,120)||!string(expense.payerText,60)||!string(expense.dateText,80)||![null,'equal','unsupported'].includes(expense.splitMethod)||!(expense.participantTexts===null||Array.isArray(expense.participantTexts)&&expense.participantTexts.length<=20&&expense.participantTexts.every(n=>string(n,60)&&n!==null)))throw Error('Invalid expense fields.');

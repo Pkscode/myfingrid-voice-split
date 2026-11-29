@@ -11,7 +11,7 @@ function namesIn(text,group,actorId) {
   let value=text.match(/\b(?:between|among)\s+(.+?)(?=[।!?;]|\.(?!\d)|\s+(?:equally|evenly|paid by|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];
   if(!value){
     const before=text.match(/(.+?)\s+(?:ke\s+|के\s+)?(?:beech|बीच|mein|में)\s+(?:barabar|बराबर|equally|evenly|samaan|समान)/iu)?.[1];
-    if(before)value=before.split(/[।.!?;]/u).at(-1).replace(/^.*?(?:^|\s)(?:diye|diya|kiye|kiya|paid|spent|covered|दिए|दिये|दिया|किए|किया)(?=\s|$)\s*(?:(?:aur|and|और)\s+)?/iu,'');
+    if(before)value=before.split(/[।.!?;]/u).at(-1).replace(/^.*?(?:^|\s)(?:diye|diya|kiye|kiya|paid|spent|covered|दिए|दिये|दिया|किए|किया)(?=[\s,]|$)[\s,]*(?:(?:aur|and|और)\s+)?/iu,'');
   }
   if(!value){value=text.match(/\bwith\s+(.+?)(?=[।!?;]|\.(?!\d)|\s+(?:equally|evenly|paid by|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];withOnly=Boolean(value);}
   if(!value)return null;
