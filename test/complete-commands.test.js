@@ -54,3 +54,8 @@ test('changing uncertain words rebuilds a preview instead of saving stale shares
  const f=fixture();f.receiveSpeech(complete,null,f.ticket());const old=f.ticket();const action=f.confirmPreview(complete.replace('900','1200'));assert.equal(action.save,undefined);assert.equal(f.phase,'preview');assert.equal(f.draft.amount,120000);assert.equal(f.groups.filter(g=>g.name==='Party').length,1);assert.equal(f.submit('confirm expense',old).save,undefined);assert.equal(f.confirmPreview(complete.replace('900','1200')).save,true);
  const g=fixture();g.receiveSpeech(complete,null,g.ticket());assert.equal(g.submit('cancel').cancel,true);assert.equal(g.confirmPreview(complete).save,undefined);assert.equal(g.ledger.groups.length,3);
 });
+
+test('editing a complete confirmed-confidence transcript refreshes the same combined request',()=>{
+ const f=fixture();f.receiveSpeech(complete,.99,f.ticket());const old=f.ticket(),request=f.operation.requestId;f.wordsChanged=true;assert.equal(f.confirmPreview(complete).save,undefined);
+ f.submitTranscript(complete.replace('900','1200'));assert.equal(f.phase,'preview');assert.equal(f.draft.amount,120000);assert.equal(f.operation.requestId,request);assert.equal(f.submit('confirm expense',old).save,undefined);assert.equal(f.ledger.groups.length,3);
+});

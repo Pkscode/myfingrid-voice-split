@@ -85,6 +85,16 @@ export class WorkspaceFlow extends VoiceFlow {
     }
     return this.submit(this.mode==='expense'?'confirm expense':this.operation?.kind==='members'?'confirm members':'confirm group');
   }
+  submitTranscript(text){
+    this.wordsChanged=false;
+    if(this.pending)return this.acceptTranscript(text);
+    const intent=workspaceIntent(text);
+    if(this.operation?.kind==='group'&&this.mode==='expense'&&intent.kind==='group'){
+      this.mode='group';this.session=null;this.expenseText=intent.expenseText;
+      return this.updateAction(intent.name,intent.names);
+    }
+    return this.submit(text);
+  }
   parse(text){
     let action=super.parse(text);
     if(this.operation?.kind==='group'&&this.expenseText&&!this.draft.description&&this.draft.amount){

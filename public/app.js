@@ -283,9 +283,8 @@ $('editExpense').addEventListener('click',event=>{$('detailDialog').close();star
 $('transcriptForm').onsubmit=event=>{
   event.preventDefault();speech.stop();flow.invalidate();
   if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}
-  flow.wordsChanged=false;
   $('transcript').value=prepareTranscript($('transcript').value);
-  handle(flow.pending?flow.acceptTranscript($('transcript').value):flow.submit($('transcript').value));
+  handle(flow.submitTranscript($('transcript').value));
 };
 $('transcript').oninput=()=>{if(!flow||saving)return;speech.stop();flow.invalidate();flow.wordsChanged=true;flow.message='Words changed. Continue to update the preview before saving.';showFlow();};
 function startMicrophone(){
