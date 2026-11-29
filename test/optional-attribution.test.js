@@ -18,7 +18,7 @@ test('an existing group with all named roles also skips the speaker question',()
 });
 test('pronouns, implied speaker shares and personal balances still require identity',()=>{
  for(const text of [screenshot.replace('done by Priyansh worth','done by me worth'),'I paid 900 rupees for dinner in Flatmates. Split equally between Priya and me','Rahul Sharma paid 900 rupees for dinner in Flatmates. Split equally with Priya','What do I owe in Flatmates?']){
-  const f=fixture();f.submit(text);assert.equal(f.phase,'identity',text);assert.equal(f.submit('confirm expense').save,undefined);
+  const f=fixture();f.submit(text);assert.equal(f.phase,'identity',text);assert.equal(f.submit('confirm expense').save,undefined);assert.equal(f.phase,'identity');
  }
 });
 test('unattributed previews stay editable and preserve absent attribution through correction',()=>{

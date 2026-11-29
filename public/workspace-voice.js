@@ -181,7 +181,7 @@ export class WorkspaceFlow extends VoiceFlow {
         if(this.dirty){this.message=prompt('finish',this.language);return {};}
         this.mode='route';return this.submit(text,ticket,skipGroup);
       }
-      if(this.phase==='identity'&&next.kind==='expense'&&!isBalanceQuery(text)&&!text.split(/[\s,।.!?;]+/u).some(isSelfReference)){
+      if(this.phase==='identity'&&next.kind==='expense'&&!isConfirm(text)&&!isBalanceQuery(text)&&!text.split(/[\s,।.!?;]+/u).some(isSelfReference)){
         const parsed=begin(text,this.groupId,this.groups,this.requestId,this.expense,null,this.language);
         if(parsed.field!=='identity'){this.phase='entry';return this.parse(text);}
       }
