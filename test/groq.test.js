@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seedState,validateState,validateDraft} from '../public/domain.js';
 import {WorkspaceFlow,commitWorkspaceExpense} from '../public/workspace-voice.js';
-import {validateInterpretation,interpretationContext} from '../public/ai-fields.js';
+import {interpretationSchema,validateInterpretation,interpretationContext} from '../public/ai-fields.js';
 import {interpretWithGroq,MODEL,validateRequest} from '../lib/groq.js';
 import {handleInterpretation} from '../lib/interpret-endpoint.js';
 import {createAIRunner} from '../public/ai-runner.js';
@@ -129,4 +129,18 @@ test('the field-level validation reason survives HTTP without exposing arbitrary
 test('closing an unsaved first preview does not prevent a fresh second entry from calling AI',async()=>{
  const actors=new Map(),make=()=>{const state=seedState();return new WorkspaceFlow({state,groups:state.groups,groupId:'flat',requestId:crypto.randomUUID(),actors});};let current=make(),calls=0,actions=0,fallbacks=0;const runner=createAIRunner({client:{interpret:async()=>{calls++;return {result:proposal()};}},currentFlow:()=>current,onBusy(){},onNotice(){},onAction(){actions++;}});
  const first=current;await runner.run(first,text,first.ticket(),{uncertain:true,fallback:()=>fallbacks++});assert.equal(first.phase,'preview');runner.cancel();first.close();current=make();await runner.run(current,text,current.ticket(),{uncertain:true,fallback:()=>fallbacks++});assert.equal(current.phase,'preview');assert.equal(calls,2);assert.equal(actions,2);assert.equal(fallbacks,0);assert.equal(current.ledger.groups.length,3);assert.equal(first.ledger.groups.length,3);
+});
+
+test('one-item expense lists and identical redundant legacy fields normalize to the single-expense review',()=>{
+ const p=proposal(),sourceText='Priyansh covered rupees 900 for dinner; spread equal between everyone.';
+ const canonical={kind:p.kind,groupName:p.groupName,memberNames:p.memberNames,speakerText:null,expenses:[{sourceText,...p.expense}]};
+ const result=validateInterpretation(canonical,text);assert.deepEqual(result.expense,p.expense);assert.deepEqual(result.expenses,[]);
+ const legacy=validateInterpretation({...canonical,expense:p.expense},text);assert.deepEqual(legacy,result);
+ const f=fixture();f.receiveInterpretation(canonical,text,f.ticket(),true);assert.equal(f.phase,'preview');assert.equal(f.draft.amount,90000);assert.equal(f.group.members.length,3);assert.equal(f.ledger.groups.length,3);assert.equal(f.confirmPreview(text).save,true);
+});
+
+test('provider schema has one expense representation and normalizes empty lists without inventing expenses',()=>{
+ assert.ok(!Object.hasOwn(interpretationSchema.properties,'expense'));assert.ok(!interpretationSchema.required.includes('expense'));assert.ok(interpretationSchema.required.includes('expenses'));
+ const words='Create Test with Priyansh, Piyush and Shivam';const result=validateInterpretation({kind:'create_group',groupName:'Test',memberNames:['Priyansh','Piyush','Shivam'],speakerText:null,expenses:[]},words);assert.equal(result.expense,null);assert.deepEqual(result.expenses,[]);const f=fixture();f.receiveInterpretation(result,words,f.ticket());assert.equal(f.phase,'preview');assert.equal(f.mode,'group');assert.equal(f.ledger.groups.length,3);
+ const p=proposal();assert.throws(()=>validateInterpretation({...p,expenses:[{sourceText:'invented source',...p.expense}]},text));assert.throws(()=>validateInterpretation({...p,expense:{...p.expense,amountText:'901'},expenses:[{sourceText:'Priyansh covered rupees 900 for dinner; spread equal between everyone.',...p.expense}]},text));
 });

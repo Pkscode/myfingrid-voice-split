@@ -1,12 +1,12 @@
 import {parseMoney,amountIn} from './numbers.js';
+import {canonicalJson} from './domain.js';
 import {clean,digits,normalizedName,isSelfReference,mentionedGroups,memberName,isMultiExpenseCommand} from './language.js';
 import {prepareWords} from './auto-language.js';
 const nullable={type:['string','null']};
 const expenseProperties={amountText:nullable,description:nullable,payerText:nullable,participantTexts:{anyOf:[{type:'null'},{type:'array',items:{type:'string'}}]},splitMethod:{type:['string','null'],enum:['equal','unsupported',null]},dateText:nullable};
 const expenseSchema={type:'object',additionalProperties:false,required:Object.keys(expenseProperties),properties:expenseProperties};
-export const interpretationSchema={type:'object',additionalProperties:false,required:['kind','groupName','memberNames','speakerText','expense','expenses'],properties:{
+export const interpretationSchema={type:'object',additionalProperties:false,required:['kind','groupName','memberNames','speakerText','expenses'],properties:{
   kind:{type:'string',enum:['create_group','add_members','expense','unknown']},groupName:nullable,memberNames:{type:'array',items:{type:'string'}},speakerText:nullable,
-  expense:{anyOf:[{type:'null'},expenseSchema]},
   expenses:{type:'array',maxItems:5,items:{...expenseSchema,required:['sourceText',...expenseSchema.required],properties:{sourceText:{type:'string'},...expenseProperties}}}
 }};
 function object(value,keys){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||keys.some(key=>!Object.hasOwn(value,key)))throw Error('Invalid interpretation format.');}
@@ -17,8 +17,19 @@ export function appears(value,text){
   return forms(value).some(name=>forms(text).some(source=>new RegExp('(?:^|[^\\p{L}\\p{N}])'+escape(name)+'(?=$|[^\\p{L}\\p{N}])','u').test(source)));
 }
 export function validateInterpretation(value,text){
-  object(value,['kind','groupName','memberNames','speakerText','expense',...(Object.hasOwn(value,'expenses')?['expenses']:[])]);
-  if(value.expenses!==undefined&&(!Array.isArray(value.expenses)||value.expenses.length>5))throw Error('Use at most five expenses in one review.');
+  if(!value||typeof value!=='object')throw Error('Invalid interpretation format.');
+  const hasSingle=Object.hasOwn(value,'expense'),hasList=Object.hasOwn(value,'expenses');
+  object(value,['kind','groupName','memberNames','speakerText',...(hasSingle?['expense']:[]),...(hasList?['expenses']:[])]);
+  if(!hasSingle&&!hasList)throw Error('Invalid interpretation format.');
+  if(hasList&&(!Array.isArray(value.expenses)||value.expenses.length>5))throw Error('Use at most five expenses in one review.');
+  value={...value,...(!hasSingle?{expense:null}:{})};
+  if(value.expenses?.length){
+    if(!['create_group','expense'].includes(value.kind))throw Error('Invalid expense batch.');
+    const fields=value.expenses.map(item=>{object(item,['sourceText',...Object.keys(expenseProperties)]);const {sourceText,...expense}=item;if(typeof sourceText!=='string'||!sourceText.trim()||sourceText.length>800)throw Error('Missing expense evidence.');if(!text.includes(sourceText))throw Error('Each expense needs separate, unchanged words in order.');return expense;});
+    if(value.expense!==null&&!fields.some(expense=>canonicalJson(expense)===canonicalJson(value.expense)))throw Error('Invalid expense batch.');
+    // One provider list; normalize to the existing single/batch controller without changing any fields.
+    value=fields.length===1?{...value,expense:fields[0],expenses:[]}:{...value,expense:null};
+  }
   if(!['create_group','add_members','expense','unknown'].includes(value.kind)||!string(value.groupName,60)||!string(value.speakerText,60)||!Array.isArray(value.memberNames)||value.memberNames.length>20||value.memberNames.some(n=>!string(n,60)||n===null||!appears(n,text)))throw Error('Unverified group or member names.');
   if(value.kind==='create_group'&&value.groupName&&!appears(value.groupName,text))throw Error('The group name was not in your words.');
   if(value.speakerText){

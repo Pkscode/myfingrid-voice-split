@@ -74,3 +74,10 @@ test('the interrupted scalar command keeps dinner and an unfinished boating expe
  const omitted={...p,expense:p.expenses[0],expenses:[]};delete omitted.expense.sourceText;assert.throws(()=>validateInterpretation(omitted,text));
  const fallback=fixture();fallback.submit(text);assert.equal(fallback.operation,null);assert.notEqual(fallback.phase,'preview');
 });
+
+
+test('the canonical provider list and identical redundant legacy batch field preserve every transaction once',()=>{
+ const p=proposal(),{expense,...canonical}=p;const f=fixture();f.receiveInterpretation(canonical,command,f.ticket(),true);assert.equal(f.batch.drafts.length,2);assert.deepEqual(f.batch.errors,['','']);
+ const {sourceText,...redundant}=p.expenses[0];const result=validateInterpretation({...p,expense:redundant},command);assert.equal(result.expense,null);assert.equal(result.expenses.length,2);assert.equal(p.expense,null);
+ assert.throws(()=>validateInterpretation({...p,expense:{...redundant,amountText:'901'}},command));
+});
