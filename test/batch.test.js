@@ -58,3 +58,9 @@ test('unknown/ambiguous payers and unsupported methods remain editable but canno
 test('declared batches cannot quietly become one expense, and omitted numeric evidence is rejected',()=>{
  const p=proposal();assert.throws(()=>validateInterpretation({...p,expense:p.expenses[0],expenses:[]},command));assert.throws(()=>validateInterpretation(p,command.replace('two transactions','three transactions')));assert.throws(()=>validateInterpretation(p,command+' and 700 for a third expense'));
 });
+
+
+test('explicit group-wide clauses may reference new members listed in the introduction without inventing people',()=>{
+ const p=proposal();p.expenses[0].participantTexts=[...p.memberNames];const f=fixture();f.receiveInterpretation(p,command,f.ticket());assert.deepEqual(f.batch.errors,['','']);assert.equal(f.batch.drafts[0].participants.length,3);
+ p.expenses[0].participantTexts.push('Unknown');assert.throws(()=>validateInterpretation(p,command));
+});

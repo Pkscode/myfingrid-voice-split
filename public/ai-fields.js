@@ -33,7 +33,9 @@ export function validateInterpretation(value,text){
       if(typeof item.sourceText!=='string'||!item.sourceText.trim()||item.sourceText.length>800)throw Error('Missing expense evidence.');
       const start=text.indexOf(item.sourceText,cursor);if(start<0)throw Error('Each expense needs separate, unchanged words in order.');cursor=start+item.sourceText.length;
       const {sourceText,...expense}=item;
-      validateInterpretation({kind:value.kind,groupName:null,memberNames:[],speakerText:null,expense},sourceText);
+      const groupWide=/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|\b(?:among|between)\s+(?:(?:all|the)\s+)*(?:group\s+)?members\b|सभी|सब लोग/iu.test(sourceText);
+      const expandedGroup=value.kind==='create_group'&&groupWide&&expense.participantTexts?.every(name=>/^(?:everyone|all members)$/iu.test(name)||value.memberNames.some(member=>normalizedName(member)===normalizedName(name)));
+      validateInterpretation({kind:value.kind,groupName:null,memberNames:[],speakerText:null,expense:expandedGroup?{...expense,participantTexts:['everyone']}:expense},sourceText);
       remainder=remainder.replace(sourceText,' ');
     }
     const declared=digits(text).match(/\b(2|3|4|5|two|three|four|five|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu)?.[0];
