@@ -221,8 +221,9 @@ function showFlow() {
   }
   if($('entryGroup').value!==flow.groupId){$('entryGroup').value=flow.groupId;syncForm(flow.expense);}
   $('entryGroup').disabled=busy||Boolean(flow.expense)||Boolean(flow.workspaceAction);
-  const workspace=flow.mode!=='expense';
+  const workspace=flow.mode!=='expense',review=['preview','saving'].includes(flow.phase);
   $('composerHeading').textContent=workspace?(flow.mode==='group'?'Create group':flow.mode==='members'?'Add members':'Voice'):flow.expense?'Correct expense':flow.workspaceAction?'Create group & split':'Add expense';
+  if(review)$('composerHeading').textContent=flow.workspaceAction?(workspace?'Review group':'Review group & split'):'Review expense';
   $('composerGroup').textContent=workspace?'VOICE SPLIT':'INR · Equal split';
   document.querySelector('.entry-context').hidden=workspace;document.querySelector('.entry-identity').hidden=workspace||(!flow.actorId&&flow.phase!=='identity');
   $('workspacePreview').hidden=!flow.workspaceAction;
@@ -250,8 +251,10 @@ function showFlow() {
   $('startVoice').disabled=busy;$('useTranscript').disabled=busy;
   if($('expenseDialog').dataset.previousPhase!==flow.phase){$('transcriptDetails').open=!preview;$('expenseDialog').dataset.previousPhase=flow.phase;}
   if(flow.pending)$('transcriptDetails').open=true;
+  for(const id of ['transcriptDetails','voiceHint','voiceStatus','startVoice','aiInterpretationStatus','composerSafety'])$(id).hidden=review;
+  if(review){$('assistantText').hidden=false;$('assistantText').textContent=saving?flow.message:'Review the details below. Tap Good to go to save.';}
   $('savePreview').hidden=!preview;$('confirmExpense').disabled=busy || Boolean(flow.wordsChanged) || Boolean(flow.pending&&!flow.pending.previewed);
-  $('confirmExpense').textContent=flow.pending?.previewed?'Words are correct · Save':'Confirm and save';
+  $('confirmExpense').textContent='Good to go';
   $('backToEntry').disabled=busy || Boolean(flow.wordsChanged) || Boolean(flow.pending&&!flow.pending.previewed);
   $('reviewExpense').textContent=editingPreview?'Update preview':'Review expense';
   if(preview){
@@ -524,9 +527,9 @@ function renderWorkspacePreview(){
     remove.onclick=()=>{speech.stop();const names=[...op.memberNames];names.splice(index,1);handle(flow.updateAction(op.name||'',names));};
     chip.append(element('span',name),remove);return chip;
   }));
-  $('workspacePreviewHint').textContent=combined?'New group and expense will be saved together after you check the split below.':flow.phase==='preview'?`${op.memberNames.length} ${adding?'new ':''}member${op.memberNames.length===1?'':'s'} · ${adding?'Say “confirm members”':'Say “confirm group”'} after checking the names.`:adding?'Add at least one new member to review.':'Add a group name and at least 2 members to review.';
+  $('workspacePreviewHint').textContent=combined?'New group and expense will be saved together after you check the split below.':flow.phase==='preview'?`${op.memberNames.length} ${adding?'new ':''}member${op.memberNames.length===1?'':'s'} · Check the names before saving.`:adding?'Add at least one new member to review.':'Add a group name and at least 2 members to review.';
   $('confirmWorkspace').hidden=combined;
-  $('confirmWorkspace').textContent=flow.pending?.previewed?'Words are correct · Save':adding?'Confirm members':'Confirm group';$('confirmWorkspace').disabled=saving||aiRunner.busy||Boolean(flow.wordsChanged)||Boolean(flow.pending&&!flow.pending.previewed)||flow.phase!=='preview';
+  $('confirmWorkspace').textContent='Good to go';$('confirmWorkspace').disabled=saving||aiRunner.busy||Boolean(flow.wordsChanged)||Boolean(flow.pending&&!flow.pending.previewed)||flow.phase!=='preview';
 }
 function addVoiceMembers(){
   if(!flow?.workspaceAction||saving||flow.pending)return false;
