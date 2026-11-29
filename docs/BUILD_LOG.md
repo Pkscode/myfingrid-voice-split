@@ -312,3 +312,10 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 
 - Renamed the visible transcript acceptance button from Use these words to Good to go, matching the owner’s screenshot request. Updated its English/Hindi/Hinglish instruction copy and current command documentation. Spoken acceptance phrases and save/confirmation behavior remain unchanged.
 - Copy-only change; no new tests needed. Existing test suite, syntax/build and Docker CI verify publication. No actual microphone or visual browser check was performed for this label edit.
+
+## 29 November 2026 — Narrative group command routing
+
+- The owner’s follow-up screenshot shows “so I want to create a group and it will contain … and it will be named as … and currently only transactio to be added into it is by … that is of 900 rupees for dinner and it is to …”. The unsupported introductory/group wording fell through to expense routing and asked for an existing group. No screenshot/transcript asset is committed.
+- Added bounded leading filler, narrative member/name clauses, currently-only transaction boundaries, the explicit transactio/transaction keyword variant and “to be added into it is by … that is of …” payer extraction. Expense descriptions stop before the narrative split clause. Group names stay literal rather than guessing spoken numbers. Unknown/duplicate names and unsupported splits still clarify.
+- Complete corrected group commands now recover an existing-group question, preserving the unsaved request and attached expense. A complete supported command still shows a reviewed preview and needs confirmation; nothing is silently saved or attributed to the payer. The same release includes the requested Good to go button/instruction label.
+- All 130 tests, syntax checks, static build and whitespace checks passed. Added screenshot-style group/amount/payer/description/share assertions, uncertain single-confirmation review, recovery from target selection, fillers, full/truncated transaction keyword and unknown/duplicate/unsupported cases. No real microphone or browser flow was retested for this parser/copy release. Docker startup is checked by publication CI.

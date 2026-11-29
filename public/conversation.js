@@ -32,7 +32,7 @@ function cleanDescription(text){
     .replace(/^[,:\s]+|[,:\s]+$/gu,'').trim();
 }
 function descriptionIn(text) {
-  const end='(?=[।!?;]|\\.(?!\\d)|\\s+(?:split|divide|share|between|among|with|paid by|equally|evenly|in flatmates|in goa|in studio)|$)';
+  const end='(?=[।!?;]|\\.(?!\\d)|\\s+and\\s+it\\s+is\\s+(?:to|going to)\\b|\\s+(?:split|divide|share|between|among|with|paid by|equally|evenly|in flatmates|in goa|in studio)|$)';
   const after=text.match(new RegExp('(?:\\bfor\\s+|description(?: to| is)?\\s+)(.+?)'+end,'iu'))?.[1];
   if(after)return cleanDescription(after);
   const on=text.match(new RegExp('\\bon\\s+(?!today\\b|20\\d\\d-)(.+?)'+end,'iu'))?.[1];
@@ -56,6 +56,7 @@ function parseFields(text,draft,group) {
   else if(!next.description&&amount!==null&&/\btransaction\s+(?:done|paid)\s+by\b/iu.test(text))next.description='Shared expense';
   const payer=text.match(/\b(?:paid by|payer(?: to| is)?)\s+(.+?)(?=[।,.!?;]|\s+(?:split|between|for|on)|$)/iu)?.[1]
     || text.match(/\btransaction\s+(?:done|paid)\s+by\s+(.+?)\s+(?:was|is|of|worth)\s+/iu)?.[1]
+    || text.match(/\btransaction?\s+to\s+be\s+added\s+(?:into|to)\s+(?:it|this group|the group)\s+is\s+by\s+(.+?)\s+(?:that\s+is\s+(?:of\s+)?|of\s+|worth\s+)/iu)?.[1]
     || text.match(/(?:^|[।.!?;,:])\s*(?:please\s+)?(?:add (?:an? )?expense\s*[:,-]?\s*)?([^।.!?;,:]+?)\s+(?:paid|spent|covered|ne|ने)\s+/iu)?.[1]
     || (/(?:^|[।.!?;,:]|\bke liye\s+|के लिए\s+)(?:maine|mene|मैंने|मैने)\s/iu.test(text)?'me':null);
   if(payer){next._payer=payer.trim();next.paidById=null;}

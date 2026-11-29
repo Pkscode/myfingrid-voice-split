@@ -9,11 +9,13 @@ const list = text => {
   return addMemberNames([],trim(text).replace(/\s+(?:ko\s+)?add\s+karo$|\s+को\s+जोड़ो$|\s+ko\s+jodo$/iu,'').split(/\s*(?:,|\band\b|\baur\b|और|\r?\n)\s*/iu).map(trim).filter(Boolean).join(','));
 };
 function groupParts(name,names){
-  const boundary=names.search(/(?:[.!।;]\s*|\s+(?:and then|then|and|aur|फिर|और)\s+)(?=(?:add\s+(?:an?\s+)?(?:expense|transaction)|split\b|divide\b|adding as\b|I (?:am|paid|spent)\b|[\p{L} ]+?\s+(?:paid|spent|covered)\b|maine\b|मैंने|खर्च))/iu);
+  const boundary=names.search(/(?:[.!।;]\s*|\s+(?:and then|then|and|aur|फिर|और)\s+)(?=(?:add\s+(?:an?\s+)?(?:expense|transaction)|(?:currently\s+)?(?:the\s+)?(?:only\s+)?transaction?\b|split\b|divide\b|adding as\b|I (?:am|paid|spent)\b|[\p{L} ]+?\s+(?:paid|spent|covered)\b|maine\b|मैंने|खर्च))/iu);
   return {kind:'group',name:trim(name),names:boundary<0?names:names.slice(0,boundary),expenseText:boundary<0?'':names.slice(boundary).replace(/^[.!।;\s]+|^(?:and then|then|and|aur|फिर|और)\s+/giu,'').trim()};
 }
 export function workspaceIntent(text){
-  const value=trim(text).replace(/^(?:(?:I want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
+  const value=trim(text).replace(/^(?:(?:so|okay|ok|well)[,\s]+)+/iu,'').replace(/^(?:(?:I want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
+  const narrative=value.match(/^(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group\s+(?:and\s+)?(?:it\s+will\s+contain|that\s+contains|containing)\s+(.+?)\s+and\s+(?:it\s+will\s+be\s+(?:named|called)|its\s+name\s+(?:will\s+be|is))\s+(?:as\s+)?(.+)$/iu);
+  if(narrative){const parts=groupParts('',narrative[2]);return {...parts,name:trim(parts.names),names:narrative[1]};}
   let named=value.match(/^(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group\s+with\s+(.+?)\s+(?:with\s+(?:the\s+)?name|named|called)\s+(.+)$/iu);
   if(named){const parts=groupParts('',named[2]);return {...parts,name:trim(parts.names),names:named[1]};}
   let m=value.match(/^(?:please\s+)?(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group(?:\s+(?:called|named))?(?:\s+(.*))?$/iu);
@@ -211,6 +213,7 @@ export class WorkspaceFlow extends VoiceFlow {
       return this.updateAction(this.actionField==='name'?text:this.operation.name,this.actionField==='members'?text:this.operation.memberNames);
     }
     if(this.mode==='target'){
+      if(workspaceIntent(text).kind==='group'){this.mode='route';this.phase='entry';this.actionChoices=[];return this.submit(text,ticket,skipGroup);}
       const group=this.findGroup(text);if(!group){this.say('unknown');return {};}
       return this.routeTo(this.routeIntent,group);
     }
