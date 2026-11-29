@@ -51,7 +51,7 @@
 
 - Owner-authorized private group creation: name and 2–20 member names only; preserve sample fixtures, stable IDs, explicit persona selection and guest-ledger isolation. This does not grant shared access or invite members.
 
-- Latest composer request: no language selector or Dictation Help disclosure. The rounded Add expense microphone button replaces Start microphone. Infer transcript language conservatively, preserve neutral-answer language and confidence/confirmation tickets, and show spoken Hindi/Hinglish in Latin letters with numeric amounts. Browser ASR uses a hi-IN hint, not guaranteed automatic audio language detection.
+- Latest composer request: no language selector or Dictation Help disclosure. The rounded Add expense microphone button replaces Start microphone. Infer transcript language conservatively, preserve neutral-answer language and confidence/confirmation tickets, and show spoken Hindi/Hinglish in Latin letters with numeric amounts. Browser ASR follows session transcript language (initial en-IN; Hindi/Hinglish hi-IN), not guaranteed automatic audio language detection.
 
 - Speaker picker uses a native dropdown labelled Who’s adding this expense?, without authentication warnings or identity button lists in the composer. Keep per-group memory, explicit selection and draft freezing. The LLM proposal remains planning only until the owner resumes it.
 
@@ -59,5 +59,7 @@
 
 - Group creation uses removable member chips. Accept comma-separated names, pasted new lines and Enter/Add; include any pending input on Create group. Keep 2–20 distinct full names, preserve input on validation/save errors and reuse canonical group persistence.
 
-- Latest owner scope: one primary Voice button routes group creation, member additions, navigation, balances/simplification and expense entry/correction through WorkspaceFlow. Keep Speak for fresh turns, manual alternatives and disabled read-aloud. New group/member changes need their own editable preview and exact confirmation; low confidence stays gated.
+- Latest owner scope: one primary Voice button routes group creation, member additions, navigation, balances/simplification and expense entry/correction through WorkspaceFlow. Keep press-to-speak/release-to-stop for fresh turns, manual alternatives and disabled read-aloud. New group/member changes need their own editable preview and exact confirmation; low confidence stays gated.
 - Membership confirmation upgrades a ledger to schema 2 with group versions and append-only stable member IDs; legacy schema 1 remains readable. Never modify historical expense IDs/shares or regenerate existing members. The dedicated Mumbai guest-ledger constraint accepts schema 1/2, with owner RLS/CAS unchanged. Rollback must retain a schema-2 reader. No automatic recording/STT provider or LLM is enabled.
+
+- Latest microphone request: hold to speak, release to stop, with a persistent lower-right phone footer. Keep the same button mounted through capture. Pointer cancel/lost capture, blur, hiding and closure abort; Space/Enter support hold/release and screen-reader activation may toggle. Never interpret interim words while held. Use cumulative segments, bounded finalization and mandatory review for uncertain/interrupted words; do not claim real Safari accuracy from controlled substitutes.

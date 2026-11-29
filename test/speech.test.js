@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSpeech } from '../public/speech.js';
 function fixture(supported=true){
-  const instances=[],texts=[],states=[],errors=[],timers=new Map(),spoken=[];
+  const instances=[],texts=[],states=[],errors=[],timers=new Map(),spoken=[],previews=[];
   class Recognition{constructor(){instances.push(this);}start(){}stop(){this.stopped=true;}abort(){this.aborted=true;}}
   let timerId=0;const durations=new Map();
   const host={...(supported?{SpeechRecognition:Recognition}:{}),setTimeout(fn,ms){const id=++timerId;timers.set(id,fn);durations.set(id,ms);return id;},clearTimeout(id){timers.delete(id);durations.delete(id);},speechSynthesis:{cancel(){spoken.length=0;},getVoices:()=>[{lang:'en-IN'},{lang:'hi-IN'}],speak:u=>spoken.push(u)},SpeechSynthesisUtterance:class{constructor(text){this.text=text;}}};
-  const speech=createSpeech(host,{onText:(...args)=>texts.push(args),onState:s=>states.push(s),onError:e=>errors.push(e)});
-  return {host,speech,instances,texts,states,errors,timers,durations,spoken};
+  const speech=createSpeech(host,{onText:(...args)=>texts.push(args),onState:s=>states.push(s),onError:e=>errors.push(e),onPreview:(...args)=>previews.push(args)});
+  return {host,speech,instances,texts,states,errors,timers,durations,spoken,previews};
 }
 const result=(text,confidence=.99)=>({resultIndex:0,results:[Object.assign([{transcript:text,confidence}],{isFinal:true})]});
 test('each listening turn uses its locale hint, delivers once and stops before text',()=>{
@@ -58,4 +58,37 @@ test('Stop retains the deadline when Safari never returns final words and ignore
   const f=fixture();f.speech.start();const r=f.instances[0];f.speech.finish();
   assert.equal(f.states.at(-1),'processing');r.onaudiostart();r.onspeechstart();assert.equal(f.states.at(-1),'processing');
   assert.equal(f.timers.size,1);f.timers.values().next().value();assert.equal(f.errors.length,1);assert.equal(f.states.at(-1),'idle');
+});
+
+const segments=(...items)=>({resultIndex:0,results:items.map(([text,final=true,confidence=.99])=>Object.assign([{transcript:text,confidence}],{isFinal:final}))});
+const beginHold=f=>{f.speech.start('en','hold-ticket',{hold:true});const r=f.instances[0];r.onaudiostart();return r;};
+test('hold streams cumulative words without interpreting them, release stops capture and delivers once',()=>{
+  const f=fixture(),r=beginHold(f);assert.equal(r.continuous,true);assert.equal(r.interimResults,true);assert.equal(r.lang,'en-IN');
+  r.onresult(segments(['Create a group',false]));assert.equal(f.texts.length,0);assert.equal(f.previews.at(-1)[0],'Create a group');
+  r.onresult(segments(['Create a group Party with',true],['Priyansh and Piyush',false]));
+  r.onresult(segments(['Create a group Party with',true],['Priyansh and Piyush and Shivam',true,.8]));assert.equal(f.texts.length,0);
+  const late=r.onresult;f.speech.finish();assert.equal(r.stopped,true);assert.equal(f.states.at(-1),'processing');r.onend();
+  assert.deepEqual(f.texts,[['Create a group Party with Priyansh and Piyush and Shivam',.8,'hold-ticket']]);late(segments(['confirm group']));assert.equal(f.texts.length,1);assert.equal(f.timers.size,0);
+});
+test('release with only interim words or missing final callback forces transcript review',()=>{
+  for(const final of [false,true]){const f=fixture(),r=beginHold(f);r.onresult(segments(['confirm expense',final]));f.speech.finish();
+    if(final)f.timers.values().next().value();else r.onend();assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
+  }
+});
+test('unknown confidence in any hold segment requires review and duplicate events do not duplicate words',()=>{
+  const f=fixture(),r=beginHold(f),event=segments(['group Party',true,.9],['with Priyansh and Piyush',true,0]);r.onresult(event);r.onresult(event);f.speech.finish();r.onend();assert.equal(f.texts[0][0],'group Party with Priyansh and Piyush');assert.equal(f.texts[0][1],null);
+});
+test('early release or cancellation cannot submit late words',()=>{
+  const f=fixture();f.speech.start('en','early',{hold:true});const r=f.instances[0],late=r.onresult;f.speech.finish();assert.match(f.errors[0],/not ready/);late(segments(['confirm expense']));assert.equal(f.texts.length,0);assert.equal(f.timers.size,0);
+  const g=fixture(),s=beginHold(g);s.onresult(segments(['confirm expense',false]));const end=s.onend;g.speech.stop();end();assert.equal(g.texts.length,0);
+});
+test('Safari ending while a button is held preserves captured words for review on release',()=>{
+  const f=fixture(),r=beginHold(f);r.onresult(segments(['create a group',true]));r.onend();assert.equal(f.texts.length,0);assert.equal(f.states.at(-1),'ended');f.speech.finish();assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
+});
+test('silence and finalization failures stop within bounded deadlines',()=>{
+  const f=fixture(),r=beginHold(f);f.speech.finish();f.timers.values().next().value();assert.equal(f.texts.length,0);assert.match(f.errors[0],/after release/);assert.equal(f.timers.size,0);
+  const g=fixture(),s=beginHold(g);s.onresult(segments(['a long held command',true]));g.timers.values().next().value();assert.equal(s.aborted,true);assert.equal(g.texts[0][1],null);assert.equal(g.texts.length,1);assert.equal(g.timers.size,0);
+});
+test('an interrupted recognition service preserves partial words behind the review gate',()=>{
+  const f=fixture(),r=beginHold(f);r.onresult(segments(['create a group Party',false]));r.onerror({error:'network'});assert.equal(f.texts[0][0],'create a group Party');assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
 });

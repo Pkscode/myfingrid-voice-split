@@ -1,8 +1,8 @@
 # Phase 4 command guide
 
-Choose a group and a fictional speaker first. Use the rounded **Add expense** microphone button or type into Your words. There is no language selector or Dictation Help dropdown. The app infers English, Hindi or Hinglish from the words and keeps short answers/names in the current language. Spoken Hindi/Hinglish uses Latin letters and numeric amounts, e.g. `maine 150 rupaye chai ke liye diye`. Typed Hindi retains Devanagari. Screen labels stay English and clarification text follows the inferred transcript language. Read-aloud is disabled completely.
+Choose a group and a fictional speaker first. Use **Hold to speak**: hold until “Speak now”, speak, then release to stop, or type into Your words. There is no language selector or Dictation Help dropdown. The app infers English, Hindi or Hinglish from the words and keeps short answers/names in the current language. Spoken Hindi/Hinglish uses Latin letters and numeric amounts, e.g. `maine 150 rupaye chai ke liye diye`. Typed Hindi retains Devanagari. Screen labels stay English and clarification text follows the inferred transcript language. Read-aloud is disabled completely.
 
-Browser recognition needs a language hint and currently uses `hi-IN` for Hindi/mixed speech. This is not guaranteed automatic audio-language identification. English/mixed recognition depends on the browser; review or type corrections. External device/Wispr dictation still works in the same text box, without an embedded API.
+Browser recognition needs a language hint and uses the current transcript language: initially `en-IN`, and `hi-IN` for Hindi/Hinglish. This is not guaranteed automatic audio-language identification. English/mixed recognition depends on the browser; review or type corrections. External device/Wispr dictation still works in the same text box, without an embedded API.
 
 ## Addition (Flatmates, adding as Priya)
 
@@ -71,7 +71,7 @@ Speaker choice is remembered per group only until page reload. “Guest member�
 
 ## Workspace commands from Voice
 
-Tap Voice, speak after the capture status appears, review the words and respond to one clarification at a time. The same box accepts typed commands. English controls remain available throughout.
+Hold the microphone, speak after “Speak now”, release, then review the words and respond to one clarification at a time. The same box accepts typed commands. English controls remain available throughout.
 
 | Task | English | Hindi / Hinglish |
 | --- | --- | --- |

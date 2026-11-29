@@ -153,7 +153,7 @@ legend { font-size: 13px; }
 #previewSummary { color: var(--ink); white-space: pre-line; margin-bottom: 12px; }
 #savePreview .field-hint { font-size: 11px; margin: 12px 0; }
 .preview-actions { display: grid; gap: 3px; }
-#expenseDialog[data-stage=preview] #startVoice { background: transparent; color: var(--moss); border-color: #b9c8b1; box-shadow: none; }
+
 #expenseDialog[aria-busy=true] #savePreview { opacity: .7; }
 .detail-amount { display: block; font-size: 36px; font-weight: 450; margin: 18px 0 24px; font-variant-numeric: tabular-nums; }
 #detailDialog .full { margin-top: 20px; }
@@ -275,3 +275,18 @@ body[data-view=activity] #createGroupButton { display:none; }
 #workspacePreview { border:1px solid var(--line); border-radius:20px; padding:18px; background:var(--glass); margin-bottom:18px; }
 #workspacePreview > label { margin-top:12px; }
 #workspacePreviewHint { margin-top:12px; }
+
+#expenseDialog { padding:0; overflow:hidden; }
+#expenseDialog[open] { display:flex; flex-direction:column; }
+.voice-dialog-body { padding:26px; min-height:0; overflow:auto; overscroll-behavior:contain; }
+#voiceDock { flex-shrink:0; display:grid; grid-template-columns:1fr auto; gap:8px 16px; margin:0; padding:12px 22px max(16px,env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#f5f8f2f5; }
+#voiceDock #voiceStatus { grid-column:1 / -1; margin:0; text-align:right; font-size:12px; }
+#voiceDock #cancelEntry { justify-self:start; }
+#voiceDock #startVoice { min-width:166px; min-height:56px; justify-self:end; padding:14px 20px; }
+#addExpenseButton, #startVoice { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#startVoice[data-held=true] { background:#1d3c27; box-shadow:0 0 0 4px #d7c39280; transform:none; }
+#voiceStatus:is([data-state=listening],[data-state=speech]) { color:var(--moss); font-weight:650; }
+@media(max-width:700px) {
+  .voice-dialog-body { padding:21px; }
+  #voiceDock { padding-left:18px; padding-right:max(18px,env(safe-area-inset-right)); }
+}

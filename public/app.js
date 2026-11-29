@@ -3,6 +3,7 @@ import { balanceText } from './conversation.js';
 import { WorkspaceFlow } from './workspace-voice.js';
 import { memberName, prompt, previewText } from './language.js';
 import { createSpeech } from './speech.js';
+import { bindHoldToSpeak } from './hold-to-speak.js';
 import { prepareWords } from './auto-language.js';
 import { connectCloud, cloudEnabled } from './cloud.js';
 import { parseMoney } from './numbers.js';
@@ -161,10 +162,14 @@ function syncForm(value) {
 }
 const speech=createSpeech(window,{
   onText(text,confidence,ticket){if(!flow || ticket?.generation!==flow.generation)return;text=prepareTranscript(text,true);$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
+  onPreview(text,ticket){if(flow&&ticket?.generation===flow.generation)$('transcript').value=prepareWords(text,{spoken:true,fallback:language}).text;},
   onState(status){
-    const messages={starting:'Starting microphone… Allow access if asked.',listening:'Microphone connected. Speak now…',speech:'Speech detected…',processing:'Waiting for your words…',idle:'Microphone off'};
+    const active=['starting','listening','speech','ended'].includes(status);
+    const messages={starting:'Starting… keep holding. Allow access if asked.',listening:'Speak now. Release when finished.',speech:'Hearing speech… release when finished.',ended:'Microphone stopped. Release to review captured words.',processing:'Processing your words…',idle:'Hold, wait for “Speak now”, then speak and release.'};
     $('voiceStatus').textContent=messages[status] || messages.idle;$('voiceStatus').dataset.state=status;
-    $('stopVoice').hidden=!['starting','listening','speech'].includes(status);$('startVoice').hidden=status!=='idle';
+    $('startVoice').hidden=false;$('startVoice').disabled=status==='processing'||saving;
+    $('startVoice').setAttribute('aria-pressed',String(active));$('holdVoiceLabel').textContent=status==='starting'?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
+    $('transcript').readOnly=active||status==='processing';$('useTranscript').disabled=active||status==='processing'||saving;
   },
   onError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
 });
@@ -246,7 +251,7 @@ function startEntry(event, expense=null) {
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
   $('transcript').value='';$('voiceMemberInput').value='';$('micPrivacy').hidden=true;
   $('manualDetails').open=false;$('commandForm').hidden=false;syncForm(expense);showFlow();
-  $('voiceStatus').textContent=speech.supported?'Microphone off':'Browser speech unavailable. Type or use device dictation.';
+  $('voiceStatus').textContent=speech.supported?'Hold, wait for “Speak now”, then speak and release.':'Browser speech unavailable. Type or use device dictation.';
   openDialog($('expenseDialog'),event);
 }
 function switchMember(){
@@ -265,7 +270,10 @@ $('entryGroup').addEventListener('change',()=>{
   if(flow.dirty || manualDirty || flow.pending){$('entryGroup').value=flow.groupId;flow.message=prompt('finish',language);showFlow();return;}
   flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:true,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language});syncForm();showFlow();
 });
-$('addExpenseButton').addEventListener('click',event=>{startEntry(event);if(micConsent)startMicrophone();else $('micPrivacy').hidden=false;});
+bindHoldToSpeak([$('addExpenseButton'),$('startVoice')],{
+  begin(source){if(saving)return false;if(source===$('addExpenseButton'))startEntry();return startMicrophone();},
+  finish:()=>speech.finish(),cancel:()=>speech.stop(),captureTarget:()=>$('startVoice')
+});
 $('editExpense').addEventListener('click',event=>{$('detailDialog').close();startEntry(event,selectedExpense);});
 $('transcriptForm').onsubmit=event=>{
   event.preventDefault();speech.stop();flow.invalidate();
@@ -273,11 +281,21 @@ $('transcriptForm').onsubmit=event=>{
   $('transcript').value=prepareTranscript($('transcript').value);
   handle(flow.pending?flow.acceptTranscript($('transcript').value):flow.submit($('transcript').value));
 };
-function startMicrophone(){if(!flow || saving)return;if(flow.workspaceAction&&$('voiceMemberInput').value.trim()&&!addVoiceMembers())return;if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}speech.start('auto',flow.ticket());}
-$('startVoice').onclick=()=>{if(!micConsent){$('micPrivacy').hidden=false;return;}startMicrophone();};
-$('allowMicrophone').onclick=()=>{micConsent=true;$('micPrivacy').hidden=true;startMicrophone();};
+function startMicrophone(){
+  if(!flow||saving)return false;
+  if(!micConsent){$('micPrivacy').hidden=false;return false;}
+  if(flow.workspaceAction&&$('voiceMemberInput').value.trim()&&!addVoiceMembers())return false;
+  if(manualDirty){flow.message=prompt('finish',language);showFlow();return false;}
+  if(flow.message===prompt('speechError',language)){
+    if(flow.mode==='route')flow.say('welcome');
+    else if(flow.workspaceAction)flow.say(flow.phase==='preview'?'review':flow.actionField==='name'?'groupName':'members');
+    else flow.message=prompt(flow.phase==='clarification'?flow.session?.field:flow.phase,language);
+    showFlow();
+  }
+  speech.start(language,flow.ticket(),{hold:true});return speech.supported;
+}
+$('allowMicrophone').onclick=()=>{micConsent=true;$('micPrivacy').hidden=true;$('startVoice').focus();$('voiceStatus').textContent='Ready. Hold the microphone button, wait for “Speak now”, then speak and release.';};
 $('keepTyping').onclick=()=>{$('micPrivacy').hidden=true;$('transcript').focus();};
-$('stopVoice').onclick=()=>speech.finish();
 $('cancelEntry').onclick=()=>{if(!saving)$('expenseDialog').close();};
 $('commandForm').oninput=()=>{
   speech.dispose();flow.invalidate();manualDirty=true;
