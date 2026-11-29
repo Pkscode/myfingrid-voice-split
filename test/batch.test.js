@@ -7,6 +7,21 @@ import {validateInterpretation} from '../public/ai-fields.js';
 import {load,persist} from '../public/storage.js';
 import {command,proposal} from './fixtures/batch.js';
 const fixture=()=>{const state=seedState();return new WorkspaceFlow({state,groups:state.groups,groupId:'flat',requestId:'batch-test',actors:new Map()});};
+test('the exact repair phrase retains its participants even when the model clips the quoted clause',()=>{
+ for(const clipped of [false,true])for(const participants of [null,[]]){
+  const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush Paid for Repair worth 500 to be split between piyush and shivam',words='Create test with Priyansh, Piyush and Shivam. '+one+two,p=proposal();
+  p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:clipped?'Piyush Paid for Repair worth 500':two,description:'Repair',participantTexts:participants};
+  const f=fixture();f.receiveInterpretation(p,words,f.ticket(),true);assert.deepEqual(f.batch.errors,['','']);assert.deepEqual(f.batch.drafts[1].participants.map(id=>f.group.members.find(m=>m.id===id).name),['Piyush','Shivam']);assert.deepEqual(validateBatchDraft(f.batch.drafts[1],f.groups).map(s=>s.amount),[25000,25000]);assert.equal(f.ledger.expenses.length,4);
+ }
+});
+test('extended expense evidence keeps independent subsets and blocks unknown or unsupported trailing splits',()=>{
+ const one='Priyansh paid 900 rupees for dinner',two='Piyush Paid for Repair worth 500',p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner',participantTexts:[]};p.expenses[1]={...p.expenses[1],sourceText:two,description:'Repair',participantTexts:[]};
+ const intro='Create test with Priyansh, Piyush and Shivam. ',prefix=intro+one+' split equally between Priyansh and Piyush. '+two;
+ const words=prefix+' to be split between piyush and shivam',f=fixture();f.receiveInterpretation(p,words,f.ticket());assert.deepEqual(f.batch.errors,['','']);assert.deepEqual(f.batch.drafts.map(d=>d.participants.map(id=>f.group.members.find(m=>m.id===id).name)),[['Priyansh','Piyush'],['Piyush','Shivam']]);
+ const unknown=fixture(),bad=prefix+' to be split between Piyush, Shivam and Rohan';unknown.receiveInterpretation(p,bad,unknown.ticket());assert.ok(unknown.batch.errors[1]);assert.equal(unknown.confirmPreview(bad).saveBatch,undefined);
+ assert.throws(()=>validateInterpretation(p,prefix+' to be split unequally between Piyush and Shivam'),/Unsupported split/);
+ assert.throws(()=>validateInterpretation(p,words+' and 700 for another expense'),/omitted/);
+});
 test('exact reported command builds two independent unsaved expenses and saves one snapshot only after confirmation',()=>{
  const f=fixture(),before=canonicalJson(f.ledger);const result=f.receiveInterpretation(proposal(),command,f.ticket(),true);assert.equal(result.batchPreview,true);assert.equal(f.phase,'preview');assert.equal(f.batch.drafts.length,2);assert.deepEqual(f.batch.errors,['','']);assert.equal(canonicalJson(f.ledger),before);
  assert.deepEqual(f.batch.drafts.map(d=>validateBatchDraft(d,f.groups).map(s=>s.amount)),[[30000,30000,30000],[25000,25000]]);assert.equal(f.submit('confirm expense').saveBatch,undefined);assert.equal(f.submit('yes').saveBatch,undefined);

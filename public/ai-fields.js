@@ -38,11 +38,11 @@ export function validateInterpretation(value,text){
   }
   if(value.expenses?.length){
     if(value.expenses.length<2||value.expense!==null||!['create_group','expense'].includes(value.kind))throw Error('Invalid expense batch.');
-    let cursor=0,remainder=text;const normalized=structuredClone(value);
+    let cursor=0,remainder=text;const normalized=structuredClone(value),starts=[];
     for(const [index,item] of normalized.expenses.entries()){
       object(item,['sourceText',...Object.keys(expenseProperties)]);
       if(typeof item.sourceText!=='string'||!item.sourceText.trim()||item.sourceText.length>800)throw Error('Missing expense evidence.');
-      const start=text.indexOf(item.sourceText,cursor);if(start<0)throw Error('Each expense needs separate, unchanged words in order.');cursor=start+item.sourceText.length;
+      const start=text.indexOf(item.sourceText,cursor);if(start<0)throw Error('Each expense needs separate, unchanged words in order.');starts.push(start);cursor=start+item.sourceText.length;
       const {sourceText,...expense}=item;
       const groupWide=/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|\b(?:among|between)\s+(?:(?:all|the)\s+)*(?:group\s+)?members\b|सभी|सब लोग/iu.test(sourceText);
       const unqualifiedEqual=/\b(?:equal(?:ly)?|evenly|barabar|samaan)\b|बराबर|समान/iu.test(sourceText)&&!(/\b(?:between|among|with|beech|mein)\b|बीच|में/u.test(sourceText));
@@ -55,6 +55,12 @@ export function validateInterpretation(value,text){
     if(declared){const count=parseMoney(declared.replace(/\s+(?:transactions?|expenses?|kharch[ae]|खर्च)$/iu,''))/100;if(count!==value.expenses.length)throw Error('Some requested expenses were omitted.');remainder=remainder.replace(declared,' ');}
     for(const name of [value.groupName,...value.memberNames].filter(Boolean))remainder=remainder.replaceAll(name,' ');
     if(/\d/u.test(digits(remainder))||amountIn(remainder)!==null)throw Error('Some amount or expense words were omitted.');
+    // Quotes can end before the spoken split; retain its tail without crossing the next expense.
+    for(const [index,item] of normalized.expenses.entries()){
+      item.sourceText=text.slice(starts[index],starts[index+1]??text.length);
+      const {sourceText,...expense}=item;
+      try{validateInterpretation({kind:value.kind,groupName:null,memberNames:[],speakerText:null,expense},sourceText);}catch(error){error.batchIndex=index+1;throw error;}
+    }
     return normalized;
   }
   if(isMultiExpenseCommand(text)&&value.kind!=='unknown')throw Error('Multiple requested expenses need separate proposals.');

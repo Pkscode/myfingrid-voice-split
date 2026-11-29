@@ -41,6 +41,6 @@ test('an unfinished expense keeps its payer, shows blank unknown fields and bloc
 
 
 test('the repair review preselects Piyush/Shivam and displays INR 250 each without manual input',()=>{
- const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush paid 500 rupees for repair split equally between Piyush and Shivam only.',words='Create test with Priyansh, Piyush and Shivam. '+one+two;const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:two,description:'repair'};
+ const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush Paid for Repair worth 500 to be split between piyush and shivam',words='Create test with Priyansh, Piyush and Shivam. '+one+two;const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:'Piyush Paid for Repair worth 500',description:'Repair',participantTexts:[]};
  const f=fixture(words,p),card=f.$('batchExpenses').children[1],selected=card.querySelectorAll('[name=participants]:checked').map(input=>f.flow.group.members.find(m=>m.id===input.value).name);assert.deepEqual(selected,['Piyush','Shivam']);assert.deepEqual(card.querySelector('.batch-shares').children.map(n=>n.textContent),['₹250','₹250']);assert.equal(f.$('confirmBatch').disabled,false);assert.equal(f.flow.ledger.expenses.length,4);
 });
