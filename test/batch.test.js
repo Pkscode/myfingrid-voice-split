@@ -83,9 +83,9 @@ test('the canonical provider list and identical redundant legacy batch field pre
 });
 
 test('grounded Piyush/Shivam AI participants survive unresolved rule-parser connectors in the repair preview',()=>{
- for(const ending of ['Piyush and Shivam only','Piyush Shivam','Piyush aur Shivam hi']){
+ for(const ending of ['Piyush and Shivam only','Piyush Shivam','Piyush aur Shivam hi'])for(const participants of [['Piyush','Shivam'],null]){
   const one='Priyansh paid 900 rupees for dinner split equally among everyone.',two='Piyush paid 500 rupees for repair split equally between '+ending+'.',words='Create test with Priyansh, Piyush and Shivam. '+one+two;
-  const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:two,description:'repair'};const f=fixture();f.receiveInterpretation(p,words,f.ticket(),true);
+  const p=proposal();p.expenses[0]={...p.expenses[0],sourceText:one,description:'dinner'};p.expenses[1]={...p.expenses[1],sourceText:two,description:'repair',participantTexts:participants};const f=fixture();f.receiveInterpretation(p,words,f.ticket(),true);
   assert.deepEqual(f.batch.errors,['','']);assert.deepEqual(f.batch.drafts[1].participants.map(id=>f.group.members.find(m=>m.id===id).name),['Piyush','Shivam']);assert.deepEqual(validateBatchDraft(f.batch.drafts[1],f.groups).map(s=>s.amount),[25000,25000]);assert.equal(f.ledger.groups.length,3);assert.equal(f.ledger.expenses.length,4);
  }
 });
