@@ -306,3 +306,9 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - npm ci, all 126 tests, syntax checks, static build and whitespace checks passed. Added release-before-results/results-before-release, buffered errors, cancellation/late-result and adapter-to-review integration cases. Existing speech lifecycle, pointer/keyboard, multilingual parser, exact math, attribution, immutable persistence and cloud tests remain passing.
 - Attempted a native Chrome controlled speech fixture, but the test tab rendered blank with no page AX content even after reload; visual behavior was not verified. Closed the task tab and stopped the test-only server. The substituted recognition, audit code and screenshot references stay local/ignored. No actual microphone, phone gesture or speech-accuracy claim is made for this release.
 - No dependencies, LLM, speech provider, read-aloud, authentication, schema or cloud-setting changes. Release uses existing GitHub Docker CI and Git-connected Vercel Mumbai deployment.
+
+
+## 29 November 2026 — Transcript acceptance label
+
+- Renamed the visible transcript acceptance button from Use these words to Good to go, matching the owner’s screenshot request. Updated its English/Hindi/Hinglish instruction copy and current command documentation. Spoken acceptance phrases and save/confirmation behavior remain unchanged.
+- Copy-only change; no new tests needed. Existing test suite, syntax/build and Docker CI verify publication. No actual microphone or visual browser check was performed for this label edit.

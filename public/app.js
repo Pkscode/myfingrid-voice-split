@@ -227,7 +227,7 @@ function showFlow() {
   $('entryMember').disabled=saving || Boolean(flow.pending) || (flow.phase!=='identity' && (flow.dirty || manualDirty));
   $('manualDetails').hidden=workspace || (!name&&!flow.draft&&!manualDirty) || flow.phase==='preview' || flow.phase==='saving';
   $('assistantText').textContent=flow.message;$('assistantText').hidden=!workspace && flow.phase==='identity' && !flow.pending;$('assistantDetail').textContent=flow.detail;
-  $('useTranscript').textContent=flow.pending?'Use these words':'Continue';
+  $('useTranscript').textContent=flow.pending?'Good to go':'Continue';
   $('useTranscript').hidden=Boolean(flow.pending?.previewed&&!flow.wordsChanged);
   $('transcript').placeholder=workspace?'Create a group called Goa trip with Priya and Rahul Sharma.':language==='hinglish'?'Maine 150 rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.':language==='hi'?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
   $('clarificationChoices').replaceChildren(...(flow.pending || flow.phase==='identity'?[]:flow.choices).map(choice=>{
