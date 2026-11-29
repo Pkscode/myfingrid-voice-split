@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { server } from '../server.mjs';
 
+delete process.env.GROQ_API_KEY;
 let base;
 let outside;
 const link = new URL('../public/test-outside.js', import.meta.url);
@@ -46,4 +47,10 @@ test('private files, traversal, malformed URLs and escaping symlinks are exclude
   for (const path of ['/package.json', '/server.mjs', '/.git/config', '/.openai/hosting.json', '/%2e%2e%2fserver.mjs', '/%2eprivate.js', '/%ZZ', '/test-outside.js']) {
     assert.equal((await fetch(base + path)).status, 404, path);
   }
+});
+
+test('optional AI endpoint reports key not set and never exposes server modules',async()=>{
+ assert.deepEqual(await(await fetch(base+'/api/interpret')).json(),{enabled:false});
+ const response=await fetch(base+'/api/interpret',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(response.status,503);assert.match((await response.json()).error,/key not set/);
+ for(const path of ['/lib/groq.js','/api/interpret.js','/.env.local'])assert.equal((await fetch(base+path)).status,404);
 });

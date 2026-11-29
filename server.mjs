@@ -1,4 +1,6 @@
 import { createServer } from 'node:http';
+import {Readable} from 'node:stream';
+import {handleInterpretation} from './lib/interpret-endpoint.js';
 import { readFile, realpath } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep, extname } from 'node:path';
@@ -10,6 +12,11 @@ export const server = createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://jedpanaruusromvzvuzv.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+  if(req.url?.split('?')[0]==='/api/interpret'){
+    try{const request=new Request('http://'+req.headers.host+req.url,{method:req.method,headers:req.headers,...(!['GET','HEAD'].includes(req.method)?{body:Readable.toWeb(req),duplex:'half'}:{})});const response=await handleInterpretation(request);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));}
+    catch{res.writeHead(400,{'Content-Type':'application/json'});res.end('{"error":"Invalid command request."}');}
+    return;
+  }
   if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

@@ -22,7 +22,7 @@ Compose’s localhost address is for local evaluation. For microphone use from a
 
 ## Optional public demo: Vercel
 
-Vercel serves this application as static HTML/CSS/JavaScript. No framework migration or secret key is needed for the main screen. The configured production build additionally uses private Supabase guest backup in Mumbai; an unconfigured build stays local. It publishes the same `public/` assets copied by the build, rather than starting this repository’s Docker Compose stack.
+Vercel serves the interface as static HTML/CSS/JavaScript and the optional `/api/interpret` Groq endpoint as a Node Function. No framework migration or secret key is needed for the main screen. The configured production build additionally uses private Supabase guest backup in Mumbai; an unconfigured build stays local. It publishes the same `public/` assets copied by the build, rather than starting this repository’s Docker Compose stack.
 
 Prepared settings in `vercel.json`:
 
@@ -60,6 +60,10 @@ Supabase project `jedpanaruusromvzvuzv` is dedicated to Voice Split in Mumbai; t
 
 Production Vercel build settings contain the public project URL and publishable key. Previews remain a key-free/local mode unless the owner explicitly configures those same public settings there. The build emits public cloud-config.js and a bundled SDK; Docker has no cloud credentials and still opens the full local main flow with one Compose command.
 
-`regions: ["bom1"]` selects Mumbai for Vercel functions (there are currently no application server functions). It does not constrain Vercel’s global static CDN or external browser speech services to India. Supabase primary ledger storage is Mumbai; this setup is not a claim that every CDN, control-plane, build, browser speech or network operation stays inside India.
+`regions: ["bom1"]` selects Mumbai for Vercel functions (the optional interpretation endpoint uses this region). It does not constrain Vercel’s global static CDN or external browser speech services to India. Supabase primary ledger storage is Mumbai; this setup is not a claim that every CDN, control-plane, build, browser speech or network operation stays inside India.
 
 For a local configured build, run npm ci, set the two public settings, run npm run build and start with `SERVE_DIST=1 PORT=8081 npm start`. This serves dist with the same client configuration as production. Keep public/cloud-config.js empty in source for a key-free checkout. Default `npm start` serves public and stays local.
+
+## Optional Groq key
+
+Set `GROQ_API_KEY` in Vercel project Settings → Environment Variables → Production, then redeploy. Keep it server-only, with no public prefix. Local development loads the ignored `.env.local`; Compose can forward it with `docker compose --env-file .env.local up --build`. The image does not bake in any key. See [GROQ_SETUP.md](GROQ_SETUP.md) for guest authentication, durable usage limits, Free-plan limits and external data processing. Without the key, GET `/api/interpret` reports `enabled: false` and the ledger/rule parser/manual form still work.

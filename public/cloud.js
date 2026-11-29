@@ -28,6 +28,6 @@ export async function connectCloud(storage,onStatus,onRestore) {
       writeMeta:value=>storage.setItem(CLOUD_META_KEY,JSON.stringify(value)),onStatus,onRestore});
     // Web Locks also protect backup compare-and-swap metadata across this origin's tabs.
     const lockedSync=()=>globalThis.navigator?.locks?globalThis.navigator.locks.request(CLOUD_META_KEY,()=>sync.sync()):sync.sync();
-    await lockedSync();return {sync:lockedSync,restore:sync.restore};
+    await lockedSync();return {sync:lockedSync,restore:sync.restore,async getAccessToken(){const {data,error}=await client.auth.getSession();if(error)throw error;return data.session?.access_token||null;}};
   }catch{onStatus('error');return null;}
 }

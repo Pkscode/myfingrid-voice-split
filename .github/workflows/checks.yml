@@ -24,6 +24,7 @@ jobs:
           curl --fail http://127.0.0.1:8080/health
           curl --fail http://127.0.0.1:8080/ | grep 'Local ledger'
           curl --fail http://127.0.0.1:8080/app.js
+          curl --fail http://127.0.0.1:8080/api/interpret | grep '"enabled":false'
       - name: Container logs and cleanup
         if: always()
         run: |

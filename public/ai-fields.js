@@ -1,0 +1,44 @@
+import {parseMoney,amountIn} from './numbers.js';
+import {clean,digits,normalizedName,isSelfReference,mentionedGroups,memberName} from './language.js';
+import {prepareWords} from './auto-language.js';
+const nullable={type:['string','null']};
+export const interpretationSchema={type:'object',additionalProperties:false,required:['kind','groupName','memberNames','speakerText','expense'],properties:{
+  kind:{type:'string',enum:['create_group','add_members','expense','unknown']},groupName:nullable,memberNames:{type:'array',items:{type:'string'}},speakerText:nullable,
+  expense:{anyOf:[{type:'null'},{type:'object',additionalProperties:false,required:['amountText','description','payerText','participantTexts','splitMethod','dateText'],properties:{amountText:nullable,description:nullable,payerText:nullable,participantTexts:{anyOf:[{type:'null'},{type:'array',items:{type:'string'}}]},splitMethod:{type:['string','null'],enum:['equal','unsupported',null]},dateText:nullable}}]}
+}};
+function object(value,keys){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==keys.length||keys.some(key=>!Object.hasOwn(value,key)))throw Error('Invalid interpretation format.');}
+const string=(value,max)=>value===null||(typeof value==='string'&&value.trim().length>0&&value.length<=max);
+export function appears(value,text){
+  const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const forms=s=>[clean(s),normalizedName(s),clean(prepareWords(s,{spoken:true}).text)];
+  return forms(value).some(name=>forms(text).some(source=>new RegExp('(?:^|[^\\p{L}\\p{N}])'+escape(name)+'(?=$|[^\\p{L}\\p{N}])','u').test(source)));
+}
+export function validateInterpretation(value,text){
+  object(value,['kind','groupName','memberNames','speakerText','expense']);
+  if(!['create_group','add_members','expense','unknown'].includes(value.kind)||!string(value.groupName,60)||!string(value.speakerText,60)||!Array.isArray(value.memberNames)||value.memberNames.length>20||value.memberNames.some(n=>!string(n,60)||n===null||!appears(n,text)))throw Error('Unverified group or member names.');
+  if(value.kind==='create_group'&&value.groupName&&!appears(value.groupName,text))throw Error('The group name was not in your words.');
+  if(value.speakerText){
+    const identity=text.match(/(?:^|[.!।,]\s*)(?:adding as|I am|I'm|this is|main|मैं)\s+([^.!।,]+)/iu)?.[1];
+    if(!identity||!appears(value.speakerText,identity))throw Error('Speaker identity was not explicitly supplied.');
+  }
+  const expense=value.expense;if(expense===null){if(value.kind==='create_group'&&amountIn(text)!==null)throw Error('The expense was omitted.');return structuredClone(value);}
+  object(expense,['amountText','description','payerText','participantTexts','splitMethod','dateText']);
+  if(!string(expense.amountText,100)||!string(expense.description,120)||!string(expense.payerText,60)||!string(expense.dateText,80)||![null,'equal','unsupported'].includes(expense.splitMethod)||!(expense.participantTexts===null||Array.isArray(expense.participantTexts)&&expense.participantTexts.length<=20&&expense.participantTexts.every(n=>string(n,60)&&n!==null)))throw Error('Invalid expense fields.');
+  if(expense.description&&!appears(expense.description,text))throw Error('The description was not in your words.');
+  for(const name of [expense.payerText,...expense.participantTexts||[]].filter(Boolean)){
+    if(isSelfReference(name)){if(!text.split(/[\s,।.!?;]+/u).some(isSelfReference)&&!(/\b(?:split|share|divide)\b.*\bwith\b/iu.test(text)))throw Error('Unverified personal reference.');}
+    else if(/^(?:everyone|all members)$/iu.test(name)){if(value.kind!=='create_group'&&!/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|सभी|सब लोग/iu.test(text))throw Error('Participants were not explicit.');}
+    else if(!appears(name,text))throw Error('A named person was not in your words.');
+  }
+  if(expense.amountText){
+    const amount=parseMoney(expense.amountText),source=amountIn(text);
+    const numbers=[...digits(text).replace(/\b20\d\d-\d\d-\d\d\b/g,' ').matchAll(/(?<![\p{L}\p{N}])\d[\d,]*(?:\.\d+)?(?![\p{L}\p{N}])/gu)].map(m=>parseMoney(m[0]));
+    if(source!==null?source!==amount:numbers.length!==1||numbers[0]!==amount)throw Error('The amount could not be verified against your words.');
+  }
+  if(expense.splitMethod!=='unsupported'&&/\b(?:unequal|unequally|percent|percentage|half|quarter|not equally|do not split|barabar nahi|barabar mat|except|excluding|without|chhodkar)\b|%|प्रतिशत|असमान|बराबर\s+(?:नहीं|मत)|छोड़कर/iu.test(text))throw Error('Unsupported split intent.');
+  return structuredClone(value);
+}
+export function interpretationContext(flow,text=''){
+  const relevant=mentionedGroups(text,flow.ledger.groups);
+  return {transcript:'',today:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),groups:flow.ledger.groups.filter(g=>flow.contextGroup&&g.id===flow.groupId||relevant.some(r=>r.id===g.id)).map(g=>({id:g.id,name:g.name})),contextGroup:flow.contextGroup?{id:flow.group.id,name:flow.group.name,members:flow.group.members.map(m=>({name:memberName(m)})),speaker:flow.actorId?memberName(flow.group.members.find(m=>m.id===flow.actorId)):null}:null};
+}

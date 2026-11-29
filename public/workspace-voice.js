@@ -2,6 +2,8 @@ import {VoiceFlow,advance,begin} from './conversation.js';
 import {clean, isCancel, isConfirm, isBalanceQuery, isSelfReference, mentionedGroups, matchMember, normalizedName, prompt} from './language.js';
 import {addMemberNames} from './member-entry.js';
 import {commitGroup,commitMembers,commitDraft} from './domain.js';
+import {parseMoney} from './numbers.js';
+import {validateInterpretation} from './ai-fields.js';
 
 const trim = text => text.trim().replace(/^[,।.!\s]+|[,।.!\s]+$/gu,'');
 const list = text => {
@@ -55,6 +57,52 @@ export class WorkspaceFlow extends VoiceFlow {
   get dirty(){return Boolean(this.operation)||super.dirty;}
   get choices(){return this.mode==='expense'?super.choices:this.actionChoices;}
   get workspaceAction(){return this.operation;}
+  canInterpret(text=''){return !this.pending&&!this.expense&&!this.session&&!this.operation&&!['preview','saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!isBalanceQuery(text)&&!['groups','activity','about','open','simplify','correction'].includes(workspaceIntent(text).kind);}
+  receiveInterpretation(value,text,ticket,uncertain=false){
+    if(ticket?.generation!==this.generation||!this.canInterpret())return {};
+    const proposal=validateInterpretation(value,text),before=structuredClone({...this});
+    const candidate=Object.assign(Object.create(Object.getPrototypeOf(this)),structuredClone(before));
+    candidate.applyingAI=true;
+    const action=candidate.applyInterpretation(proposal,text);candidate.applyingAI=false;
+    if(proposal.kind==='unknown')return {};
+    const actors=this.actors;Object.assign(this,candidate);this.actors=actors;this.invalidate();
+    if(uncertain){this.pending={text,ticket,ai:true,previewed:this.phase==='preview',before,message:this.message};this.message=this.phase==='preview'?'Are these words correct? Check the AI-assisted preview, then confirm and save. Nothing is saved yet.':prompt('review',this.language);}
+    else if(this.actorId)this.actors.set(this.groupId,this.actorId);
+    return action;
+  }
+  applyInterpretation(value,text){
+    this.aiProposal=value;this.aiText=text;
+    if(value.kind==='create_group'){
+      this.mode='group';this.operation={kind:'group',requestId:this.requestId,name:'',memberNames:[]};
+      this.aiExpense=value.expense;this.expenseText=value.expense?text:'';
+      return this.updateAction(value.groupName||'',value.memberNames);
+    }
+    const explicit=value.groupName?this.findGroup(value.groupName):null;
+    const group=explicit&&(this.contextGroup&&explicit.id===this.groupId||mentionedGroups(text,this.groups).some(g=>g.id===explicit.id))?explicit:this.contextGroup?this.group:null;
+    if(value.kind==='add_members'){
+      const intent={kind:'members',names:value.memberNames};return group?this.routeTo(intent,group):this.askGroup(intent);
+    }
+    if(!value.expense)throw Error('No proposed expense.');
+    if(!group)return this.askGroup({kind:'aiExpense',proposal:value,text});
+    this.groupId=group.id;this.actorId=this.actors.get(group.id)||null;this.mode='expense';return this.populateAIExpense(value.expense,text,value.speakerText);
+  }
+  populateAIExpense(value,text,speakerText=this.aiProposal?.speakerText){
+    if(speakerText){const people=matchMember(speakerText,this.group);if(people.length!==1)throw Error('Clarify the speaker’s full name.');if(this.actorId&&this.actorId!==people[0].id)throw Error('Finish the draft before switching speaker.');this.actorId=people[0].id;}
+    const source=this.aiManual?{date:value.dateText,needsDate:false}:begin(text,this.groupId,this.groups,this.requestId,null,this.actorId,this.language).draft;
+    const compound=this.operation?.kind==='group';
+    const sourcePayer=source._payer&&matchMember(source._payer,this.group,this.actorId),modelPayer=value.payerText&&matchMember(value.payerText,this.group,this.actorId);
+    if(sourcePayer?.length===1&&modelPayer?.length===1&&sourcePayer[0].id!==modelPayer[0].id)throw Error('Payer disagrees with the explicit words.');
+    const draft={groupId:this.groupId,requestId:this.requestId,actorId:this.actorId||undefined,amount:value.amountText?parseMoney(value.amountText):source.amount,description:value.description||source.description||(compound?'Shared expense':''),paidById:null,participants:null,_payer:isSelfReference(source._payer||'')?source._payer:value.payerText||source._payer,_names:source._names||value.participantTexts||(compound?['everyone']:null),method:value.splitMethod||source.method||(compound?'equal':null),date:source.date,needsDate:source.needsDate||Boolean(value.dateText&&!/^20\d\d-\d\d-\d\d$/.test(value.dateText))};
+    if(value.dateText&&/^20\d\d-\d\d-\d\d$/.test(value.dateText)){if(!this.aiManual&&!text.includes(value.dateText))draft.needsDate=true;else draft.date=value.dateText;}
+    this.session=value.splitMethod==='unsupported'?{draft:{...draft,method:null},ready:false,field:'method',choices:[],prompt:prompt('unsupported',this.language),detail:'Only equal splits are supported.'}:advance(draft,this.groups,this.language);
+    this.mode='expense';this.phase=this.session.ready?'preview':this.session.field==='identity'?'identity':'clarification';this.message=this.session.prompt;this.detail=this.session.detail;this.revision++;
+    return this.session.ready?{preview:true}:{};
+  }
+  manual(draft){
+    const action=super.manual(draft);
+    if(this.aiExpense){const name=id=>this.group.members.find(member=>member.id===id)?.name;this.aiManual=true;this.aiExpense={amountText:(draft.amount/100).toFixed(2),description:draft.description,payerText:name(draft.paidById),participantTexts:draft.participants.map(name),splitMethod:'equal',dateText:draft.date};}
+    return action;
+  }
   receiveSpeech(text,confidence,ticket){
     if(ticket?.generation===this.generation&&!this.pending&&!['saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!Object.values(confirmations).some(regex=>regex.test(clean(text)))&&(confidence===null||!Number.isFinite(confidence)||confidence<.65)){
       // A complete tentative preview lets the same explicit click approve the words and the result.
@@ -70,15 +118,15 @@ export class WorkspaceFlow extends VoiceFlow {
   }
   acceptTranscript(edited){
     const pending=this.pending;
-    if(!pending?.previewed)return super.acceptTranscript(edited);
+    if(!pending?.previewed&&!pending?.ai)return super.acceptTranscript(edited);
     if(edited!==undefined&&edited!==pending.text){
       const actors=this.actors,revision=this.revision,generation=this.generation;
       Object.assign(this,pending.before);this.actors=actors;this.revision=revision+1;this.generation=generation+1;this.pending=null;
       return this.submit(edited);
     }
     this.pending=null;if(this.actorId)this.actors.set(this.groupId,this.actorId);
-    this.message=this.mode==='expense'?prompt('preview',this.language):words.review[this.language==='hi'?1:this.language==='hinglish'?2:0];
-    return this.mode==='expense'?{preview:true}:{workspacePreview:true};
+    this.message=pending.ai?pending.message:this.mode==='expense'?prompt('preview',this.language):words.review[this.language==='hi'?1:this.language==='hinglish'?2:0];
+    return this.phase!=='preview'?{}:this.mode==='expense'?{preview:true}:{workspacePreview:true};
   }
   confirmPreview(text){
     if(this.wordsChanged)return {};
@@ -94,7 +142,7 @@ export class WorkspaceFlow extends VoiceFlow {
     if(this.pending)return this.acceptTranscript(text);
     const intent=workspaceIntent(text);
     if(this.operation?.kind==='group'&&this.mode==='expense'&&intent.kind==='group'){
-      this.mode='group';this.session=null;this.expenseText=intent.expenseText;
+      this.mode='group';this.session=null;this.aiExpense=null;this.expenseText=intent.expenseText;
       return this.updateAction(intent.name,intent.names);
     }
     return this.submit(text);
@@ -118,6 +166,7 @@ export class WorkspaceFlow extends VoiceFlow {
     this.groups=staged.groups;this.groupId=group.id;this.requestId=this.operation.requestId+'-expense';this.contextGroup=true;this.mode='expense';this.session=null;this.queued=null;
     this.actorId=actorName?group.members.find(member=>normalizedName(member.name)===normalizedName(actorName))?.id:null;
     this.phase=this.actorId?'entry':'identity';
+    if(this.aiExpense)return this.populateAIExpense(this.aiExpense,this.aiText);
     let text=this.expenseText.replace(/\b(?:between|among)\s+(?:them|it|us|(?:all\s+)?(?:the\s+)?(?:group members|members))\b/giu,'between everyone');
     // A new group's first transaction defaults to the app's equal split, visibly reviewed before saving.
     if(!/\b(?:split|divide|share|equal(?:ly)?|evenly|barabar|samaan|unequal(?:ly)?|percent(?:age)?)\b|%|बराबर|बांट|बाँट|असमान|प्रतिशत/iu.test(text))text+='. Split equally';
@@ -141,6 +190,7 @@ export class WorkspaceFlow extends VoiceFlow {
   routeTo(intent,group){
     this.groupId=group.id;this.actorId=this.actors.get(group.id)||null;this.contextGroup=true;this.actionChoices=[];
     if(['open','simplify'].includes(intent.kind)){this.mode='route';this.phase='entry';this.say('welcome');return {navigate:intent.kind,groupId:group.id};}
+    if(intent.kind==='aiExpense'){this.mode='expense';return this.populateAIExpense(intent.proposal.expense,intent.text,intent.proposal.speakerText);}
     if(intent.kind==='members'){
       this.mode='members';this.operation={kind:'members',requestId:this.requestId,groupId:group.id,baseVersion:group.version??1,memberNames:[]};
       return this.updateAction('',intent.names);
@@ -173,7 +223,7 @@ export class WorkspaceFlow extends VoiceFlow {
       this.actionField=null;
       if(compound)return this.startGroupExpense();
       this.phase='preview';this.say('review');return {workspacePreview:true};
-    }catch(error){this.phase='clarification';this.actionField='members';this.detail=error.message;this.say('members');return {};}
+    }catch(error){if(this.applyingAI&&this.mode==='expense')throw error;this.phase='clarification';this.actionField='members';this.detail=error.message;this.say('members');return {};}
   }
   submit(text,ticket={phase:this.phase,revision:this.revision},skipGroup=false){
     if(typeof text!=='string'||!text.trim()||text.length>800||['saving','saved','cancelled'].includes(this.phase))return {};
@@ -198,7 +248,7 @@ export class WorkspaceFlow extends VoiceFlow {
     if(this.mode==='group'||this.mode==='members'){
       if(this.mode==='group'){
         const revised=workspaceIntent(text);
-        if(revised.kind==='group'){this.expenseText=revised.expenseText;return this.updateAction(revised.name,revised.names);}
+        if(revised.kind==='group'){this.aiExpense=null;this.expenseText=revised.expenseText;return this.updateAction(revised.name,revised.names);}
         if(workspaceIntent(text).kind==='expense'&&this.phase==='preview'){this.expenseText=text;return this.startGroupExpense();}
       }
       if(this.memberWords&&/^(?:each word is a member|separate names|alag alag naam|अलग अलग नाम)$/iu.test(clean(text)))return this.choose('separate-member-words');
@@ -229,6 +279,7 @@ export class WorkspaceFlow extends VoiceFlow {
     if(intent.kind==='unknown'){this.say('welcome');this.detail='Try “Create a group called Goa trip with Priya and Rahul Sharma”.';return {};}
     if(['groups','activity','about'].includes(intent.kind)){this.say('welcome');return {navigate:intent.kind};}
     if(intent.kind==='group'){
+      this.aiExpense=null;
       this.mode='group';this.operation={kind:'group',requestId:this.requestId,name:'',memberNames:[]};
       this.expenseText=intent.expenseText;
       return this.updateAction(intent.name,intent.names);
