@@ -83,7 +83,7 @@ test('early release or cancellation cannot submit late words',()=>{
   const g=fixture(),s=beginHold(g);s.onresult(segments(['confirm expense',false]));const end=s.onend;g.speech.stop();end();assert.equal(g.texts.length,0);
 });
 test('Safari ending while a button is held preserves captured words for review on release',()=>{
-  const f=fixture(),r=beginHold(f);r.onresult(segments(['create a group',true]));r.onend();assert.equal(f.texts.length,0);assert.equal(f.states.at(-1),'ended');f.speech.finish();assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
+  const f=fixture(),r=beginHold(f);r.onresult(segments(['create a group',true]));r.onend();assert.equal(f.texts.length,0);assert.equal(f.states.at(-1),'restarting');f.speech.finish();assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
 });
 test('silence and finalization failures stop within bounded deadlines',()=>{
   const f=fixture(),r=beginHold(f);f.speech.finish();f.timers.values().next().value();assert.equal(f.texts.length,0);assert.match(f.errors[0],/after release/);assert.equal(f.timers.size,0);
@@ -91,4 +91,27 @@ test('silence and finalization failures stop within bounded deadlines',()=>{
 });
 test('an interrupted recognition service preserves partial words behind the review gate',()=>{
   const f=fixture(),r=beginHold(f);r.onresult(segments(['create a group Party',false]));r.onerror({error:'network'});assert.equal(f.texts[0][0],'create a group Party');assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
+});
+
+const fireDuration=(f,ms)=>{const entry=[...f.durations].find(([,duration])=>duration===ms);assert.ok(entry,`missing ${ms} timer`);const callback=f.timers.get(entry[0]);f.timers.delete(entry[0]);f.durations.delete(entry[0]);callback();};
+test('held capture has one 90-second deadline and resumes browser sessions without losing or duplicating words',()=>{
+ const f=fixture(),first=beginHold(f);assert.ok([...f.durations.values()].includes(90000));assert.ok(![...f.durations.values()].includes(30000));
+ first.onresult(segments(['Priyansh paid 900 for dinner',true]));const late=first.onresult;first.onend();assert.equal(f.texts.length,0);assert.equal(f.states.at(-1),'restarting');fireDuration(f,250);
+ const second=f.instances[1];second.onaudiostart();late(segments(['stale confirm expense']));second.onresult(segments(['Shivam paid 500 for boating',true]));assert.equal(f.previews.at(-1)[0],'Priyansh paid 900 for dinner Shivam paid 500 for boating');assert.equal([...f.durations.values()].filter(ms=>ms===90000).length,1);
+ f.speech.finish();second.onend();assert.equal(f.texts.length,1);assert.equal(f.texts[0][0],'Priyansh paid 900 for dinner Shivam paid 500 for boating');assert.equal(f.texts[0][1],null);assert.match(f.texts[0][3].notice,/paused/);assert.equal(f.timers.size,0);
+});
+test('release, cancellation and new turns cancel queued service restarts',()=>{
+ for(const action of ['release','cancel','new-turn']){const f=fixture(),r=beginHold(f);r.onresult(segments(['partial expense',false]));r.onend();const restart=f.timers.get([...f.durations].find(([,ms])=>ms===250)[0]);if(action==='release')f.speech.finish();else if(action==='cancel')f.speech.stop();else f.speech.start('hi','next',{hold:true});const count=f.instances.length;restart();assert.equal(f.instances.length,count);assert.equal(f.texts.length,action==='release'?1:0);if(action!=='new-turn')assert.equal(f.timers.size,0);}
+});
+test('the hard hold deadline and transcript limit preserve partial words with a visible cutoff reason',()=>{
+ const f=fixture(),r=beginHold(f);r.onresult(segments(['dinner 900 and boating to be sp',false]));fireDuration(f,90000);assert.equal(f.texts.length,1);assert.match(f.texts[0][3].notice,/90-second/);assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
+ const g=fixture(),s=beginHold(g);s.onresult(segments(['expense '.repeat(120),false]));assert.equal(g.texts.length,1);assert.ok(g.texts[0][0].length<=800);assert.match(g.texts[0][3].notice,/800-character/);assert.equal(g.timers.size,0);
+});
+test('service restarts are bounded and an empty restarted session cannot loop or accept late words',()=>{
+ const f=fixture();let current=beginHold(f);for(let i=0;i<5;i++){current.onresult(segments([`expense ${i}`,true]));current.onend();fireDuration(f,250);current=f.instances.at(-1);current.onaudiostart();}
+ current.onresult(segments(['last expense',true]));const late=current.onresult;current.onend();assert.equal(f.states.at(-1),'ended');assert.equal(f.instances.length,6);late(segments(['late confirm expense']));f.speech.finish();assert.ok(!f.texts[0][0].includes('late'));assert.equal(f.timers.size,0);
+ const g=fixture(),first=beginHold(g);first.onresult(segments(['kept words',true]));first.onend();fireDuration(g,250);g.instances[1].onend();assert.equal(g.states.at(-1),'ended');assert.equal(g.instances.length,2);g.speech.finish();assert.equal(g.texts[0][0],'kept words');assert.equal(g.timers.size,0);
+});
+test('a failed or stalled resumed capture preserves the earlier words and never retries permission errors',()=>{
+ for(const cause of ['denied','stalled']){const f=fixture(),r=beginHold(f);r.onresult(segments(['known dinner expense',true]));r.onend();fireDuration(f,250);const resumed=f.instances[1];if(cause==='denied')resumed.onerror({error:'not-allowed'});else fireDuration(f,12000);assert.equal(f.texts.length,1);assert.equal(f.texts[0][0],'known dinner expense');assert.ok(f.texts[0][3].notice);assert.equal(f.instances.length,2);assert.equal(f.timers.size,0);}
 });

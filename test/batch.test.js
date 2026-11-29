@@ -65,3 +65,12 @@ test('explicit group-wide clauses may reference new members listed in the introd
  const p=proposal();p.expenses[0].participantTexts=[...p.memberNames];const f=fixture();f.receiveInterpretation(p,command,f.ticket());assert.deepEqual(f.batch.errors,['','']);assert.equal(f.batch.drafts[0].participants.length,3);
  p.expenses[0].participantTexts.push('Unknown');assert.throws(()=>validateInterpretation(p,command));
 });
+
+test('the interrupted scalar command keeps dinner and an unfinished boating expense without guessed money or shares',()=>{
+ const text='I want to create a group name test for scalar and I want to add Piyush Shivam and Priyansh on do it and I want to track transaction done by Priyansh for the purpose of dinner worth 900 to be split equally a transaction done by Shivam for the purpose of boating to be SP';
+ const p={kind:'create_group',groupName:'test for scalar',memberNames:['Piyush','Shivam','Priyansh'],speakerText:null,expense:null,expenses:[{sourceText:'transaction done by Priyansh for the purpose of dinner worth 900 to be split equally',amountText:'900',description:'dinner',payerText:'Priyansh',participantTexts:null,splitMethod:null,dateText:null},{sourceText:'transaction done by Shivam for the purpose of boating to be SP',amountText:null,description:'boating',payerText:'Shivam',participantTexts:null,splitMethod:null,dateText:null}]};
+ const f=fixture();f.receiveInterpretation(p,text,f.ticket(),true);assert.equal(f.group.name,'test for scalar');assert.equal(f.batch.drafts.length,2);assert.equal(f.batch.drafts[0].amount,90000);assert.deepEqual(validateBatchDraft(f.batch.drafts[0],f.groups).map(s=>s.amount),[30000,30000,30000]);assert.equal(f.group.members.find(m=>m.id===f.batch.drafts[1].paidById).name,'Shivam');assert.equal(f.batch.drafts[1].amount,null);assert.equal(f.batch.drafts[1].participants,null);assert.equal(f.batch.drafts[1].method,null);assert.ok(f.batch.errors[1]);assert.equal(f.confirmPreview(text).saveBatch,undefined);assert.equal(f.ledger.groups.length,3);
+ const drafts=structuredClone(f.batch.drafts);drafts[1].amount=50000;drafts[1].method='equal';drafts[1].participants=f.group.members.slice(0,2).map(m=>m.id);f.updateBatch(drafts);assert.equal(f.confirmPreview(text).saveBatch,true,JSON.stringify(f.batch.errors));
+ const omitted={...p,expense:p.expenses[0],expenses:[]};delete omitted.expense.sourceText;assert.throws(()=>validateInterpretation(omitted,text));
+ const fallback=fixture();fallback.submit(text);assert.equal(fallback.operation,null);assert.notEqual(fallback.phase,'preview');
+});

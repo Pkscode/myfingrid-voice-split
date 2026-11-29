@@ -116,3 +116,5 @@ The review shows ₹300 each for tennis and ₹250 each for Piyush/Shivam for di
 Hindi: “यात्रा ग्रुप बनाओ आशा और कबीर के साथ। दो खर्च जोड़ो। आशा ने १५० रुपये चाय के लिए दिए, सभी में बराबर बांटो। कबीर ने ५०० रुपये खाने के लिए दिए, आशा और कबीर में बराबर बांटो।”
 
 Hinglish: “Picnic group banao Asha aur Kabir ke saath. Do kharche add karo. Asha ne dedh sau rupaye chai ke liye diye, sabhi mein barabar baanto. Kabir ne paanch sau rupaye dinner ke liye diye, Asha aur Kabir mein barabar baanto.”
+
+If recording stops during a second expense (for example “transaction done by Shivam for the purpose of boating to be SP”), its known payer/description stay in a separate row. The first expense stays intact. Fill the missing amount, equal-split choice and participants, then Update review. Good to go remains disabled until the entire review is valid. A displayed capture warning identifies a recording/length interruption; it does not claim that missing audio was recovered.

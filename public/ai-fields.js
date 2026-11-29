@@ -1,5 +1,5 @@
 import {parseMoney,amountIn} from './numbers.js';
-import {clean,digits,normalizedName,isSelfReference,mentionedGroups,memberName} from './language.js';
+import {clean,digits,normalizedName,isSelfReference,mentionedGroups,memberName,isMultiExpenseCommand} from './language.js';
 import {prepareWords} from './auto-language.js';
 const nullable={type:['string','null']};
 const expenseProperties={amountText:nullable,description:nullable,payerText:nullable,participantTexts:{anyOf:[{type:'null'},{type:'array',items:{type:'string'}}]},splitMethod:{type:['string','null'],enum:['equal','unsupported',null]},dateText:nullable};
@@ -27,24 +27,26 @@ export function validateInterpretation(value,text){
   }
   if(value.expenses?.length){
     if(value.expenses.length<2||value.expense!==null||!['create_group','expense'].includes(value.kind))throw Error('Invalid expense batch.');
-    let cursor=0,remainder=text;
-    for(const [index,item] of value.expenses.entries()){
+    let cursor=0,remainder=text;const normalized=structuredClone(value);
+    for(const [index,item] of normalized.expenses.entries()){
       object(item,['sourceText',...Object.keys(expenseProperties)]);
       if(typeof item.sourceText!=='string'||!item.sourceText.trim()||item.sourceText.length>800)throw Error('Missing expense evidence.');
       const start=text.indexOf(item.sourceText,cursor);if(start<0)throw Error('Each expense needs separate, unchanged words in order.');cursor=start+item.sourceText.length;
       const {sourceText,...expense}=item;
       const groupWide=/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|\b(?:among|between)\s+(?:(?:all|the)\s+)*(?:group\s+)?members\b|सभी|सब लोग/iu.test(sourceText);
-      const expandedGroup=value.kind==='create_group'&&groupWide&&expense.participantTexts?.every(name=>/^(?:everyone|all members)$/iu.test(name)||value.memberNames.some(member=>normalizedName(member)===normalizedName(name)));
-      try{validateInterpretation({kind:value.kind,groupName:null,memberNames:[],speakerText:null,expense:expandedGroup?{...expense,participantTexts:['everyone']}:expense},sourceText);}catch(error){error.batchIndex=index+1;throw error;}
+      const unqualifiedEqual=/\b(?:equal(?:ly)?|evenly|barabar|samaan)\b|बराबर|समान/iu.test(sourceText)&&!(/\b(?:between|among|with|beech|mein)\b|बीच|में/u.test(sourceText));
+      const expandedGroup=value.kind==='create_group'&&(groupWide||unqualifiedEqual)&&expense.participantTexts?.every(name=>/^(?:everyone|all members)$/iu.test(name)||value.memberNames.some(member=>normalizedName(member)===normalizedName(name)));
+      if(expandedGroup){item.participantTexts=['everyone'];expense.participantTexts=['everyone'];}
+      try{validateInterpretation({kind:value.kind,groupName:null,memberNames:[],speakerText:null,expense},sourceText);}catch(error){error.batchIndex=index+1;throw error;}
       remainder=remainder.replace(sourceText,' ');
     }
     const declared=digits(text).match(/\b(2|3|4|5|two|three|four|five|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu)?.[0];
     if(declared){const count=parseMoney(declared.replace(/\s+(?:transactions?|expenses?|kharch[ae]|खर्च)$/iu,''))/100;if(count!==value.expenses.length)throw Error('Some requested expenses were omitted.');remainder=remainder.replace(declared,' ');}
     for(const name of [value.groupName,...value.memberNames].filter(Boolean))remainder=remainder.replaceAll(name,' ');
     if(/\d/u.test(digits(remainder))||amountIn(remainder)!==null)throw Error('Some amount or expense words were omitted.');
-    return structuredClone(value);
+    return normalized;
   }
-  if(/\b(?:two|three|four|five|[2-5]|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu.test(digits(text))&&value.kind!=='unknown')throw Error('Multiple requested expenses need separate proposals.');
+  if(isMultiExpenseCommand(text)&&value.kind!=='unknown')throw Error('Multiple requested expenses need separate proposals.');
   const expense=value.expense;if(expense===null){if(value.kind==='create_group'&&amountIn(text)!==null)throw Error('The expense was omitted.');return structuredClone(value);}
   object(expense,['amountText','description','payerText','participantTexts','splitMethod','dateText']);
   if(!string(expense.amountText,100)||!string(expense.description,120)||!string(expense.payerText,60)||!string(expense.dateText,80)||![null,'equal','unsupported'].includes(expense.splitMethod)||!(expense.participantTexts===null||Array.isArray(expense.participantTexts)&&expense.participantTexts.length<=20&&expense.participantTexts.every(n=>string(n,60)&&n!==null)))throw Error('Invalid expense fields.');

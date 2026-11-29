@@ -8,7 +8,7 @@ export function createCaptureReview({show,waiting,cancel}){
     receive(result){
       if(!turn)return false;
       turn.result=result;
-      if(turn.held)waiting();else reveal();
+      if(turn.held)waiting(result);else reveal();
       return true;
     },
     finish(){if(!turn)return;turn.held=false;if(turn.result)reveal();},

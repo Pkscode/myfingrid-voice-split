@@ -173,9 +173,9 @@ const aiRunner=createAIRunner({client:aiClient,currentFlow:()=>flow,onAction:han
   onBusy(active){if(!flow)return;showFlow();if(active)$('assistantText').textContent='Understanding your words…';else if(flow.phase==='preview')$(flow.batch?'confirmBatch':'confirmExpense').focus({preventScroll:true});}
 });
 void aiClient.enabled().then(enabled=>{$('aiAvailability').textContent=enabled?'Groq interpretation configured. Words and relevant group/member names are sent for interpretation.':'Groq key not set. Rule-based and manual entry remain available.';});
-function receiveWords(text,confidence,ticket){
+function receiveWords(text,confidence,ticket,captureNotice=''){
   if(!flow||ticket?.generation!==flow.generation)return;
-  flow.wordsChanged=false;text=prepareTranscript(text,true);$('transcript').value=text;const captured=flow;void aiRunner.run(captured,text,ticket,{uncertain:!Number.isFinite(confidence)||confidence===null||confidence<.65,fallback:()=>handle(captured.receiveSpeech(text,confidence,ticket))});
+  flow.captureNotice=captureNotice;flow.wordsChanged=false;text=prepareTranscript(text,true);$('transcript').value=text;const captured=flow;void aiRunner.run(captured,text,ticket,{uncertain:!Number.isFinite(confidence)||confidence===null||confidence<.65,fallback:()=>handle(captured.receiveSpeech(text,confidence,ticket))});
 }
 function speechError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
 const pageCapture=createCaptureReview({
@@ -183,28 +183,28 @@ const pageCapture=createCaptureReview({
     resetPageVoice();$('pageVoiceStatus').hidden=true;
     if(!flow||result.ticket&&result.ticket.generation!==flow.generation)return;
     openDialog($('expenseDialog'));
-    if(result.error)speechError(result.error);else receiveWords(result.text,null,result.ticket);
+    if(result.error)speechError(result.error);else receiveWords(result.text,null,result.ticket,result.captureNotice);
     $('transcriptDetails').open=true;
   },
-  waiting(){
-    $('pageVoiceStatus').textContent='Capture finished. Release to review.';$('pageVoiceLabel').textContent='Release to review';
+  waiting(result){
+    $('pageVoiceStatus').textContent=(result?.captureNotice?result.captureNotice+' ':'')+'Capture finished. Release to review.';$('pageVoiceLabel').textContent='Release to review';
   },
   cancel(){speech.stop();flow?.close();flow=null;resetPageVoice();$('pageVoiceStatus').textContent='Voice entry cancelled. Hold to try again.';}
 });
 const speech=createSpeech(window,{
-  onText(text,confidence,ticket){if(!pageCapture.receive({text,confidence,ticket}))receiveWords(text,confidence,ticket);},
+  onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(!pageCapture.receive({text,confidence,ticket,captureNotice}))receiveWords(text,confidence,ticket,captureNotice);},
   onPreview(text,ticket){if(flow&&ticket?.generation===flow.generation)$('transcript').value=prepareWords(text,{spoken:true,fallback:language}).text;},
   onState(status){
-    const active=['starting','listening','speech','ended'].includes(status);
-    const messages={starting:'Starting… keep holding. Allow access if asked.',listening:'Speak now. Release when finished.',speech:'Hearing speech… release when finished.',ended:'Microphone stopped. Release to review captured words.',processing:'Processing your words…',idle:'Hold, wait for “Speak now”, then speak and release.'};
+    const active=['starting','listening','speech','ended','restarting'].includes(status);
+    const messages={restarting:'The browser paused speech. Resuming… keep holding and wait for Speak now.',starting:'Starting… keep holding. Allow access if asked.',listening:'Speak now. Release when finished.',speech:'Hearing speech… release when finished.',ended:'Microphone stopped. Release to review captured words.',processing:'Processing your words…',idle:'Hold, wait for “Speak now”, then speak and release.'};
     if(pageCapture.active){
       $('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent=messages[status]||messages.idle;
       $('addExpenseButton').disabled=status==='processing';$('addExpenseButton').setAttribute('aria-pressed',String(active));
-      $('pageVoiceLabel').textContent=status==='starting'?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
+      $('pageVoiceLabel').textContent=['starting','restarting'].includes(status)?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
     }
     $('voiceStatus').textContent=messages[status] || messages.idle;$('voiceStatus').dataset.state=status;
     $('startVoice').hidden=false;$('startVoice').disabled=status==='processing'||saving||aiRunner.busy;
-    $('startVoice').setAttribute('aria-pressed',String(active));$('holdVoiceLabel').textContent=status==='starting'?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
+    $('startVoice').setAttribute('aria-pressed',String(active));$('holdVoiceLabel').textContent=['starting','restarting'].includes(status)?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
     $('transcript').readOnly=active||status==='processing';$('useTranscript').disabled=active||status==='processing'||saving;
   },
   onError(message){if(!pageCapture.receive({error:message}))speechError(message);}
@@ -217,6 +217,7 @@ function prepareTranscript(text,spoken=false){
 function showFlow() {
   if(!flow)return;
   const busy=saving||aiRunner.busy;
+  $('captureNotice').textContent=flow.captureNotice||'';$('captureNotice').hidden=!flow.captureNotice;
   if(![...$('entryGroup').options].some(option=>option.value===flow.groupId)){
     const option=element('option',flow.group.name);option.value=flow.groupId;$('entryGroup').append(option);
   }

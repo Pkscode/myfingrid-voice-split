@@ -67,3 +67,8 @@ test('screenshot fallback retains a named new group instead of asking for an exi
  f.choose('separate-member-words');assert.equal(f.phase,'preview',f.detail);assert.equal(f.draft.amount,90000);assert.deepEqual(f.operation.memberNames,['Priyansh','Piyush','Shivam']);assert.equal(f.submit('yes').save,undefined);
  const g=fixture();g.submit(words.replace('Priyansh Piyush and Shivam','Priyansh and Piyush and Shivam'));assert.equal(g.phase,'preview',g.detail);assert.equal(g.operation.name,'test');assert.equal(g.draft.amount,90000);assert.equal(g.draft.description,'dinner');
 });
+
+test('group name and member-request clauses are separated before a tracked transaction',()=>{
+ const text='I want to create a group name Test for Scaler and I want to add Piyush and Shivam and Priyansh and I want to track transaction done by Priyansh worth 900 rupees for dinner split equally';
+ const f=fixture();f.submit(text);assert.equal(f.operation.name,'Test for Scaler');assert.deepEqual(f.operation.memberNames,['Piyush','Shivam','Priyansh']);assert.equal(f.phase,'preview',f.detail);assert.equal(f.draft.amount,90000);
+});

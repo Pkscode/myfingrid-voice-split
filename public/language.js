@@ -50,3 +50,8 @@ export function previewText(draft,groups,language='en') {
   const labels=language==='hi'?['ग्रुप','खर्च','कुल','जोड़ने वाले','पैसे देने वाले']:language==='hinglish'?['Group','Kharcha','Total','Jodne wale','Paise dene wale']:['Group','Expense','Total','Added by','Paid by'];
   return `${labels[0]}: ${group.name}. ${labels[1]}: ${draft.description}. ${labels[2]}: ₹${(draft.amount/100).toFixed(2)}. ${draft.editId?(language==='hi'?'सुधारने वाले':language==='hinglish'?'Sudhaarne wale':'Correcting by'):labels[3]}: ${name(draft.actorId)}. ${labels[4]}: ${name(draft.paidById)}. ${draft.date}.`;
 }
+
+export function isMultiExpenseCommand(text){
+  if(/\b(?:two|three|four|five|[2-5]|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu.test(digits(text)))return true;
+  return [...text.matchAll(/\b(?:transaction|expense)\s+(?:(?:done|paid)\s+by|by|for|worth)\b|\bthe other\s+(?:done|paid)\s+by\b/giu)].length>1;
+}
