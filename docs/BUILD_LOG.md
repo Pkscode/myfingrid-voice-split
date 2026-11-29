@@ -344,3 +344,10 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 
 - Complete group, member and expense previews now show a Review heading and Good to go confirmation. Captured transcript, speech instructions/status and AI-status details are hidden once the result is ready; underlying words and confirmation guards remain intact. Edit details still refreshes and validates a preview; incomplete commands retain typing/clarification.
 - 153 tests, syntax checks, build and diff checks passed. Native browser verification was unavailable (computer-use pipe missing); no real microphone check was performed for this presentation change.
+
+## Natural command fallback and failure reasons — 29 November 2026
+
+- Investigated the owner screenshot: replaying its visible words against real production Groq returned a valid new group plus INR 900 dinner preview. This does not establish the cause of the earlier transient failure; the historical UI collapsed every cause into one generic message. No ledger writes occurred in replay.
+- Reproduced a deterministic fallback bug before the fix: “want to create a group with the name … and I want members …” became an expense and asked Which group. The parser now retains the new group, member list and first transaction, including “would like to add”, “worth 900 done by Priyansh” and “in the name of dinner”. Space-separated names still require disambiguation rather than guessing between full names and separate people.
+- Preserve safe HTTP error categories through the browser, distinguish limits/session/config/provider/timeout/validation failures without showing raw provider errors, and return 504 for server timeouts. Existing exact paise, editable review, explicit confirmation and failed-write guards remain.
+- 156 tests, syntax checks, build and diff checks passed, including the screenshot fallback regression and safe error categories. Native browser access remains unavailable; no new real microphone verification was performed.

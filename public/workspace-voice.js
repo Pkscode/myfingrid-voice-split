@@ -12,16 +12,18 @@ const list = text => {
 };
 function groupParts(name,names){
   names=names.replace(/^(?:members?\s+)?including\s+/iu,'');
-  const boundary=names.search(/(?:[.!।;]\s*|\s+(?:and then|then|and|aur|फिर|और)\s+)(?=(?:(?:(?:I|we)\s+)?(?:need|want|have)\s+to\s+)?add\s+(?:an?\s+)?(?:expense|transaction)|(?:currently\s+)?(?:the\s+)?(?:only\s+)?transaction?\b|split\b|divide\b|adding as\b|I (?:am|paid|spent)\b|[\p{L} ]+?\s+(?:paid|spent|covered)\b|maine\b|मैंने|खर्च)/iu);
-  const expenseText=boundary<0?'':trim(names.slice(boundary)).replace(/^(?:and then|then|and|aur|फिर|और)\s+/iu,'').replace(/^(?:(?:I|we)\s+)?(?:need|want|have)\s+to\s+(?=add\b)/iu,'');
+  const boundary=names.search(/(?:[.!।;]\s*|\s+(?:and then|then|and|aur|फिर|और)\s+)(?=(?:(?:(?:I|we)\s+)?(?:need|want|have|would like)\s+to\s+)?add\s+(?:an?\s+)?(?:expense|transaction)|(?:currently\s+)?(?:the\s+)?(?:only\s+)?transaction?\b|split\b|divide\b|adding as\b|I (?:am|paid|spent)\b|[\p{L} ]+?\s+(?:paid|spent|covered)\b|maine\b|मैंने|खर्च)/iu);
+  const expenseText=boundary<0?'':trim(names.slice(boundary)).replace(/^(?:and then|then|and|aur|फिर|और)\s+/iu,'').replace(/^(?:(?:I|we)\s+)?(?:need|want|have|would like)\s+to\s+(?=add\b)/iu,'');
   return {kind:'group',name:trim(name),names:boundary<0?names:names.slice(0,boundary),expenseText};
 }
 export function workspaceIntent(text){
-  const value=trim(text).replace(/^(?:(?:so|okay|ok|well)[,\s]+)+/iu,'').replace(/^(?:(?:I want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
+  const value=trim(text).replace(/^(?:(?:so|okay|ok|well)[,\s]+)+/iu,'').replace(/^(?:(?:(?:I\s+)?want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
   const narrative=value.match(/^(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group\s+(?:and\s+)?(?:it\s+will\s+contain|that\s+contains|containing)\s+(.+?)\s+and\s+(?:it\s+will\s+be\s+(?:named|called)|its\s+name\s+(?:will\s+be|is))\s+(?:as\s+)?(.+)$/iu);
   if(narrative){const parts=groupParts('',narrative[2]);return {...parts,name:trim(parts.names),names:narrative[1]};}
   let named=value.match(/^(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group\s+with\s+(.+?)\s+(?:with\s+(?:the\s+)?name|named|called)\s+(.+)$/iu);
   if(named){const parts=groupParts('',named[2]);return {...parts,name:trim(parts.names),names:named[1]};}
+  const namedMembers=value.match(/^(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group\s+with\s+(?:the\s+)?name\s+(.+?)\s+and\s+(?:(?:I|we)\s+)?(?:want|would like)(?:\s+to add)?\s+members\s+(.+)$/iu);
+  if(namedMembers)return groupParts(namedMembers[1],namedMembers[2]);
   let m=value.match(/^(?:please\s+)?(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group(?:\s+(?:called|named))?(?:\s+(.*))?$/iu);
   if(m){const body=m[1]||'',separator=/(?:^|\s+)(?:with|including)\s+|[.!।]\s*(?:add|members?\s*(?:are|:))\s+/iu.exec(body);return groupParts(separator?body.slice(0,separator.index):body,separator?body.slice(separator.index+separator[0].length):'');}
   // Speech can omit the opening verb; a group name plus an explicit member list still needs review.

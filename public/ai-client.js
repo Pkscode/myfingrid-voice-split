@@ -6,6 +6,6 @@ export function createInterpreter({fetcher=fetch,getToken=async()=>null}={}){
     const token=await getToken();
     if(signal?.aborted)throw Error('AI request cancelled.');
     const response=await fetcher('/api/interpret',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(context),signal});
-    const body=await response.json();if(!response.ok)throw Error(body.error||'AI unavailable.');return body;
+    const body=await response.json();if(!response.ok)throw Object.assign(Error(body.error||'AI unavailable.'),{status:response.status});return body;
   }};
 }

@@ -60,3 +60,10 @@ test('editing a complete confirmed-confidence transcript refreshes the same comb
  const f=fixture();f.receiveSpeech(complete,.99,f.ticket());const old=f.ticket(),request=f.operation.requestId;f.wordsChanged=true;assert.equal(f.confirmPreview(complete).save,undefined);
  f.submitTranscript(complete.replace('900','1200'));assert.equal(f.phase,'preview');assert.equal(f.draft.amount,120000);assert.equal(f.operation.requestId,request);assert.equal(f.submit('confirm expense',old).save,undefined);assert.equal(f.ledger.groups.length,3);
 });
+
+test('screenshot fallback retains a named new group instead of asking for an existing group',()=>{
+ const words='want to create a group with the name test and I want members Priyansh Piyush and Shivam and I would like to add a transaction worth 900 done by Priyansh that is to be split equally in the name of dinner and';
+ const f=fixture();f.submit(words);assert.equal(f.mode,'group');assert.equal(f.operation.name,'test');assert.equal(f.actionField,'members');assert.ok(f.expenseText.includes('transaction worth 900'));assert.equal(f.routeIntent,undefined);assert.equal(f.ledger.groups.length,3);
+ f.choose('separate-member-words');assert.equal(f.phase,'preview',f.detail);assert.equal(f.draft.amount,90000);assert.deepEqual(f.operation.memberNames,['Priyansh','Piyush','Shivam']);assert.equal(f.submit('yes').save,undefined);
+ const g=fixture();g.submit(words.replace('Priyansh Piyush and Shivam','Priyansh and Piyush and Shivam'));assert.equal(g.phase,'preview',g.detail);assert.equal(g.operation.name,'test');assert.equal(g.draft.amount,90000);assert.equal(g.draft.description,'dinner');
+});

@@ -35,6 +35,8 @@ function descriptionIn(text) {
   const end='(?=[।!?;]|\\.(?!\\d)|\\s+(?:and\\s+it|that)\\s+is\\s+(?:to|going to)\\b|\\s+(?:split|divide|share|spread|between|among|with|paid by|equally|evenly|in flatmates|in goa|in studio)|$)';
   const after=text.match(new RegExp('(?:\\bfor\\s+|description(?: to| is)?\\s+)(.+?)'+end,'iu'))?.[1];
   if(after)return cleanDescription(after);
+  const named=text.match(new RegExp('\\bin the name of\\s+(.+?)'+end,'iu'))?.[1];
+  if(named)return cleanDescription(named.replace(/\s+and\s*$/iu,''));
   const on=text.match(new RegExp('\\bon\\s+(?!today\\b|20\\d\\d-)(.+?)'+end,'iu'))?.[1];
   if(on && !/^(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|christmas|diwali|eid|holi|my birthday|the \d|\d)/iu.test(on))return cleanDescription(on);
   const bill=text.match(/(?:^|[।.!?;])\s*(.+?)\s+(?:bill\s+(?:was|is)|costs?|kaa? bill|का बिल)\s+/iu)?.[1];
@@ -56,6 +58,7 @@ function parseFields(text,draft,group) {
   else if(!next.description&&amount!==null&&/\btransaction\s+(?:done|paid)\s+by\b/iu.test(text))next.description='Shared expense';
   const payer=text.match(/\b(?:paid by|payer(?: to| is)?)\s+(.+?)(?=[।,.!?;]|\s+(?:split|between|for|on)|$)/iu)?.[1]
     || text.match(/\btransaction\s+(?:done|paid)\s+by\s+(.+?)\s+(?:was|is|of|worth)\s+/iu)?.[1]
+    || text.match(/\btransaction\s+(?:(?:worth|of)\s+)?\d[\d,.]*\s+(?:done|paid)\s+by\s+(.+?)(?=\s+(?:that\s+is|split|for|on)\b|[।,.!?;]|$)/iu)?.[1]
     || text.match(/\btransaction\s+by\s+(.+?)(?=\s+(?:rupees?\b|rupaye\b|₹|rs\.?\s|inr\s|रुपये))/iu)?.[1]
     || text.match(/\btransaction?\s+to\s+be\s+added\s+(?:into|to)\s+(?:it|this group|the group)\s+is\s+by\s+(.+?)\s+(?:that\s+is\s+(?:of\s+)?|of\s+|worth\s+)/iu)?.[1]
     || text.match(/(?:^|[।.!?;,:])\s*(?:please\s+)?(?:add (?:an? )?expense\s*[:,-]?\s*)?([^।.!?;,:]+?)\s+(?:paid|spent|covered|ne|ने)\s+/iu)?.[1]

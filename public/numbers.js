@@ -77,7 +77,7 @@ export function amountIn(text) {
   text=digits(text).normalize('NFC').replace(/\b20\d\d-\d\d-\d\d\b/g,' ');
   if(/(?:^|[\s,])(?:or|ya|या)(?=$|[\s,])/iu.test(text))throw new Error('Please enter one unambiguous total.');
   const currency=[...text.matchAll(new RegExp(currencyPattern,'giu'))];
-  const contextual=[...text.matchAll(new RegExp(`(?:\\b(?:paid|spent|covered|costs?|bill(?: was| is)?|total(?: is| of)?|amount(?: to| is)?|it was|transaction(?: done by [\\p{L} ]+)? was|split(?: it| the amount)?|to)\\s+|राशि\\s+)(${amountRun})(?![\\p{L}\\p{N}])`,'giu'))];
+  const contextual=[...text.matchAll(new RegExp(`(?:\\b(?:paid|spent|covered|costs?|worth|bill(?: was| is)?|total(?: is| of)?|amount(?: to| is)?|it was|transaction(?: done by [\\p{L} ]+)? was|split(?: it| the amount)?|to)\\s+|राशि\\s+)(${amountRun})(?![\\p{L}\\p{N}])`,'giu'))];
   const amounts=[...currency,...contextual.filter(match=>!currency.some(other=>match.index<other.index+other[0].length && other.index<match.index+match[0].length))];
   if(amounts.length>1)throw new Error('I heard more than one amount. Please enter just the total.');
   const raw=amounts[0]?.[1] || amounts[0]?.[2];
