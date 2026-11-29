@@ -28,14 +28,14 @@ export function validateInterpretation(value,text){
   if(value.expenses?.length){
     if(value.expenses.length<2||value.expense!==null||!['create_group','expense'].includes(value.kind))throw Error('Invalid expense batch.');
     let cursor=0,remainder=text;
-    for(const item of value.expenses){
+    for(const [index,item] of value.expenses.entries()){
       object(item,['sourceText',...Object.keys(expenseProperties)]);
       if(typeof item.sourceText!=='string'||!item.sourceText.trim()||item.sourceText.length>800)throw Error('Missing expense evidence.');
       const start=text.indexOf(item.sourceText,cursor);if(start<0)throw Error('Each expense needs separate, unchanged words in order.');cursor=start+item.sourceText.length;
       const {sourceText,...expense}=item;
       const groupWide=/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|\b(?:among|between)\s+(?:(?:all|the)\s+)*(?:group\s+)?members\b|सभी|सब लोग/iu.test(sourceText);
       const expandedGroup=value.kind==='create_group'&&groupWide&&expense.participantTexts?.every(name=>/^(?:everyone|all members)$/iu.test(name)||value.memberNames.some(member=>normalizedName(member)===normalizedName(name)));
-      validateInterpretation({kind:value.kind,groupName:null,memberNames:[],speakerText:null,expense:expandedGroup?{...expense,participantTexts:['everyone']}:expense},sourceText);
+      try{validateInterpretation({kind:value.kind,groupName:null,memberNames:[],speakerText:null,expense:expandedGroup?{...expense,participantTexts:['everyone']}:expense},sourceText);}catch(error){error.batchIndex=index+1;throw error;}
       remainder=remainder.replace(sourceText,' ');
     }
     const declared=digits(text).match(/\b(2|3|4|5|two|three|four|five|do|teen|chaar|paanch)\s+(?:transactions?|expenses?|kharch[ae])\b|(?:दो|तीन|चार|पांच|पाँच)\s+खर्च/iu)?.[0];
@@ -52,7 +52,7 @@ export function validateInterpretation(value,text){
   for(const name of [expense.payerText,...expense.participantTexts||[]].filter(Boolean)){
     if(isSelfReference(name)){if(!text.split(/[\s,।.!?;]+/u).some(isSelfReference)&&!(/\b(?:split|share|divide)\b.*\bwith\b/iu.test(text)))throw Error('Unverified personal reference.');}
     else if(/^(?:everyone|all members)$/iu.test(name)){if(value.kind!=='create_group'&&!/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|सभी|सब लोग/iu.test(text))throw Error('Participants were not explicit.');}
-    else if(!appears(name,text))throw Error('A named person was not in your words.');
+    else if(!appears(name,text))throw Object.assign(Error('A named person was not in your words.'),{field:name===expense.payerText?'payer':'participants'});
   }
   if(expense.amountText){
     const amount=parseMoney(expense.amountText),source=amountIn(text);
