@@ -1,6 +1,6 @@
 import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup, commitMembers } from './domain.js';
 import { balanceText } from './conversation.js';
-import { WorkspaceFlow } from './workspace-voice.js';
+import { WorkspaceFlow, commitWorkspaceExpense } from './workspace-voice.js';
 import { memberName, prompt, previewText } from './language.js';
 import { createSpeech } from './speech.js';
 import { bindHoldToSpeak } from './hold-to-speak.js';
@@ -146,7 +146,7 @@ function attribution(expense,group) {
   return `Added by ${expense.createdById?name(expense.createdById):'not recorded'}${expense.updatedById?` · Corrected by ${name(expense.updatedById)}`:''}`;
 }
 function fillMembers(expense) {
-  const group=state.groups.find(g=>g.id===$('entryGroup').value);
+  const group=(flow?.groups||state.groups).find(g=>g.id===$('entryGroup').value);
   const empty=element('option','Choose payer');empty.value='';
   $('paidBy').replaceChildren(empty,...group.members.map(m=>{const o=element('option',memberName(m));o.value=m.id;return o;}));
   $('paidBy').value=expense?.paidById || actors.get(group.id) || '';
@@ -161,7 +161,7 @@ function syncForm(value) {
   $('expenseDate').value=value?.date || today();fillMembers(value);
 }
 const speech=createSpeech(window,{
-  onText(text,confidence,ticket){if(!flow || ticket?.generation!==flow.generation)return;text=prepareTranscript(text,true);$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
+  onText(text,confidence,ticket){if(!flow || ticket?.generation!==flow.generation)return;flow.wordsChanged=false;text=prepareTranscript(text,true);$('transcript').value=text;handle(flow.receiveSpeech(text,confidence,ticket));},
   onPreview(text,ticket){if(flow&&ticket?.generation===flow.generation)$('transcript').value=prepareWords(text,{spoken:true,fallback:language}).text;},
   onState(status){
     const active=['starting','listening','speech','ended'].includes(status);
@@ -180,10 +180,13 @@ function prepareTranscript(text,spoken=false){
 }
 function showFlow() {
   if(!flow)return;
+  if(![...$('entryGroup').options].some(option=>option.value===flow.groupId)){
+    const option=element('option',flow.group.name);option.value=flow.groupId;$('entryGroup').append(option);
+  }
   if($('entryGroup').value!==flow.groupId){$('entryGroup').value=flow.groupId;syncForm(flow.expense);}
-  $('entryGroup').disabled=saving||Boolean(flow.expense);
+  $('entryGroup').disabled=saving||Boolean(flow.expense)||Boolean(flow.workspaceAction);
   const workspace=flow.mode!=='expense';
-  $('composerHeading').textContent=workspace?(flow.mode==='group'?'Create group':flow.mode==='members'?'Add members':'Voice'):flow.expense?'Correct expense':'Add expense';
+  $('composerHeading').textContent=workspace?(flow.mode==='group'?'Create group':flow.mode==='members'?'Add members':'Voice'):flow.expense?'Correct expense':flow.workspaceAction?'Create group & split':'Add expense';
   $('composerGroup').textContent=workspace?'VOICE SPLIT':'INR · Equal split';
   document.querySelector('.entry-context').hidden=workspace;document.querySelector('.entry-identity').hidden=workspace;
   $('workspacePreview').hidden=!flow.workspaceAction;
@@ -196,6 +199,7 @@ function showFlow() {
   $('manualDetails').hidden=workspace || !name || flow.phase==='preview' || flow.phase==='saving';
   $('assistantText').textContent=flow.message;$('assistantText').hidden=!workspace && flow.phase==='identity' && !flow.pending;$('assistantDetail').textContent=flow.detail;
   $('useTranscript').textContent=flow.pending?'Use these words':'Continue';
+  $('useTranscript').hidden=Boolean(flow.pending?.previewed&&!flow.wordsChanged);
   $('transcript').placeholder=workspace?'Create a group called Goa trip with Priya and Rahul Sharma.':language==='hinglish'?'Maine 150 rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.':language==='hi'?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
   $('clarificationChoices').replaceChildren(...(flow.pending || flow.phase==='identity'?[]:flow.choices).map(choice=>{
     const button=element('button',choice.label,'button');button.type='button';
@@ -207,14 +211,15 @@ function showFlow() {
   $('expenseDialog').setAttribute('aria-busy',String(saving));
   if($('expenseDialog').dataset.previousPhase!==flow.phase){$('transcriptDetails').open=!preview;$('expenseDialog').dataset.previousPhase=flow.phase;}
   if(flow.pending)$('transcriptDetails').open=true;
-  $('savePreview').hidden=!preview;$('confirmExpense').disabled=saving || Boolean(flow.pending);
-  $('backToEntry').disabled=saving || Boolean(flow.pending);
+  $('savePreview').hidden=!preview;$('confirmExpense').disabled=saving || Boolean(flow.wordsChanged) || Boolean(flow.pending&&!flow.pending.previewed);
+  $('confirmExpense').textContent=flow.pending?.previewed?'Words are correct · Save':'Confirm and save';
+  $('backToEntry').disabled=saving || Boolean(flow.wordsChanged) || Boolean(flow.pending&&!flow.pending.previewed);
   $('reviewExpense').textContent=editingPreview?'Update preview':'Review expense';
   if(preview){
     draft=flow.draft;
-    const summary=previewText(draft,state.groups,language);
+    const summary=previewText(draft,flow.groups,language);
     $('previewSummary').textContent=summary+(flow.expense?` ${attribution(flow.expense,flow.group)} · Correcting as ${name}`:'');
-    sharesIn($('previewShares'),validateDraft(draft,state.groups),flow.group);
+    sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group);
   }
 
 }
@@ -278,9 +283,11 @@ $('editExpense').addEventListener('click',event=>{$('detailDialog').close();star
 $('transcriptForm').onsubmit=event=>{
   event.preventDefault();speech.stop();flow.invalidate();
   if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}
+  flow.wordsChanged=false;
   $('transcript').value=prepareTranscript($('transcript').value);
   handle(flow.pending?flow.acceptTranscript($('transcript').value):flow.submit($('transcript').value));
 };
+$('transcript').oninput=()=>{if(!flow||saving)return;speech.stop();flow.invalidate();flow.wordsChanged=true;flow.message='Words changed. Continue to update the preview before saving.';showFlow();};
 function startMicrophone(){
   if(!flow||saving)return false;
   if(!micConsent){$('micPrivacy').hidden=false;return false;}
@@ -309,6 +316,7 @@ $('commandForm').addEventListener('submit',event=>{
   } catch(error){flow.detail=error.message;showFlow();}
 });
 $('backToEntry').onclick=()=>{
+  if(flow?.pending?.previewed)flow.acceptTranscript($('transcript').value);
   const value=flow?.editPreview();if(!value)return;
   speech.dispose();syncForm(value);draft=null;manualDirty=true;editingPreview=true;
   $('manualDetails').open=true;showFlow();$('description').focus();
@@ -317,14 +325,14 @@ $('backToEntry').onclick=()=>{
 const locked = action => navigator.locks ? navigator.locks.request(STORAGE_KEY,action) : Promise.resolve().then(action);
 async function saveExpense(value){
   if(saving || !value || flow.phase!=='saving')return;
-  const submitted=structuredClone(value), expected=entryRaw, submittedFlow=flow;
+  const submitted=structuredClone(value),operation=flow.workspaceAction?structuredClone(flow.workspaceAction):null,expected=entryRaw,submittedFlow=flow;
   saving=true;speech.dispose();submittedFlow.invalidate();submittedFlow.message=prompt('saving',language);showFlow();
   for(const control of $('expenseDialog').querySelectorAll('button,input,select,textarea'))control.disabled=true;
   try {
     await locked(()=>{
       const current=load(storage);
       if(current.error)throw Error(current.error);
-      const next=commitDraft(current.state,submitted);
+      const next=operation?commitWorkspaceExpense(current.state,operation,submitted):commitDraft(current.state,submitted);
       const raw=next===current.state?current.raw:persist(storage,next,expected);
       snapshot={state:next,raw,error:null};
     });
@@ -336,7 +344,7 @@ async function saveExpense(value){
     if(flow){$('entryGroup').disabled=Boolean(flow.expense);showFlow();}
   }
 }
-$('confirmExpense').onclick=()=>{if(!saving&&flow)handle(flow.submit('confirm expense'));};
+$('confirmExpense').onclick=()=>{if(!saving&&flow)handle(flow.confirmPreview($('transcript').value));};
 $('expenseDialog').addEventListener('close',()=>{speech.dispose();flow?.close();flow=null;draft=null;});
 $('reloadLedger').addEventListener('click',()=>{snapshot=load(storage);refresh();});
 window.addEventListener('storage',event=>{
@@ -450,7 +458,7 @@ $('createGroupForm').onsubmit=async event=>{
 $('groupDialog').addEventListener('close',()=>{groupRequest=null;});
 
 function renderWorkspacePreview(){
-  const op=flow.workspaceAction,adding=op.kind==='members',busy=saving||Boolean(flow.pending);
+  const op=flow.workspaceAction,adding=op.kind==='members',combined=Boolean(flow.expenseText),busy=saving||Boolean(flow.pending);
   $('workspacePreviewLabel').textContent=adding?'REVIEW NEW MEMBERS':'REVIEW GROUP';
   $('voiceGroupNameLabel').hidden=adding;$('voiceGroupName').hidden=adding;
   if($('voiceGroupName').value!==op.name)$('voiceGroupName').value=op.name||'';
@@ -462,8 +470,9 @@ function renderWorkspacePreview(){
     remove.onclick=()=>{speech.stop();const names=[...op.memberNames];names.splice(index,1);handle(flow.updateAction(op.name||'',names));};
     chip.append(element('span',name),remove);return chip;
   }));
-  $('workspacePreviewHint').textContent=flow.phase==='preview'?`${op.memberNames.length} ${adding?'new ':''}member${op.memberNames.length===1?'':'s'} · ${adding?'Say “confirm members”':'Say “confirm group”'} after checking the names.`:adding?'Add at least one new member to review.':'Add a group name and at least 2 members to review.';
-  $('confirmWorkspace').textContent=adding?'Confirm members':'Confirm group';$('confirmWorkspace').disabled=busy||flow.phase!=='preview';
+  $('workspacePreviewHint').textContent=combined?'New group and expense will be saved together after you check the split below.':flow.phase==='preview'?`${op.memberNames.length} ${adding?'new ':''}member${op.memberNames.length===1?'':'s'} · ${adding?'Say “confirm members”':'Say “confirm group”'} after checking the names.`:adding?'Add at least one new member to review.':'Add a group name and at least 2 members to review.';
+  $('confirmWorkspace').hidden=combined;
+  $('confirmWorkspace').textContent=flow.pending?.previewed?'Words are correct · Save':adding?'Confirm members':'Confirm group';$('confirmWorkspace').disabled=saving||Boolean(flow.wordsChanged)||Boolean(flow.pending&&!flow.pending.previewed)||flow.phase!=='preview';
 }
 function addVoiceMembers(){
   if(!flow?.workspaceAction||saving||flow.pending)return false;
@@ -481,9 +490,9 @@ $('voiceMemberInput').onpaste=event=>{
 };
 $('voiceGroupName').oninput=()=>{if(!flow?.workspaceAction||saving||flow.pending)return;speech.stop();handle(flow.updateAction($('voiceGroupName').value,flow.workspaceAction.memberNames));};
 $('confirmWorkspace').onclick=()=>{
-  if(!flow||saving||flow.pending)return;
+  if(!flow||saving||(flow.pending&&!flow.pending.previewed))return;
   if($('voiceMemberInput').value.trim()){addVoiceMembers();return;}
-  handle(flow.submit(flow.workspaceAction.kind==='members'?'confirm members':'confirm group'));
+  handle(flow.confirmPreview($('transcript').value));
 };
 async function saveWorkspace(operation){
   if(saving||flow?.phase!=='saving')return;

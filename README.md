@@ -56,7 +56,7 @@ Safari troubleshooting: **Starting microphone** means capture is not yet confirm
 
 Try “Create a group called Goa trip with Priya and Rahul Sharma”, “Add Asha Rao to Goa trip”, “Open Goa trip”, or “Flatmates balances simplify karo”. Hindi and Hinglish equivalents are listed in [commands](docs/COMMANDS.md). The app asks one missing detail at a time. Group/member previews have editable names and removable chips; you can also say “rename group to Picnic”, “add Rahul Singh” or “remove Rahul Singh” before saving.
 
-Confirm reviewed changes with **Confirm group**, **Confirm members**, or **Confirm and save**, or the corresponding exact phrase from a fresh listening turn. Generic yes/haan never saves. Low/unknown speech confidence requires **Use these words**. Group creation and expense addition are separate confirmations. New members never change old expense shares. Speaker identity is needed for expenses and personal balance answers, with the same per-group context and payer separation.
+Confirm reviewed changes with **Confirm group**, **Confirm members**, or **Confirm and save**, or the corresponding exact phrase from a fresh listening turn. Generic yes/haan never saves. Low/unknown speech confidence requires explicit transcript acceptance. A complete tentative preview combines word acceptance and saving in **Words are correct · Save**; incomplete commands use **Use these words**. Group creation plus its first expense can share one combined preview and confirmation. New members never change old expense shares. Speaker identity is needed for expenses and personal balance answers, with the same per-group context and payer separation.
 
 Membership additions upgrade the saved ledger to schema 2 on confirmation. Existing records/IDs/shares stay intact, and schema 1 remains readable. The Mumbai guest backup accepts both formats. After using schema 2, rollback requires this release or a newer reader; an older reader preserves unsupported data for recovery. Membership removal/renaming of saved people, invitations, payments and destructive voice actions are outside this release.
 
@@ -130,3 +130,7 @@ Cloud Auth/Data access uses pinned `@supabase/supabase-js` and `esbuild` for a l
 ### Create a private group
 
 Choose **Create group**, enter its name and 2–20 member names. Press **Add** or Enter after a name, or paste a comma-separated list or one name per line. Names appear as removable chips; any name still in the input is included when you choose **Create group**. Choose who is adding the first expense. Groups and confirmed expenses persist in this browser and use the same optional private guest backup. These names do not invite people or create accounts. Use distinct full names for members with the same first name.
+
+### Fewer voice follow-ups
+
+A complete command can create a group and its first expense in one preview: “Create a group called Party with Priyansh and Piyush and Shivam. Adding as Priyansh. Add transaction done by Priyansh was 900 split equally.” It shows ₹300 per member; one confirmation saves both changes together. Incomplete or ambiguous details still need clarification. For uncertain but complete speech, **Words are correct · Save** accepts the transcript and its preview together. Edit the words or details before confirming. See [command examples](docs/COMMANDS.md).

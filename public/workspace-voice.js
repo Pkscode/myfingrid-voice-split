@@ -1,22 +1,28 @@
-import {VoiceFlow} from './conversation.js';
+import {VoiceFlow,advance} from './conversation.js';
 import {clean, isCancel, isConfirm, isBalanceQuery, mentionedGroups, matchMember, normalizedName, prompt} from './language.js';
 import {addMemberNames} from './member-entry.js';
-import {commitGroup,commitMembers} from './domain.js';
+import {commitGroup,commitMembers,commitDraft} from './domain.js';
 
 const trim = text => text.trim().replace(/^[,।.!\s]+|[,।.!\s]+$/gu,'');
 const list = text => {
   if(/\b(?:paid|spent|split|confirm|rupees|kharcha)\b|खर्च|पुष्टि/iu.test(text))throw Error('Finish the group or member list first, then add an expense in a new command.');
   return addMemberNames([],trim(text).replace(/\s+(?:ko\s+)?add\s+karo$|\s+को\s+जोड़ो$|\s+ko\s+jodo$/iu,'').split(/\s*(?:,|\band\b|\baur\b|और|\r?\n)\s*/iu).map(trim).filter(Boolean).join(','));
 };
+function groupParts(name,names){
+  const boundary=names.search(/(?:[.!।;]\s*|\s+(?:and then|then|and|aur|फिर|और)\s+)(?=(?:add\s+(?:an?\s+)?(?:expense|transaction)|split\b|divide\b|adding as\b|I (?:am|paid|spent)\b|[\p{L} ]+?\s+(?:paid|spent|covered)\b|maine\b|मैंने|खर्च))/iu);
+  return {kind:'group',name:trim(name),names:boundary<0?names:names.slice(0,boundary),expenseText:boundary<0?'':names.slice(boundary).replace(/^[.!।;\s]+|^(?:and then|then|and|aur|फिर|और)\s+/giu,'').trim()};
+}
 export function workspaceIntent(text){
-  const value=trim(text);
+  const value=trim(text).replace(/^(?:(?:I want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
+  let named=value.match(/^(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group\s+with\s+(.+?)\s+(?:with\s+(?:the\s+)?name|named|called)\s+(.+)$/iu);
+  if(named){const parts=groupParts('',named[2]);return {...parts,name:trim(parts.names),names:named[1]};}
   let m=value.match(/^(?:please\s+)?(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group(?:\s+(?:called|named))?(?:\s+(.*))?$/iu);
-  if(m){const parts=(m[1]||'').split(/(?:^|\s+)(?:with|including)\s+|[.!।]\s*(?:add|members?\s*(?:are|:))\s+/iu);return {kind:'group',name:trim(parts[0]||''),names:parts[1]||''};}
+  if(m){const body=m[1]||'',separator=/(?:^|\s+)(?:with|including)\s+|[.!।]\s*(?:add|members?\s*(?:are|:))\s+/iu.exec(body);return groupParts(separator?body.slice(0,separator.index):body,separator?body.slice(separator.index+separator[0].length):'');}
   // Speech can omit the opening verb; a group name plus an explicit member list still needs review.
   m=value.match(/^(?:a\s+)?group\s+(?:(?:called|named)\s+)?(.+?)\s+(?:with|including)\s+(.+)$/iu);
-  if(m)return {kind:'group',name:trim(m[1]),names:m[2]};
+  if(m)return groupParts(m[1],m[2]);
   m=value.match(/^(.*?)\s*(?:naam\s+ka\s+|नाम\s+का\s+)?(?:group|ग्रुप|समूह)\s+(?:banao|bana do|बनाओ|बना दो)(?:[.!।]\s*|\s+)?(.*)$/iu);
-  if(m)return {kind:'group',name:trim(m[1].replace(/\s*(?:naam ka|नाम का)$/iu,'')),names:m[2]||''};
+  if(m)return groupParts(m[1].replace(/\s*(?:naam ka|नाम का)$/iu,''),m[2]||'');
   m=value.match(/^(?:add|include)\s+(.+?)\s+to\s+(?:the\s+)?(?:group\s+)?(.+)$/iu);
   if(m)return {kind:'members',names:m[1],target:trim(m[2])};
   m=value.match(/^(.+?)\s+(?:mein|me|में)\s+(.+?)\s+(?:ko\s+|को\s+)?(?:add karo|jodo|जोड़ो|शामिल करो)$/iu);
@@ -45,12 +51,65 @@ export class WorkspaceFlow extends VoiceFlow {
   get dirty(){return Boolean(this.operation)||super.dirty;}
   get choices(){return this.mode==='expense'?super.choices:this.actionChoices;}
   get workspaceAction(){return this.operation;}
+  receiveSpeech(text,confidence,ticket){
+    if(ticket?.generation===this.generation&&!this.pending&&!['saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!Object.values(confirmations).some(regex=>regex.test(clean(text)))&&(confidence===null||!Number.isFinite(confidence)||confidence<.65)){
+      // A complete tentative preview lets the same explicit click approve the words and the result.
+      const before=structuredClone({...this}),candidate=Object.assign(Object.create(Object.getPrototypeOf(this)),structuredClone(before));
+      const action=candidate.submit(text,ticket);
+      if(candidate.phase==='preview'&&(action.preview||action.workspacePreview)){
+        const actors=this.actors;Object.assign(this,candidate);this.actors=actors;this.invalidate();
+        this.pending={text,ticket,previewed:true,before};this.message='Are these words correct? Check the preview, then confirm and save. Nothing is saved yet.';
+        return action;
+      }
+    }
+    return super.receiveSpeech(text,confidence,ticket);
+  }
+  acceptTranscript(edited){
+    const pending=this.pending;
+    if(!pending?.previewed)return super.acceptTranscript(edited);
+    if(edited!==undefined&&edited!==pending.text){
+      const actors=this.actors,revision=this.revision,generation=this.generation;
+      Object.assign(this,pending.before);this.actors=actors;this.revision=revision+1;this.generation=generation+1;this.pending=null;
+      return this.submit(edited);
+    }
+    this.pending=null;if(this.actorId)this.actors.set(this.groupId,this.actorId);
+    this.message=this.mode==='expense'?prompt('preview',this.language):words.review[this.language==='hi'?1:this.language==='hinglish'?2:0];
+    return this.mode==='expense'?{preview:true}:{workspacePreview:true};
+  }
+  confirmPreview(text){
+    if(this.wordsChanged)return {};
+    if(this.pending){
+      if(!this.pending.previewed)return {};
+      if(text!==this.pending.text)return this.acceptTranscript(text);
+      this.acceptTranscript(text);
+    }
+    return this.submit(this.mode==='expense'?'confirm expense':this.operation?.kind==='members'?'confirm members':'confirm group');
+  }
   parse(text){
-    const action=super.parse(text),field=this.session?.field;
+    let action=super.parse(text);
+    if(this.operation?.kind==='group'&&this.expenseText&&!this.draft.description&&this.draft.amount){
+      this.session=advance({...this.draft,description:'Shared expense'},this.groups,this.language);
+      this.phase=this.session.ready?'preview':'clarification';this.message=this.session.prompt;this.detail=this.session.detail;
+      action=this.session.ready?{preview:true}:{};
+    }
+    const field=this.session?.field;
     if(['member','payer'].includes(field)&&this.detail&&matchMember(this.detail,this.group,this.actorId).length===0){
       this.detail=`${this.detail} is not in ${this.group.name}. Say cancel, then “Add [full name] to ${this.group.name}”, confirm the member and retry this expense.`;
     }
     return action;
+  }
+  startGroupExpense(){
+    const staged=commitGroup(this.ledger,this.operation),group=staged.groups.at(-1);
+    const actorName=this.groupId===group.id&&this.actorId&&this.group?.members.find(member=>member.id===this.actorId)?.name;
+    this.groups=staged.groups;this.groupId=group.id;this.requestId=this.operation.requestId+'-expense';this.contextGroup=true;this.mode='expense';this.session=null;this.queued=null;
+    this.actorId=actorName?group.members.find(member=>normalizedName(member.name)===normalizedName(actorName))?.id:null;
+    this.phase=this.actorId?'entry':'identity';
+    let text=this.expenseText.replace(/\b(?:between|among)\s+(?:them|it|us|(?:all\s+)?(?:the\s+)?(?:group members|members))\b/giu,'between everyone');
+    // In a single create-and-split command, an unqualified equal split targets that new group's explicit member list.
+    if(/\b(?:split|divide)\b.*\b(?:equal(?:ly)?|evenly)\b|barabar|बराबर/iu.test(text)&&!(/\b(?:between|among|with|beech|mein)\b|बीच|में/u.test(text)))text+=' between everyone';
+    const identity=text.match(/^(?:I am|I'm|adding as|main|मैं)\s+([^.!।]+)[.!।]\s*(.+)$/iu);
+    if(identity){const matches=matchMember(identity[1].replace(/\s+(?:hoon|hun|हूँ|हूं)$/iu,''),group);if(matches.length===1){this.selectIdentity(matches[0].id,true);text=identity[2];}}
+    return super.submit(text,undefined,true);
   }
   choose(value){
     if(this.pending||['saving','saved','cancelled'].includes(this.phase))return {};
@@ -75,6 +134,8 @@ export class WorkspaceFlow extends VoiceFlow {
   updateAction(name,names){
     if(['saving','saved','cancelled'].includes(this.phase))return {};
     if(this.memberWords&&Array.isArray(names)&&names.length===0)names=this.memberNamesHeard.join(' and ');
+    const compound=this.operation?.kind==='group'&&Boolean(this.expenseText);
+    if(compound)this.mode='group';
     this.invalidate();this.pending=null;this.revision++;this.detail='';this.actionChoices=[];this.memberWords=null;this.memberNamesHeard=null;
     try{
       if(this.mode==='group')this.operation.name=trim(name).normalize('NFKC').replace(/\s+/gu,' ');
@@ -93,7 +154,9 @@ export class WorkspaceFlow extends VoiceFlow {
       }
       if(this.operation.memberNames.length<(this.mode==='group'?2:1)){this.actionField='members';this.phase='clarification';this.say('members');return {};}
       if(this.mode==='group')commitGroup(this.ledger,this.operation);else commitMembers(this.ledger,this.operation);
-      this.actionField=null;this.phase='preview';this.say('review');return {workspacePreview:true};
+      this.actionField=null;
+      if(compound)return this.startGroupExpense();
+      this.phase='preview';this.say('review');return {workspacePreview:true};
     }catch(error){this.phase='clarification';this.actionField='members';this.detail=error.message;this.say('members');return {};}
   }
   submit(text,ticket={phase:this.phase,revision:this.revision},skipGroup=false){
@@ -115,7 +178,8 @@ export class WorkspaceFlow extends VoiceFlow {
     if(this.mode==='group'||this.mode==='members'){
       if(this.mode==='group'){
         const revised=workspaceIntent(text);
-        if(revised.kind==='group')return this.updateAction(revised.name,revised.names);
+        if(revised.kind==='group'){this.expenseText=revised.expenseText;return this.updateAction(revised.name,revised.names);}
+        if(workspaceIntent(text).kind==='expense'&&this.phase==='preview'){this.expenseText=text;return this.startGroupExpense();}
       }
       if(this.memberWords&&/^(?:each word is a member|separate names|alag alag naam|अलग अलग नाम)$/iu.test(clean(text)))return this.choose('separate-member-words');
       if(this.phase==='preview'||/^(?:add|remove|rename|change(?: the)? group name|group ka naam)\b/iu.test(text)||/^ग्रुप का नाम/u.test(text)||/(?:ko add karo|को जोड़ो|ko hatao|को हटाओ)$/iu.test(trim(text))){
@@ -145,6 +209,7 @@ export class WorkspaceFlow extends VoiceFlow {
     if(['groups','activity','about'].includes(intent.kind)){this.say('welcome');return {navigate:intent.kind};}
     if(intent.kind==='group'){
       this.mode='group';this.operation={kind:'group',requestId:this.requestId,name:'',memberNames:[]};
+      this.expenseText=intent.expenseText;
       return this.updateAction(intent.name,intent.names);
     }
     if(intent.kind==='correction'){
@@ -168,4 +233,10 @@ export class WorkspaceFlow extends VoiceFlow {
     if(identity){const matches=matchMember(identity[1].replace(/\s+(?:hoon|hun|हूँ|हूं)$/iu,''),group);if(matches.length===1){this.selectIdentity(matches[0].id,true);return super.submit(identity[2]);}}
     return super.submit(text);
   }
+}
+
+// Build both changes in memory; the controller persists this snapshot once, after one complete preview.
+export function commitWorkspaceExpense(state,operation,draft){
+  if(operation?.kind!=='group'||draft.groupId!=='group-'+operation.requestId||draft.requestId!==operation.requestId+'-expense'||draft.editId)throw Error('This combined preview expired. Start again.');
+  return commitDraft(commitGroup(state,operation),draft);
 }

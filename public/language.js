@@ -9,8 +9,8 @@ export const isReservedMemberName = text => isSelfReference(text) || /^(?:you|ev
 export function matchMember(text, group, actorId = null) {
   const value=normalizedName(text);
   if (isSelfReference(value)) return group.members.filter(m=>m.id===actorId);
-  const exact=group.members.filter(m=>clean(memberName(m))===value || (m.id==='you' && /^(?:guest|guest member)$/.test(value)));
-  return exact.length?exact:group.members.filter(m=>clean(memberName(m)).split(' ').includes(value));
+  const exact=group.members.filter(m=>normalizedName(memberName(m))===value || (m.id==='you' && /^(?:guest|guest member)$/.test(value)));
+  return exact.length?exact:group.members.filter(m=>normalizedName(memberName(m)).split(' ').includes(value));
 }
 export const groupAliases = { flat:['flatmates','फ्लैटमेट्स','flatmates group'],trip:['goa weekend','गोवा वीकेंड','गोवा वीकेंड ग्रुप'],studio:['studio partners','स्टूडियो पार्टनर्स'] };
 export function mentionedGroups(text,groups) {

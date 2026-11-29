@@ -53,7 +53,9 @@ function parseFields(text,draft,group) {
   const amount=amountIn(text);
   if(amount!==null)next.amount=amount;
   const description=descriptionIn(text);if(description)next.description=description;
+  else if(!next.description&&amount!==null&&/\btransaction\s+(?:done|paid)\s+by\b/iu.test(text))next.description='Shared expense';
   const payer=text.match(/\b(?:paid by|payer(?: to| is)?)\s+(.+?)(?=[।,.!?;]|\s+(?:split|between|for|on)|$)/iu)?.[1]
+    || text.match(/\btransaction\s+(?:done|paid)\s+by\s+(.+?)\s+(?:was|is|of)\s+/iu)?.[1]
     || text.match(/(?:^|[।.!?;,:])\s*(?:please\s+)?(?:add (?:an? )?expense\s*[:,-]?\s*)?([^।.!?;,:]+?)\s+(?:paid|spent|covered|ne|ने)\s+/iu)?.[1]
     || (/(?:^|[।.!?;,:]|\bke liye\s+|के लिए\s+)(?:maine|mene|मैंने|मैने)\s/iu.test(text)?'me':null);
   if(payer){next._payer=payer.trim();next.paidById=null;}
@@ -101,10 +103,14 @@ export function begin(text,groupId,groups,requestId,expense=null,actorId=null,la
 export function answer(session,text,groups,language='en') {
   let draft={...session.draft};const group=groups.find(g=>g.id===draft.groupId);
   try{
+    // Read every supplied field before asking the next question; a reply may be a complete expense.
+    draft=parseFields(text,draft,group);
     switch(session.field){
-      case 'amount':draft.amount=amountIn(text) ?? parseMoney(text);break;
-      case 'description':draft.description=text.trim();break;
+      case 'amount':if(draft.amount===session.draft.amount)draft.amount=amountIn(text) ?? parseMoney(text);break;
+      case 'description':if(!descriptionIn(text))draft.description=text.trim();break;
       case 'payer':case 'member':{
+        if(session.field==='payer'&&draft._payer!==session.draft._payer)break;
+        if(session.field==='member'&&draft._names!==session.draft._names)break;
         const matches=matchMember(text,group,draft.actorId);
         if(matches.length!==1)return {...session,choices:choicesFor(matches.length?matches:group.members),detail:text};
         if(session.field==='payer')draft.paidById=matches[0].id;
@@ -114,7 +120,7 @@ export function answer(session,text,groups,language='en') {
       case 'participants':draft._names=namesIn(text,group,draft.actorId) || text.split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu);draft.participants=null;break;
       case 'method':if(!equal(text)&&!/^(?:yes|haan|han|हाँ|हां)$/u.test(clean(text)))return question(draft,'method',language,[],prompt('unsupported',language));draft.method='equal';break;
       case 'date':draft.date=digits(text).trim();draft.needsDate=false;break;
-      default:{const updated=parseFields(text,draft,group);if(JSON.stringify(updated)===JSON.stringify(draft))return {...session,prompt:prompt(session.ready?'preview':'repair',language),detail:prompt('repair',language)};draft=updated;}
+      default:if(JSON.stringify(draft)===JSON.stringify(session.draft))return {...session,prompt:prompt(session.ready?'preview':'repair',language),detail:prompt('repair',language)};
     }
     return advance(draft,groups,language);
   }catch(error){return {...session,prompt:prompt(session.field || 'repair',language),detail:error.message};}

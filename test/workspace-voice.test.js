@@ -24,7 +24,7 @@ test('group clarification, editable names, cancellation and early confirmation a
   const cancel=fixture();cancel.submit('Create a group called Picnic with Asha and Kabir');assert.equal(cancel.submit('cancel').cancel,true);assert.equal(cancel.submit('confirm group').saveWorkspace,undefined);
 });
 test('unknown confidence requires acceptance; embedded or early spoken confirmation never saves',()=>{
-  const f=fixture(),ticket=f.ticket();f.receiveSpeech('Create a group called Trip with Asha and Kabir',null,ticket);assert.ok(f.pending);assert.equal(f.operation,null);f.acceptTranscript();assert.equal(f.phase,'preview');
+  const f=fixture(),ticket=f.ticket();f.receiveSpeech('Create a group called Trip with Asha and Kabir',null,ticket);assert.ok(f.pending);assert.equal(f.pending.previewed,true);assert.equal(f.ledger.groups.length,3);f.acceptTranscript();assert.equal(f.phase,'preview');
   const early={...ticket,generation:f.generation};assert.equal(f.receiveSpeech('confirm group',.99,early).saveWorkspace,undefined);
   const turn=f.ticket();f.receiveSpeech('confirm group',null,turn);assert.equal(f.phase,'preview');assert.ok(f.pending);assert.equal(f.acceptTranscript().saveWorkspace,true);
 });
@@ -109,7 +109,7 @@ test('unseparated full names are never silently split and explicit boundaries pr
 });
 test('name-boundary choice invalidates old confirmation and preserves unknown-confidence gating',()=>{
   const f=fixture();f.submit('group Party with Priyansh Piyush Shivam');const old=f.ticket();f.choose('separate-member-words');assert.equal(f.submit('confirm group',old).saveWorkspace,undefined);assert.equal(f.phase,'preview');
-  const speech=fixture();speech.submit('group Party with Priyansh Piyush Shivam');speech.receiveSpeech('each word is a member',null,speech.ticket());assert.ok(speech.pending);speech.choose('separate-member-words');assert.equal(speech.phase,'clarification');speech.acceptTranscript();assert.equal(speech.phase,'preview');
+  const speech=fixture();speech.submit('group Party with Priyansh Piyush Shivam');speech.receiveSpeech('each word is a member',null,speech.ticket());assert.ok(speech.pending);speech.choose('separate-member-words');assert.equal(speech.phase,'preview');assert.ok(speech.pending);speech.acceptTranscript();assert.equal(speech.phase,'preview');
 });
 test('editing and resubmitting the complete transcript refreshes the same unsaved group request',()=>{
   const f=fixture();f.submit('group paarti with priyaansh piyoosh shivam');const old=f.ticket(),requestId=f.operation.requestId;

@@ -49,7 +49,7 @@ Amounts must be positive, at most ₹1 crore, and exact to two decimal places. A
 
 ## Review, save, cancel and repair
 
-When speech confidence is low or absent, inspect/edit the transcript and click **Use these words**. Alternatively start another listening turn and say `use these words`, `यही शब्द इस्तेमाल करो` or `yehi shabd istemal karo`. Accepting words interprets them; only a previously complete preview can be confirmed.
+When speech confidence is low or absent, a complete command shows its tentative preview alongside the words. **Words are correct · Save** accepts that transcript and confirms the displayed result in one click. Editing the words requires Continue to rebuild the preview first. Incomplete commands still require **Use these words** before clarification. Alternatively start another listening turn and say `use these words`, `यही शब्द इस्तेमाल करो` or `yehi shabd istemal karo`. Only a complete preview can be confirmed; microphone output alone never saves.
 
 At preview, click **Confirm and save**, or start a fresh microphone turn and say exactly:
 
@@ -83,6 +83,14 @@ Hold the microphone, speak after “Speak now”, release, then review the words
 | Correct expense | Change Dinner at home to 900 rupees | Select a matching saved expense when asked; the existing multilingual amount clarification then applies. |
 | Edit draft group | Rename group to Picnic / Add Rahul Singh / Remove Rahul Singh | Group ka naam Picnic rakho / Rahul Singh ko add karo / Rahul Singh ko hatao |
 
-Save only after preview: **confirm group**, **group save karo**, **ग्रुप सेव करो**; or **confirm members**, **members save karo**, **सदस्य सेव करो**. Existing expense confirmation phrases remain unchanged. Say a full name for removal from the pending list; existing saved people cannot be removed by voice. Group names resolve literally or through existing explicit aliases, without fuzzy guessing. Saying multiple tasks at once may require separate commands/confirmations.
+Save only after preview: **confirm group**, **group save karo**, **ग्रुप सेव करो**; or **confirm members**, **members save karo**, **सदस्य सेव करो**. Existing expense confirmation phrases remain unchanged. Say a full name for removal from the pending list; existing saved people cannot be removed by voice. Group names resolve literally or through existing explicit aliases, without fuzzy guessing. A create-group command can include its first equal expense in the same turn. Both changes share one editable preview and one save; other combinations still need separate commands.
 
-Speech recovery: “group Party with …” can open a reviewed group draft when recognition drops “create”. An unseparated string such as “Priyansh Piyush Shivam” asks whether each word is a member. Choose **Each word is a member** or say **separate names**; full names can instead be entered individually. A mixed unfamiliar list such as “Alex Kim and Sam” offers **Keep full names**. Explicit commas keep full-name boundaries. Recognition spellings stay editable and are never silently corrected. Low/unknown confidence still requires **Use these words** before interpretation; this does not save the group.
+Speech recovery: “group Party with …” can open a reviewed group draft when recognition drops “create”. An unseparated string such as “Priyansh Piyush Shivam” asks whether each word is a member. Choose **Each word is a member** or say **separate names**; full names can instead be entered individually. A mixed unfamiliar list such as “Alex Kim and Sam” offers **Keep full names**. Explicit commas keep full-name boundaries. Recognition spellings stay editable and are never silently corrected. Low/unknown confidence requires explicit acceptance. Complete tentative previews can use **Words are correct · Save**; incomplete or ambiguous words still use **Use these words** without saving.
+
+## Create a group and split in one command
+
+> Create a group called Party with Priyansh and Piyush and Shivam. Adding as Priyansh. Add transaction done by Priyansh was 900 split equally.
+
+This previews Party with three ₹300 shares. Both the group and expense save together after confirmation. No separate group confirmation is needed. You can also add the expense in a second turn while the group preview remains unsaved. “I want to create a group with Piyush and Priyansh and Shivam with name Test” is supported.
+
+In this combined command, an unqualified equal split refers to the explicitly listed new group members. Use “between Asha and Kabir” for a subset. Ordinary expense commands still need explicit participants. A missing description uses the editable label **Shared expense** for the combined flow or “transaction done by…” phrasing. The payer is never assumed to be the speaker; if Adding as is missing, choose the speaker once. Unknown/ambiguous people, amounts, dates and unsupported splits still ask focused questions. Clarification replies fill all supplied fields together.
