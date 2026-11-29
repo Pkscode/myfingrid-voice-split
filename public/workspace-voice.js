@@ -78,7 +78,8 @@ export class WorkspaceFlow extends VoiceFlow {
     if(value.kind==='create_group'){
       this.mode='group';this.operation={kind:'group',requestId:this.requestId,name:'',memberNames:[]};
       this.aiBatch=value.expenses?.length?value.expenses:null;this.aiExpense=value.expense;this.expenseText=value.expense||this.aiBatch?text:'';
-      return this.updateAction(value.groupName||'',value.memberNames);
+      const explicit=workspaceIntent(text);
+      return this.updateAction(value.groupName||(explicit.kind==='group'?explicit.name:''),value.memberNames);
     }
     const explicit=value.groupName?this.findGroup(value.groupName):null;
     const group=explicit&&(this.contextGroup&&explicit.id===this.groupId||mentionedGroups(text,this.groups).some(g=>g.id===explicit.id))?explicit:this.contextGroup?this.group:null;

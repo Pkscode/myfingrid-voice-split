@@ -35,7 +35,8 @@ test('Hindi and Hinglish batches retain each clause, description and exact every
   ['Picnic group banao Asha aur Kabir ke saath. Do kharche add karo.','Asha ne dedh sau rupaye chai ke liye diye, sabhi mein barabar baanto.','Kabir ne paanch sau rupaye dinner ke liye diye, Asha aur Kabir mein barabar baanto.',['Asha','Kabir'],'Picnic',['chai','dinner']]
  ]){
   const p={kind:'create_group',groupName,memberNames:names,speakerText:null,expense:null,expenses:[{sourceText:one,amountText:'150',description:description[0],payerText:names[0],participantTexts:['everyone'],splitMethod:'equal',dateText:null},{sourceText:two,amountText:'500',description:description[1],payerText:names[1],participantTexts:names,splitMethod:'equal',dateText:null}]};
-  const f=fixture();f.receiveInterpretation(p,intro+one+two,f.ticket());assert.deepEqual(f.batch.errors,['','']);assert.deepEqual(f.batch.drafts.map(d=>validateBatchDraft(d,f.groups).map(s=>s.amount)),[[7500,7500],[25000,25000]]);
+  if(groupName==='यात्रा')p.groupName=null;
+  const f=fixture();f.receiveInterpretation(p,intro+one+two,f.ticket());assert.equal(f.group.name,groupName);assert.deepEqual(f.batch.errors,['','']);assert.deepEqual(f.batch.drafts.map(d=>validateBatchDraft(d,f.groups).map(s=>s.amount)),[[7500,7500],[25000,25000]]);
  }
 });
 test('existing group batches resolve speaker pronouns separately from payers and reject stale group membership',()=>{
