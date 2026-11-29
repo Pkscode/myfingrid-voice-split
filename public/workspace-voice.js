@@ -158,7 +158,7 @@ export class WorkspaceFlow extends VoiceFlow {
         this.actionChoices=[{label:'Each word is a member',value:'separate-member-words'},parsed.length>1?{label:'Keep full names',value:'keep-member-names'}:{label:'Enter full names instead',value:'enter-full-names'}];return {};
       }
       this.operation.memberNames=parsed;
-      if(this.mode==='group'&&(!this.operation.name||this.operation.name.length>60||this.groups.some(g=>clean(g.name)===clean(this.operation.name)))){
+      if(this.mode==='group'&&(!this.operation.name||this.operation.name.length>60||this.groups.some(g=>g.id!=='group-'+this.operation.requestId&&clean(g.name)===clean(this.operation.name)))){
         this.actionField='name';this.phase='clarification';this.say('groupName');
         if(this.operation.name)this.detail='Use a new group name in 1–60 characters.';return {};
       }
