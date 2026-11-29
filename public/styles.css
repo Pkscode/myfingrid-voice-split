@@ -284,7 +284,7 @@ body[data-view=activity] #createGroupButton { display:none; }
 #voiceDock #cancelEntry { justify-self:start; }
 #voiceDock #startVoice { min-width:166px; min-height:56px; justify-self:end; padding:14px 20px; }
 #addExpenseButton, #startVoice { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
-#startVoice[data-held=true] { background:#1d3c27; box-shadow:0 0 0 4px #d7c39280; transform:none; }
+#addExpenseButton[data-held=true], #startVoice[data-held=true] { background:#1d3c27; box-shadow:0 0 0 4px #d7c39280; transform:none; }
 #voiceStatus:is([data-state=listening],[data-state=speech]) { color:var(--moss); font-weight:650; }
 @media(max-width:700px) {
   .voice-dialog-body { padding:21px; }
