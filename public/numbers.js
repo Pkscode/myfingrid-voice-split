@@ -10,7 +10,7 @@ const numberAliases=Object.fromEntries([...hindi.map((w,i)=>[w,String(i)]),...ro
 const numberWords=[...Object.keys(small),...Object.keys(tens),'hundred',...Object.keys(scale),'point','and','dedh','dhai','sawa','saadhe','paune',...Object.keys(numberAliases)];
 export const numberToken='(?:[0-9०-९][0-9०-९,]*(?:\\.[0-9०-९]+)?|'+numberWords.sort((a,b)=>b.length-a.length).join('|')+')';
 const amountRun=`${numberToken}(?:[ -]+${numberToken})*`;
-const currencyPattern=`(?<![\\p{L}\\p{N}])(?:(?:₹\\s*|\\brs\\.?\\s*|\\binr\\s*)(${amountRun})|(${amountRun})\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|रुपये|रुपए|रुपया))`;
+const currencyPattern=`(?<![\\p{L}\\p{N}])(?:(?:₹\\s*|\\brs\\.?\\s*|\\binr\\s*|\\b(?:rupees?|rupaye)\\s+|रुपये\\s+)(${amountRun})|(${amountRun})\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|रुपये|रुपए|रुपया))`;
 export const withoutCurrencyAmounts=text=>text.replace(new RegExp(currencyPattern,'giu'),' ').replace(/\s+/gu,' ').trim();
 const normalizeAmount = text => digits(text).normalize('NFC').toLowerCase().split(/\s+/).map(w=>numberAliases[w] ?? w).join(' ');
 
@@ -92,5 +92,5 @@ export function numericAmounts(text) {
   const asDigits=value=>{try{const paise=parseMoney(value);return String(Math.floor(paise/100))+(paise%100?'.'+String(paise%100).padStart(2,'0'):'');}catch{return value;}};
   if(new RegExp(`^${run}$`,'iu').test(text.trim()))return asDigits(text.trim());
   text=text.replace(new RegExp(`(^|[^\\p{L}\\p{N}])(${run})(\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|रुपये|रुपए|रुपया))`,'giu'),(_match,before,amount,currency)=>before+asDigits(amount)+currency);
-  return text.replace(new RegExp(`(₹\\s*|\\b(?:rs\\.?|inr|paid|spent|amount to|amount is|amount)\\s+|राशि\\s+)(${run})`,'giu'),(_match,prefix,amount)=>prefix+asDigits(amount));
+  return text.replace(new RegExp(`(₹\\s*|\\b(?:rs\\.?|inr|rupees?|rupaye|paid|spent|amount to|amount is|amount)\\s+|(?:राशि|रुपये)\\s+)(${run})`,'giu'),(_match,prefix,amount)=>prefix+asDigits(amount));
 }

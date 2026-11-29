@@ -5,12 +5,14 @@ import {commitGroup,commitMembers,commitDraft} from './domain.js';
 
 const trim = text => text.trim().replace(/^[,।.!\s]+|[,।.!\s]+$/gu,'');
 const list = text => {
-  if(/\b(?:paid|spent|split|confirm|rupees|kharcha)\b|खर्च|पुष्टि/iu.test(text))throw Error('Finish the group or member list first, then add an expense in a new command.');
+  if(/\b(?:paid|spent|split|confirm|rupees|kharcha)\b|खर्च|पुष्टि/iu.test(text))throw Error('The member list still contains expense words. Check the words below or edit the member list; nothing has been saved.');
   return addMemberNames([],trim(text).replace(/\s+(?:ko\s+)?add\s+karo$|\s+को\s+जोड़ो$|\s+ko\s+jodo$/iu,'').split(/\s*(?:,|\band\b|\baur\b|और|\r?\n)\s*/iu).map(trim).filter(Boolean).join(','));
 };
 function groupParts(name,names){
-  const boundary=names.search(/(?:[.!।;]\s*|\s+(?:and then|then|and|aur|फिर|और)\s+)(?=(?:add\s+(?:an?\s+)?(?:expense|transaction)|(?:currently\s+)?(?:the\s+)?(?:only\s+)?transaction?\b|split\b|divide\b|adding as\b|I (?:am|paid|spent)\b|[\p{L} ]+?\s+(?:paid|spent|covered)\b|maine\b|मैंने|खर्च))/iu);
-  return {kind:'group',name:trim(name),names:boundary<0?names:names.slice(0,boundary),expenseText:boundary<0?'':names.slice(boundary).replace(/^[.!।;\s]+|^(?:and then|then|and|aur|फिर|और)\s+/giu,'').trim()};
+  names=names.replace(/^(?:members?\s+)?including\s+/iu,'');
+  const boundary=names.search(/(?:[.!।;]\s*|\s+(?:and then|then|and|aur|फिर|और)\s+)(?=(?:(?:(?:I|we)\s+)?(?:need|want|have)\s+to\s+)?add\s+(?:an?\s+)?(?:expense|transaction)|(?:currently\s+)?(?:the\s+)?(?:only\s+)?transaction?\b|split\b|divide\b|adding as\b|I (?:am|paid|spent)\b|[\p{L} ]+?\s+(?:paid|spent|covered)\b|maine\b|मैंने|खर्च)/iu);
+  const expenseText=boundary<0?'':trim(names.slice(boundary)).replace(/^(?:and then|then|and|aur|फिर|और)\s+/iu,'').replace(/^(?:(?:I|we)\s+)?(?:need|want|have)\s+to\s+(?=add\b)/iu,'');
+  return {kind:'group',name:trim(name),names:boundary<0?names:names.slice(0,boundary),expenseText};
 }
 export function workspaceIntent(text){
   const value=trim(text).replace(/^(?:(?:so|okay|ok|well)[,\s]+)+/iu,'').replace(/^(?:(?:I want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
@@ -26,7 +28,7 @@ export function workspaceIntent(text){
   m=value.match(/^(.*?)\s*(?:naam\s+ka\s+|नाम\s+का\s+)?(?:group|ग्रुप|समूह)\s+(?:banao|bana do|बनाओ|बना दो)(?:[.!।]\s*|\s+)?(.*)$/iu);
   if(m)return groupParts(m[1].replace(/\s*(?:naam ka|नाम का)$/iu,''),m[2]||'');
   m=value.match(/^(?:add|include)\s+(.+?)\s+to\s+(?:the\s+)?(?:group\s+)?(.+)$/iu);
-  if(m)return {kind:'members',names:m[1],target:trim(m[2])};
+  if(m&&!/\b(?:transaction?|expense)\b/iu.test(m[1]))return {kind:'members',names:m[1],target:trim(m[2])};
   m=value.match(/^(.+?)\s+(?:mein|me|में)\s+(.+?)\s+(?:ko\s+|को\s+)?(?:add karo|jodo|जोड़ो|शामिल करो)$/iu);
   if(m)return {kind:'members',names:m[2],target:trim(m[1])};
   if(/^(?:show|open)\s+(?:my\s+|all\s+)?groups$|^(?:groups? dikhao|ग्रुप दिखाओ)$/iu.test(value))return {kind:'groups'};
@@ -120,7 +122,7 @@ export class WorkspaceFlow extends VoiceFlow {
     // A new group's first transaction defaults to the app's equal split, visibly reviewed before saving.
     if(!/\b(?:split|divide|share|equal(?:ly)?|evenly|barabar|samaan|unequal(?:ly)?|percent(?:age)?)\b|%|बराबर|बांट|बाँट|असमान|प्रतिशत/iu.test(text))text+='. Split equally';
     // In a single create-and-split command, an unqualified equal split targets that new group's explicit member list.
-    if(/\b(?:split|divide)\b.*\b(?:equal(?:ly)?|evenly)\b|barabar|बराबर/iu.test(text)&&!(/\b(?:between|among|with|beech|mein)\b|बीच|में/u.test(text)))text+=' between everyone';
+    if(/\b(?:split|divide|share|spread)\b.*\b(?:equal(?:ly)?|evenly)\b|barabar|बराबर/iu.test(text)&&!(/\b(?:between|among|with|beech|mein)\b|बीच|में/u.test(text)))text+=' between everyone';
     const identity=text.match(/^(?:I am|I'm|adding as|main|मैं)\s+([^.!।]+)[.!।]\s*(.+)$/iu);
     if(identity){const matches=matchMember(identity[1].replace(/\s+(?:hoon|hun|हूँ|हूं)$/iu,''),group);if(matches.length===1){this.selectIdentity(matches[0].id,true);text=identity[2];}}
     return this.submit(text,undefined,true);
