@@ -324,6 +324,17 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
 .khata-total small { margin-top:6px; color:var(--muted); font-size:12px; }
 .khata-total.receivable { color:#315a37; }
 .khata-total.payable { color:#965021; }
+.khata-merchant { margin:0 0 14px; color:var(--muted); font-size:13px; }
+.khata-party { display:grid; grid-template-columns:32px minmax(0,1fr) auto auto; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--line); }
+.khata-party-info strong { display:block; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.khata-party-info small, .khata-party-balance small { display:block; margin-top:4px; color:var(--muted); font-size:11px; }
+.khata-party-balance { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.khata-party-balance strong { display:block; font-size:15px; font-weight:550; }
+.khata-party-balance.lena strong { color:#315a37; }
+.khata-party-balance.dena strong { color:#965021; }
+.due-chip { padding:4px 9px; border:1px solid var(--line); border-radius:20px; color:var(--muted); font-size:11px; white-space:nowrap; }
+.due-chip.overdue { color:#9b2c1f; border-color:#e9b8ae; background:#fdf0ec; }
+.due-chip.today, .due-chip.soon { color:#7a5a12; border-color:#e7d39a; background:#fbf6e6; }
 @media (max-width:700px) {
   .demo-badge { display:none; }
   .mode-switch button { padding:8px 12px; }
@@ -331,4 +342,6 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
   .khata-totals { gap:10px; }
   .khata-total { padding:16px; }
   .khata-total strong { font-size:24px; }
+  .khata-party { grid-template-columns:32px minmax(0,1fr) auto; row-gap:6px; }
+  .khata-party .due-chip { grid-column:2; grid-row:2; justify-self:start; }
 }

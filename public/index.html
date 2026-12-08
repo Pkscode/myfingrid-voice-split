@@ -35,9 +35,12 @@
       <button id="backToGroups" class="back-button">← All groups</button>
       <section id="activityPanel" class="activity-panel" aria-label="Recent expenses" hidden><p class="directory-intro">Expenses across your groups.</p><div id="activityList"></div></section>
       <section id="khataPanel" class="khata-panel" aria-label="Business khata">
-        <div class="khata-totals"><div class="khata-total receivable"><span>Lena hai</span><strong>₹0</strong><small>Customers owe you</small></div><div class="khata-total payable"><span>Dena hai</span><strong>₹0</strong><small>You owe suppliers</small></div></div>
-        <div class="section-heading"><h3>Customers &amp; vendors</h3><span>0 parties</span></div>
-        <p class="list-note">No entries yet. Business voice entries such as “Sharma Traders ko 15,000 ka maal udhaar diya” come in a later update. Say “personal mode” or use the switch above to go back.</p>
+        <p id="khataMerchant" class="khata-merchant"></p>
+        <div class="khata-totals"><div class="khata-total receivable"><span>Lena hai</span><strong id="khataReceivable">₹0</strong><small>Customers owe you</small></div><div class="khata-total payable"><span>Dena hai</span><strong id="khataPayable">₹0</strong><small>You owe suppliers</small></div></div>
+        <div class="section-heading"><h3>Customers &amp; vendors</h3><span id="khataPartyCount">0 parties</span></div>
+        <div id="khataParties" class="khata-parties" role="list" aria-label="Customers and vendors"></div>
+        <p id="khataStatus" class="list-note" role="status" hidden></p>
+        <p class="list-note">Business voice entries such as “Sharma Traders ko 15,000 ka maal udhaar diya” come in the next update. Say “personal mode” or use the switch above to go back.</p>
       </section>
       <section id="groupPanel" class="group-panel" aria-labelledby="groupHeading">
         <p class="identity-bar"><span id="actorLabel">Who’s adding this expense?</span> <button id="switchIdentity" class="text-button">Choose member</button></p><div class="group-heading"><span id="groupInitial" class="group-icon" aria-hidden="true"></span><div><h2 id="groupHeading"></h2><p id="groupMeta"></p></div><span id="groupType" class="group-type"></span></div>
