@@ -85,3 +85,29 @@
 - Groq provider output has ONE expenses array (0–5 items), never competing single expense and list fields. Normalize one item to the existing single-expense controller and 2–5 to batch review. Legacy identical redundant fields may normalize; conflicting entries must reject rather than silently drop a transaction. Preserve source/name/amount/date checks, explicit confirmation and stable request IDs.
 
 - Participant prefill must retain exact spoken subsets. When raw rule tokens are unresolved, recover only exact group-name/alias coverage plus explicit connectors (including only/hi), preserving spoken order. Never discard an unexplained person, add an unspoken member, guess between duplicate first names, deduplicate a repeated participant or force an existing full name into two people. Validated AI participant names must not be overwritten by malformed rule tokens; duplicate-source safeguards remain authoritative.
+
+## Scaler Whispr expansion (proposed in the Phase 0 pull request; takes effect when the owner merges it)
+- Source of truth: docs/ENGINEERING_PLAN.md (both pillars, phases 0–11) and docs/SMART_SPLIT_PLAN.md (Personal Split detail). Work one phase at a time; each phase is one pull request from a feature branch into main. Never push directly to main.
+- Approved defaults (plan section 14, 9 December 2026):
+  - Sound-alike names are suggestions that need a tap, never silent matches.
+  - Browser speech plus best-of-3 transcriptions; no new speech-to-text provider.
+  - The rule parser runs first when its result is complete; AI is used otherwise.
+  - The demo-day AI quota may be raised only through a separate, reviewed migration.
+  - Business data starts in a browser store, then moves to a server-backed store.
+  - Payout approval uses an app PIN for the demo.
+  - Real-merchant login is post-hackathon.
+  - GST uses the current GST 2.0 slabs (0/5/18/40); 12% is accepted only for entries dated before 22 September 2025.
+  - The second mode is labelled Business.
+- Personal Split: in addition to equal splits, support exact amounts, percentages, shares, "the rest", exclusions and tip/tax through a deterministic paise split engine.
+  - The model extracts literal values and never computes shares.
+  - Saved data upgrades to schema 3 only on the first non-equal save. Schema 1 and 2 stay readable, and existing equal shares must re-validate unchanged.
+  - Out of scope: per-dish splits, multiple payers, currency conversion, repayment records.
+- Business Khata:
+  - Fictional demo merchant and parties only.
+  - Voice may record entries and queue payouts, but never approve or send money. Approval is a separate screen with re-authentication, and bank/UPI details come only from saved records.
+  - Only the mock payment rail runs; real rail adapters stay disabled stubs. The app never holds or routes funds.
+  - Webhooks settle automatically only on an exact payment reference; weaker matches are suggestions.
+  - Reminders are WhatsApp/SMS links the merchant sends; no automatic messaging.
+- Read-aloud stays disabled everywhere except an opt-in "Speak summary" button for Aaj Ka Hisaab, off by default. Never speak automatically.
+- A Supabase service-role key may be used only in server-side webhook and scheduled-job handlers (from Phase 9), never in public assets, the build output or logs. Applying migrations to the live Supabase project, changing quotas, or deploying requires the owner's explicit go-ahead at that phase.
+- Never log amounts, names, VPAs, UTRs, phone numbers or GSTINs.
