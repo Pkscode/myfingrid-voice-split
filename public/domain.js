@@ -1,4 +1,5 @@
 import { isReservedMemberName } from './language.js';
+import { computeSplit, normalizeSplit } from './split-engine.js';
 // JSONB may reorder object keys; array order and every value still matter.
 export const canonicalJson = value => JSON.stringify(value,(_key,item)=>item && typeof item==='object' && !Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 export const MAX_AMOUNT = 1_000_000_000; // ₹1 crore, in paise.
@@ -28,7 +29,12 @@ export function validateDraft(draft, groups) {
   if (!Array.isArray(draft.participants) || !draft.participants.every(id => ids.has(id))) throw new Error('Choose participants from this group only.');
   if (typeof draft.description !== 'string' || !draft.description.trim() || draft.description.trim().length > 120) throw new Error('Describe the expense in 1–120 characters.');
   if (!validDate(draft.date)) throw new Error('Choose a valid calendar date from 2000–2099.');
-  return splitEqual(draft.amount, draft.participants, draft.paidById);
+  if (draft.split == null) return splitEqual(draft.amount, draft.participants, draft.paidById);
+  // Non-equal splits list every participant once, in the split's own order.
+  if (!Number.isSafeInteger(draft.amount) || draft.amount <= 0 || draft.amount > MAX_AMOUNT) throw new Error('Enter an amount from ₹0.01 to ₹1,00,00,000, with at most two decimal places.');
+  const split = normalizeSplit(draft.split);
+  if (canonicalJson(split) !== canonicalJson(draft.split) || canonicalJson(split.entries.map(e => e.memberId)) !== canonicalJson(draft.participants)) throw new Error('The split must list each participant once.');
+  return computeSplit(draft.amount, split, draft.paidById);
 }
 export function balances(state, groupId) {
   const group = state.groups.find(g => g.id === groupId);
@@ -59,12 +65,15 @@ export function commitDraft(state, draft) {
     id: draft.editId || draft.requestId, groupId: draft.groupId,
     description: draft.description.trim(), amount: draft.amount, paidById: draft.paidById,
     participants: [...draft.participants], shares, date: draft.date,
+    ...(draft.split == null ? {} : { split: normalizeSplit(draft.split) }),
     version: draft.editId ? draft.baseVersion + 1 : 1,
     ...(index >= 0 ? (state.expenses[index].createdById ? { createdById: state.expenses[index].createdById } : {}) : (draft.actorId ? { createdById: draft.actorId } : {})),
     ...(index >= 0 && draft.actorId ? { updatedById: draft.actorId } : {}),
   };
+  // The first non-equal split upgrades the ledger to schema 3, adding group versions as schema 2 does.
+  const upgrade = expense.split && state.schema < 3 ? { schema: 3, groups: state.groups.map(g => ({ ...g, version: g.version ?? 1 })) } : {};
   return {
-    ...state, revision: state.revision + 1, applied: [...state.applied, draft.requestId],
+    ...state, ...upgrade, revision: state.revision + 1, applied: [...state.applied, draft.requestId],
     expenses: index < 0 ? [...state.expenses, expense] : state.expenses.map((e, i) => i === index ? expense : e),
   };
 }
@@ -86,11 +95,11 @@ export function seedState() {
   return state;
 }
 export function validateState(state) {
-  if (!state || ![1,2].includes(state.schema) || !Number.isSafeInteger(state.revision) || state.revision < 0 || !Array.isArray(state.groups) || !Array.isArray(state.expenses) || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && id) || new Set(state.applied).size !== state.applied.length) throw new Error('Saved data has an unsupported format.');
+  if (!state || ![1,2,3].includes(state.schema) || !Number.isSafeInteger(state.revision) || state.revision < 0 || !Array.isArray(state.groups) || !Array.isArray(state.expenses) || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && id) || new Set(state.applied).size !== state.applied.length) throw new Error('Saved data has an unsupported format.');
   const samples = seedState().groups;
   if(state.groups.length<samples.length || state.groups.length>50)throw Error('Saved sample groups are invalid.');
   if(state.schema===1 && canonicalJson(state.groups.slice(0,samples.length)) !== canonicalJson(samples))throw Error('Saved sample groups are invalid.');
-  if(state.schema===2)for(const [index,sample] of samples.entries()){
+  if(state.schema>=2)for(const [index,sample] of samples.entries()){
     const group=state.groups[index];validateMemberGroup(group);
     const expected={...sample,version:group.version,members:[...sample.members,...group.members.slice(sample.members.length)]};
     if(canonicalJson(group)!==canonicalJson(expected))throw Error('Saved sample groups are invalid.');
@@ -106,6 +115,7 @@ export function validateState(state) {
   for (const e of state.expenses) {
     if (!e || typeof e.id !== 'string' || !e.id || ids.has(e.id) || !Number.isSafeInteger(e.version) || e.version < 1) throw new Error('Saved expense identifiers are invalid.');
     ids.add(e.id);
+    if ('split' in e && (state.schema < 3 || e.split == null)) throw new Error('Saved data has an unsupported format.');
     const expected = validateDraft(e, state.groups);
     if (canonicalJson(expected) !== canonicalJson(e.shares)) throw new Error('Saved expense shares do not match its amount.');
   }
@@ -158,12 +168,12 @@ function validateMemberGroup(group){
 function validateCustomGroup(group,schema=1){
   if(!group || typeof group.id!=='string'||!group.id.startsWith('group-')||!Array.isArray(group.members))throw Error('Saved group is invalid.');
   const expected=groupValue(group.id.slice(6),group.name,group.members.map(m=>m?.name));
-  if(schema===2){validateMemberGroup(group);expected.version=group.version;}
+  if(schema>=2){validateMemberGroup(group);expected.version=group.version;}
   if(canonicalJson(group)!==canonicalJson(expected))throw Error('Saved group members are invalid.');
 }
 export function commitGroup(state,{requestId,name,memberNames}){
   const group=groupValue(requestId,name,memberNames),existing=state.groups.find(g=>g.id===group.id);
-  if(state.schema===2)group.version=1;
+  if(state.schema>=2)group.version=1;
   if(existing){if(canonicalJson(existing)===canonicalJson(group))return state;throw Error('This group request was already used. Start a new group.');}
   if(state.applied.includes(requestId)||state.expenses.some(e=>e.id===requestId))throw Error('This request was already used. Start a new group.');
   if(state.groups.length>=50)throw Error('This prototype supports up to 50 groups.');
@@ -187,7 +197,7 @@ export function commitMembers(state,{requestId,groupId,baseVersion,memberNames})
   if(!Number.isSafeInteger(state.revision+1)||!Number.isSafeInteger(baseVersion+1))throw Error('Ledger version limit reached.');
   const prefix=group.id.startsWith('group-')?group.id.slice(6):group.id;
   const members=[...group.members,...names.map((name,index)=>({id:`member-${prefix}-${group.members.length+index}`,name}))];
-  const next={...state,schema:2,revision:state.revision+1,applied:[...state.applied,requestId],groups:state.groups.map(g=>({...g,version:g.id===groupId?baseVersion+1:g.version ?? 1,...(g.id===groupId?{members}:{})}))};
+  const next={...state,schema:Math.max(state.schema,2),revision:state.revision+1,applied:[...state.applied,requestId],groups:state.groups.map(g=>({...g,version:g.id===groupId?baseVersion+1:g.version ?? 1,...(g.id===groupId?{members}:{})}))};
   return validateState(next);
 }
 const memberNameForValidation = member => member.id==='you'?'Guest member':member.name;
