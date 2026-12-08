@@ -166,6 +166,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   $('ledgerCollect').addEventListener('click', () => { const id = ledgerParty; $('khataLedgerDialog').close(); collect.open(id); });
   $('speakSummary').addEventListener('click', speakSummary);
   $('openPayouts').addEventListener('click', () => payouts.open());
+  $('khataRemindersList').addEventListener('click', event => { const row = event.target.closest('[data-remind]'); if (row) collect.open(row.dataset.remind); });
 
   return {
     get flow() { return flow; }, get busy() { return busy(); }, get isOpen() { return isOpen(); },

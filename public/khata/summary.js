@@ -104,3 +104,18 @@ export function partyLedger(state, partyId) {
   const open = openAmounts(state);
   return state.entries.filter(e => e.partyId === partyId).map(e => ({ ...e, open: open.get(e.id) ?? 0 })).reverse();
 }
+
+// Reminders for today (plan section 5.8): customers whose open udhaar is due in 2 days, due today, or 1 or 7 days
+// overdue, one row each (the earliest such udhaar). The merchant sends the reminder from the Collect screen.
+// shortcut: worked out in the browser when the Khata opens, from the saved due dates, instead of a 09:00 IST server job
+// that writes next_reminder_on into every khata; add the job when reminders must reach a merchant who hasn't opened it.
+const MILESTONES = { 2: 'Due in 2 days', 0: 'Due today', [-1]: 'Overdue · 1 day', [-7]: 'Overdue · 7 days' };
+export function remindersDue(state, day) {
+  const open = openAmounts(state);
+  return state.parties.filter(p => p.kind !== 'vendor').flatMap(party => {
+    const hit = state.entries.filter(e => e.partyId === party.id && e.type === 'credit_sale' && e.dueOn && (open.get(e.id) ?? 0) > 0)
+      .map(e => ({ entry: e, days: dueState(e.dueOn, day).days })).filter(x => x.days in MILESTONES)
+      .sort((a, b) => a.entry.dueOn.localeCompare(b.entry.dueOn))[0];
+    return hit ? [{ partyId: party.id, displayName: party.displayName, dueOn: hit.entry.dueOn, amount: open.get(hit.entry.id), label: MILESTONES[hit.days] }] : [];
+  });
+}

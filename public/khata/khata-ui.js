@@ -1,5 +1,5 @@
 import { money } from '../domain.js';
-import { khataTotals, partyRows, partyLedger, khataSummary, summarySentence } from './summary.js';
+import { khataTotals, partyRows, partyLedger, khataSummary, summarySentence, remindersDue } from './summary.js';
 import { ENTRY_LABELS, METHOD_LABELS } from './khata-words.js';
 import { rateText } from './gst.js';
 
@@ -55,6 +55,20 @@ export function renderKhataHome(doc, store, day) {
   $('todayReceived').textContent = money(today.received.amount);
   $('todaySettled').textContent = money(today.settled.amount);
   $('todayExpenses').textContent = money(today.expenses.amount);
+  // Reminders for today (Phase 11): each row opens Collect, where the merchant sends the WhatsApp or SMS link themselves.
+  const reminders = remindersDue(state, day);
+  $('khataReminders').hidden = !reminders.length;
+  $('khataRemindersCount').textContent = reminders.length ? plural(reminders.length, 'customer') : '';
+  $('khataRemindersList').replaceChildren(...reminders.map(reminder => {
+    const row = element('li', ''), item = element('button', '', 'khata-party khata-reminder');
+    item.type = 'button'; item.dataset.remind = reminder.partyId;
+    item.setAttribute('aria-label', `${reminder.displayName}, ${reminder.label}, ${money(reminder.amount)}. Open Collect to send a reminder`);
+    const info = element('div', '', 'khata-party-info');
+    info.append(element('strong', reminder.displayName), element('small', `${money(reminder.amount)} · due ${shortDate(reminder.dueOn)}`));
+    item.append(info, element('span', reminder.label, `due-chip ${reminder.label.startsWith('Overdue') ? 'overdue' : 'today'}`));
+    row.append(item);
+    return row;
+  }));
   $('khataStatus').hidden = !store.error;
   $('khataStatus').textContent = store.error ?? '';
 }

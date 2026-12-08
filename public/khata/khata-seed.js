@@ -26,7 +26,7 @@ export const demoPayees = (parties, now = new Date()) => PAYEES.filter(p => part
 // [party, type, rupees, days ago, details]; dueIn counts days from today.
 const ENTRIES = [
   ['sharma-traders', 'credit_sale', 20000, 40, { dueIn: -10, item: 'maal' }],
-  ['ramesh', 'credit_sale', 3000, 20, { dueIn: -6, item: 'maal' }],
+  ['ramesh', 'credit_sale', 3000, 20, { dueIn: -7, item: 'maal' }],
   ['sharma-traders', 'credit_sale', 18000, 12, { dueIn: 3, item: 'maal' }],
   ['abc-distributors', 'purchase_credit', 40000, 10, { dueIn: 5, item: 'stock' }],
   ['raju-transport', 'purchase_credit', 1800, 9, { description: 'Delivery charges' }],

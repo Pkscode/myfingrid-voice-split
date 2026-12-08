@@ -376,6 +376,10 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
 .collect-qr path { fill:#1f3324; }
 .demo-console { margin-top:14px; padding:14px; border:1px dashed #e7d39a; border-radius:14px; background:#fffcf2; }
 .demo-console h3 { margin:0 0 6px; font-size:14px; }
+.khata-party.khata-reminder { grid-template-columns:minmax(0,1fr) auto; }
+.khata-party.khata-reminder .due-chip { grid-column:auto; grid-row:auto; }
+#autopayForm { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px 10px; margin:8px 0; }
+#autopayForm .button { grid-column:1 / -1; justify-self:start; }
 .khata-inbox { margin-bottom:26px; padding:16px 18px; border:1px solid #e7d39a; border-radius:17px; background:#fffcf2; }
 .khata-inbox select { max-width:180px; }
 .khata-inbox .choices { margin:6px 0 0; }

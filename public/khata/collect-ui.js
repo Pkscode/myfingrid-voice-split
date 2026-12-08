@@ -1,8 +1,10 @@
 import { money } from '../domain.js';
-import { openAmounts, outstanding } from './khata-domain.js';
+import { openAmounts, outstanding, AFA_FREE_MAX } from './khata-domain.js';
 import { amountWords, ENTRY_LABELS, shortDate } from './khata-words.js';
 import { createPaymentRequest, requestStatus, reminder, receiveWebhook, acceptEvent, ignoreEvent, inbox } from './reconcile.js';
 import { createPaymentLink, simulateEvent, signEvent, OFFLINE_DEMO_SECRET } from './mock-rail.js';
+import { parseMoney } from '../numbers.js';
+import { createMandate, authorizeMandate, pauseMandate, resumeMandate, revokeMandate, noticeDebit, debitResult, runProblem, openNotice, mandateLine } from './mandates.js';
 
 // Collect screen (plan sections 6.3 and 7.1): a pay link and QR for a customer's udhaar, reminder links the merchant
 // sends, and the demo console that sends simulated, signed UPI events through reconciliation. Works offline.
@@ -96,6 +98,45 @@ export function createCollectScreen({ doc, getStore, openDialog, today, now = ()
       if ($('collectQr').dataset.payload !== qrPayload) { $('collectQr').dataset.payload = qrPayload; void drawQr(qrPayload); }
     }
     for (const button of $('khataCollectDialog').querySelectorAll('[data-sim]')) button.disabled = busy || (button.dataset.sim === 'duplicate' ? !lastEvent : button.dataset.sim !== 'unknown' && !live);
+    renderAutopay(s, party);
+  }
+
+  // AutoPay (Phase 11 stretch, simulated): set up, the customer's one-time approval, the pre-debit notice, the bank's answer.
+  const mandateFor = s => [...(s.mandates ?? [])].reverse().find(m => m.partyId === partyId) ?? null;
+  function renderAutopay(s, party) {
+    const m = mandateFor(s), live = Boolean(m && ['created', 'authorized', 'paused'].includes(m.status)), notice = m && openNotice(m);
+    $('autopay').hidden = !['customer', 'both'].includes(party.kind);
+    $('autopayStatus').textContent = m ? mandateLine(m, now()) : 'No AutoPay for this customer.';
+    $('autopayForm').hidden = live;
+    const ready = Boolean(notice) && !runProblem(m, notice, now());
+    const show = { approve: m?.status === 'created', notice: m?.status === 'authorized' && !notice, success: ready, failed: ready, pause: m?.status === 'authorized', resume: m?.status === 'paused', cancel: live };
+    for (const button of $('autopayActions').querySelectorAll('[data-autopay]')) { button.hidden = !show[button.dataset.autopay]; button.disabled = busy; }
+  }
+  async function autopay(action) {
+    if (busy || !partyId) return;
+    busy = true; render();
+    try {
+      const s = state(), m = mandateFor(s), at = now(), newId = () => crypto.randomUUID();
+      let save, message, result = null;
+      if (action === 'create') {
+        ({ save } = createMandate(s, partyId, { amount: parseMoney($('autopayAmount').value), dayOfMonth: Number($('autopayDay').value), now: at, newId }));
+        message = 'AutoPay set up. The customer approves it once in their UPI app (simulated).';
+      } else if (action === 'notice') {
+        result = noticeDebit(s, m, { now: at, newId });
+        save = result.save;
+        message = result.ended ? 'This AutoPay has ended.' : result.debit.status === 'link' ? `Above ${money(AFA_FREE_MAX)} a debit needs the customer’s UPI PIN, so a pay link for what they owe went out instead.` : `Pre-debit notice sent: ${money(result.debit.amount)} on ${shortDate(result.debit.dueOn)}.`;
+      } else if (action === 'success' || action === 'failed') {
+        save = debitResult(s, m, { outcome: action, now: at });
+        message = action === 'success' ? `${money(m.amount)} debited (simulated) and settled.` : 'The bank declined the debit (simulated). Balance unchanged.';
+      } else {
+        save = { approve: authorizeMandate, pause: pauseMandate, resume: resumeMandate, cancel: revokeMandate }[action](m, at);
+        message = { approve: 'The customer approved AutoPay with their UPI PIN (simulated).', pause: 'AutoPay paused.', resume: 'AutoPay resumed.', cancel: 'AutoPay cancelled.' }[action];
+      }
+      await commit(save);
+      if (result?.paymentRequest) link = result.paymentRequest;
+      toast(message); onChange();
+    } catch (error) { toast(error.message); }
+    finally { busy = false; render(); }
   }
 
   async function createLink() {
@@ -178,6 +219,8 @@ export function createCollectScreen({ doc, getStore, openDialog, today, now = ()
     else if (target.dataset.ignore) void resolve(ignoreEvent(target.dataset.ignore));
   });
   $('createLink').addEventListener('click', () => void createLink());
+  $('autopayForm').addEventListener('submit', event => { event.preventDefault(); void autopay('create'); });
+  for (const button of $('autopayActions').querySelectorAll('[data-autopay]')) button.addEventListener('click', () => void autopay(button.dataset.autopay));
   for (const button of $('khataCollectDialog').querySelectorAll('[data-sim]')) button.addEventListener('click', () => void simulate(button.dataset.sim));
   $('closeCollect').addEventListener('click', () => $('khataCollectDialog').close());
   $('khataCollectDialog').addEventListener('close', () => { partyId = null; link = null; lastEvent = null; });

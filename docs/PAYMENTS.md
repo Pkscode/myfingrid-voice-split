@@ -41,7 +41,7 @@ See [Payouts with two-step approval](KHATA.md#payouts-with-two-step-approval-pha
 - Real UTRs and settlement reports, so the T2 duplicate check covers bank-side retries.
 - A durable payout store at the provider (the mock rail forgets on reload; the khata's own status checks still stop a second payment).
 - Merchant login, owner roles and a passkey instead of the device PIN (post-hackathon, decision 11).
-- The UPI AutoPay mandate lifecycle (₹15,000 no-PIN limit, 24-hour pre-debit notice) is a Phase 11 stretch, mocked if built.
+- UPI AutoPay through the provider's mandate APIs: the customer's approval in their own UPI app, the provider's pre-debit notification, and its retry rules. Phase 11 mocks the lifecycle (₹15,000 no-PIN limit, 24-hour pre-debit notice, pay link above the limit) on the Collect screen; see [AutoPay and reminders](KHATA.md#autopay-and-reminders-phase-11).
 
 ## What is never logged
 
