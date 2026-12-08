@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { server } from '../server.mjs';
 
 delete process.env.GROQ_API_KEY;
+for (const name of ['DEMO_MODE', 'SUPABASE_SERVICE_ROLE_KEY', 'MOCK_WEBHOOK_SECRET']) delete process.env[name];
 let base;
 let outside;
 const link = new URL('../public/test-outside.js', import.meta.url);
@@ -65,4 +66,13 @@ test('optional AI endpoint reports key not set and never exposes server modules'
  assert.deepEqual(await(await fetch(base+'/api/interpret')).json(),{enabled:false});
  const response=await fetch(base+'/api/interpret',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(response.status,503);assert.match((await response.json()).error,/key not set/);
  for(const path of ['/lib/groq.js','/api/interpret.js','/.env.local'])assert.equal((await fetch(base+path)).status,404);
+});
+
+test('server khata routes stay closed until configured', async () => {
+  const demo = await fetch(base + '/api/demo?action=checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: 'A'.repeat(32) }) });
+  assert.equal(demo.status, 404);
+  const hook = await fetch(base + '/api/webhooks/mock', { method: 'POST', body: '{}' });
+  assert.equal(hook.status, 503);
+  assert.deepEqual(await hook.json(), { error: 'Payment webhooks are not configured.' });
+  for (const path of ['/lib/webhooks.js', '/lib/supabase-server.js', '/api/demo.js']) assert.equal((await fetch(base + path)).status, 404, path);
 });

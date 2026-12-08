@@ -1,4 +1,4 @@
-import { mkdir, cp, rm, writeFile, readFile } from 'node:fs/promises';
+import { mkdir, cp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 const output = new URL('../dist/', import.meta.url);
@@ -21,5 +21,12 @@ const url=process.env.SUPABASE_URL, publishableKey=process.env.SUPABASE_PUBLISHA
 if(url || publishableKey){
   if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url || '') || !/^sb_publishable_[\w-]+$/.test(publishableKey || ''))throw Error('Use a Supabase project URL and public publishable key. Secret/service-role keys are forbidden.');
   await writeFile(new URL('cloud-config.js',output),`export default ${JSON.stringify({url,publishableKey})};\n`);
+}
+// Server secrets must never reach the static build (plan section 11): their values, or anything shaped like a secret key.
+const secrets=['SUPABASE_SERVICE_ROLE_KEY','MOCK_WEBHOOK_SECRET','GROQ_API_KEY','CRON_SECRET'].map(name=>process.env[name]).filter(value=>value&&value.length>=8);
+for(const file of await readdir(output,{recursive:true})){
+  if(!/\.(?:js|mjs|html|css|json|txt|svg)$/u.test(file))continue;
+  const text=await readFile(new URL(file.replaceAll('\\','/'),output),'utf8');
+  if(secrets.some(value=>text.includes(value))||/sb_secret_[\w-]{20,}/u.test(text))throw Error('A server secret was found in the build output: '+file);
 }
 console.log('Built static app in dist/ (cloud backup '+(url?'configured':'optional, not configured')+').');

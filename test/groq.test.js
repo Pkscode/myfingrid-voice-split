@@ -146,3 +146,10 @@ test('provider schema has one expense representation and normalizes empty lists 
  const words='Create Test with Priyansh, Piyush and Shivam';const result=validateInterpretation({kind:'create_group',groupName:'Test',memberNames:['Priyansh','Piyush','Shivam'],speakerText:null,expenses:[]},words);assert.equal(result.expense,null);assert.deepEqual(result.expenses,[]);const f=fixture();f.receiveInterpretation(result,words,f.ticket());assert.equal(f.phase,'preview');assert.equal(f.mode,'group');assert.equal(f.ledger.groups.length,3);
  const p=proposal();assert.throws(()=>validateInterpretation({...p,expenses:[{sourceText:'invented source',...p.expense}]},text));assert.throws(()=>validateInterpretation({...p,expense:{...p.expense,amountText:'901'},expenses:[{sourceText:'Priyansh covered rupees 900 for dinner; spread equal between everyone.',...p.expense}]},text));
 });
+
+test('split-share reason codes (V20 to V22) keep their support code in the client',async()=>{
+ for(const code of ['V20','V21','V22-item2']){
+  const client=createInterpreter({fetcher:async(_url,options)=>options?.method==='POST'?Response.json({error:`AI fields could not be verified (${code}).`},{status:422}):Response.json({enabled:true})});
+  await assert.rejects(client.interpret({transcript:'x'}),error=>error.validationCode===code);
+ }
+});

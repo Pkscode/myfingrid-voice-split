@@ -9,14 +9,14 @@ import { createCaptureReview } from './capture-review.js';
 import {createInterpreter} from './ai-client.js';
 import {createAIRunner} from './ai-runner.js';
 import { prepareWords } from './auto-language.js';
-import { connectCloud, cloudEnabled } from './cloud.js';
+import { connectCloud, connectKhataCloud, cloudEnabled } from './cloud.js';
 import { parseMoney } from './numbers.js';
 import { mountSplitEditor, editorState } from './split-editor.js';
 import { wordRoles, WORD_ROLES } from './word-roles.js';
 import { addMemberNames } from './member-entry.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
-import { LocalKhataStore, KHATA_KEY } from './khata/khata-store.js';
+import { LocalKhataStore, CloudKhataStore, KHATA_KEY } from './khata/khata-store.js';
 import { createKhataScreen } from './khata/khata-screen.js';
 
 const $ = id => document.getElementById(id);
@@ -476,7 +476,14 @@ $('backToGroups').addEventListener('click',()=>{showGroups();$('groupsTab').focu
 $('activityTab').addEventListener('click',()=>showView('activity'));
 // The Business khata lives in its own device store and is loaded the first time Business mode is shown.
 let khataStore=null;
-const khataStoreLoaded=()=>{if(!khataStore){khataStore=new LocalKhataStore(storage);khataStore.load();}return khataStore;};
+// With cloud settings the khata lives in the Mumbai project (Phase 9); the copy here opens at once and Realtime keeps it current.
+const khataStoreLoaded=()=>{
+  if(!khataStore){
+    khataStore=cloudEnabled?new CloudKhataStore(storage):new LocalKhataStore(storage);khataStore.load();
+    if(cloudEnabled)void khataStore.connect(connectKhataCloud(storage),()=>{if(appMode==='khata')khata.refresh();}).then(()=>{if(appMode==='khata')khata.refresh();});
+  }
+  return khataStore;
+};
 const khata=createKhataScreen({doc:document,getStore:khataStoreLoaded,client:aiClient,openDialog,today,onMode:mode=>setMode(mode),stopSpeech:()=>speech.stop()});
 // A payment in another tab (the simulated pay page) updates this one: balances, ledger and collect screen.
 window.addEventListener('storage',event=>{if(event.key!==KHATA_KEY||!khataStore)return;khataStore.load();if(appMode==='khata')khata.refresh();});

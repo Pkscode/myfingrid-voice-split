@@ -67,3 +67,25 @@ For a local configured build, run npm ci, set the two public settings, run npm r
 ## Optional Groq key
 
 Set `GROQ_API_KEY` in Vercel project Settings → Environment Variables → Production, then redeploy. Keep it server-only, with no public prefix. Local development loads the ignored `.env.local`; Compose can forward it with `docker compose --env-file .env.local up --build`. The image does not bake in any key. See [GROQ_SETUP.md](GROQ_SETUP.md) for guest authentication, durable usage limits, Free-plan limits and external data processing. Without the key, GET `/api/interpret` reports `enabled: false` and the ledger/rule parser/manual form still work.
+
+## Server khata (Phase 9)
+
+The Business khata can live in the dedicated Mumbai project so a phone that scans a pay-link QR settles the laptop's khata live ([KHATA.md](KHATA.md#server-khata-and-paying-from-a-phone-phase-9)). It stays off until the owner does the steps below; Docker and local runs need none of it.
+
+Server settings (Vercel → Settings → Environment Variables → Production; never with a public prefix, never in `public/` or the build):
+
+| Setting | Value | Used by |
+| --- | --- | --- |
+| `SUPABASE_URL` | `https://jedpanaruusromvzvuzv.supabase.co` (already set for cloud backup) | Build and both handlers; any other project URL is refused |
+| `SUPABASE_SERVICE_ROLE_KEY` | The project's service-role or secret key | Only `/api/webhooks/mock` and `/api/demo` (plan decision 7) |
+| `MOCK_WEBHOOK_SECRET` | A new random value, 32+ characters | Signs and checks mock payment events |
+| `DEMO_MODE` | `1` | Turns on `/api/demo` (checkout, mock-pay); any other value returns 404 |
+
+Order, each step only with the owner's explicit go-ahead:
+
+1. Apply the pending migrations to project `jedpanaruusromvzvuzv` in filename order: `20261209120000_guest_ledger_schema_3.sql` (Phase 2, if not yet applied) and `20261209140000_khata_server.sql`.
+2. Run `supabase/tests/khata_rls.sql` in the SQL editor. It must finish without an error; it rolls everything back.
+3. Set the four settings above for Production, then deploy (merge to `main`).
+4. Check on the deployment: open the Khata once on the laptop (it uploads the demo shop), create a pay link, scan its QR with a phone and tap Pay; the laptop should settle without a reload.
+
+`npm run build` fails if the value of any server secret it knows (`SUPABASE_SERVICE_ROLE_KEY`, `MOCK_WEBHOOK_SECRET`, `GROQ_API_KEY`, `CRON_SECRET`) or anything shaped like a Supabase secret key (`sb_secret_…`) appears in `dist/`. The page security policy allows `wss://jedpanaruusromvzvuzv.supabase.co` for Realtime. Both functions run in `bom1` with a 15-second limit.

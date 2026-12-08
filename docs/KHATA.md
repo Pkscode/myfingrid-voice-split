@@ -137,7 +137,7 @@ Everything here is simulated. The only payment rail that runs is the mock rail (
 | Expired | Past the expiry date with money still due |
 | Open | Nothing paid yet |
 
-**QR and pay page.** The QR encodes the link `/pay/?t=<token>`, drawn on the device from the bundled qrcode-generator library (MIT, licence in vendor/licenses). The pay page is a simulated checkout labelled SIMULATED; until the server-backed khata (Phase 9) it works only in the browser that created the link. A real UPI deep link (`upi://pay?pa=…&am=…&tr=…`, public/khata/upi.js) is used only once a merchant saves a UPI ID; the demo shop has none. A UPI app gives no confirmation back to the app, which is why the demo uses the mock rail.
+**QR and pay page.** The QR encodes the link `/pay/?t=<token>`, drawn on the device from the bundled qrcode-generator library (MIT, licence in vendor/licenses). The pay page is a simulated checkout labelled SIMULATED. Without the server khata it works only in the browser that created the link; with it (Phase 9, below) a phone that scans the QR can pay. A real UPI deep link (`upi://pay?pa=…&am=…&tr=…`, public/khata/upi.js) is used only once a merchant saves a UPI ID; the demo shop has none. A UPI app gives no confirmation back to the app, which is why the demo uses the mock rail.
 
 **Reminders.** WhatsApp and SMS buttons open the merchant's own app with a prefilled message ("Namaste Sharma Traders ji, Demo Kirana Store ka ₹47,000 baaki hai…"). The merchant sends it; the app never sends a message itself.
 
@@ -232,3 +232,39 @@ Every GST question also offers **Without GST**.
 The preview shows a **GST** line (rate, included or added, taxable, the split, HSN) and, when the state was not said, **Place of supply: Not known, so CGST + SGST**. The party ledger marks taxed entries "GST 18%". The GST screen shows this month's sales and purchases with GST, taxable value and CGST/SGST/IGST; reversed entries are left out. It does not work out what is payable to the government.
 
 Not in this build: customer or vendor GSTINs and states (so the place of supply comes only from the words), GST on discounts, credit notes for reversed taxed entries, HSN lookup, invoice numbering and GST returns.
+
+## Server khata and paying from a phone (Phase 9)
+
+Everything is still simulated: the mock rail is the only rail, and no money moves. This needs the owner to apply the migration, set the server settings and deploy (see [HOSTING.md](HOSTING.md#server-khata-phase-9)). Until then, and always in Docker or a local run, the khata stays in the browser exactly as in Phases 3–8.
+
+**Where the khata lives.** Each signed-in owner (an anonymous guest session for the demo) has one khata row in `public.khata_ledgers` in the dedicated Mumbai Supabase project: the whole khata as one JSON snapshot with a version number, checked by the same khata-domain.js on every save, load and webhook. Row-level security lets an owner read only their own row, and nobody writes the table directly:
+
+| Who | Can do |
+|---|---|
+| The owner (browser) | Read their own row; save it with `save_khata(expected_version, new_khata)`, which refuses a stale version (SQLSTATE 40001) |
+| Service role (webhook and demo handlers only) | `khata_service_find(reference, link_token)`: the khata holding exactly that pay link; `khata_service_save(merchant, expected_version, new_khata)`: the same version check |
+| Realtime | `public.khata_heads` (merchant, owner, version) only, so a device hears that a new version exists and then reads its own row |
+
+shortcut: one snapshot per merchant instead of the relational tables of plan section 5.6; move to tables when staff accounts or heavy multi-device writing arrive.
+
+**On the device.** The copy in the browser is a cache, so the Khata opens at once.
+
+- First connection: this device's khata (or the fictional demo shop) becomes the cloud copy. After that, the cloud copy wins when a device connects.
+- A save goes to the cloud with the version it was built on. If a payment landed meanwhile, the device re-reads the khata and redoes the save, which re-checks only the customers and vendors it touches (up to three tries). A change to the same customer stops with the fresh khata to review, as between two tabs.
+- A cloud failure keeps the preview and says nothing was saved. If the cloud can't be reached on a device that has connected before, the cached khata is shown and saving is paused, so two copies never drift apart. A device that never connected keeps the browser-only khata.
+- Realtime news of a newer version pulls it in and redraws the screen: this is how the laptop settles when a phone pays.
+
+**Signed webhook** (`POST /api/webhooks/mock`). The server checks the HMAC on the raw body with `MOCK_WEBHOOK_SECRET` (5-minute window) before reading anything, then finds the one khata holding that exact reference, matches it with the same reconcile.js as the browser, and saves by version. A save that meets a newer version is matched again on the fresh khata (three tries, then 503 so the provider retries). A repeated event changes nothing. An event without a known reference, or a reference claimed by two khatas, is not routed to anyone. shortcut: a real provider sends each merchant's events to that merchant's own account; per-merchant webhook accounts come with a real rail.
+
+**Paying from a phone** (`POST /api/demo?action=checkout|mock-pay`, only when `DEMO_MODE=1`). The link's 32-character token is the only key; requests must be same-origin JSON.
+
+| Action | Result |
+|---|---|
+| checkout | Shop name, the customer's display name, reference, amount due and link status |
+| mock-pay | A simulated full payment of what is due, signed with the server's webhook secret and sent through the webhook path above; refused (409) when the link is paid, cleared or expired |
+
+The pay page tries the server first. If the server khata isn't there and this browser has never connected to the cloud khata, it falls back to the link saved in this browser (the Phase 5 behaviour). Limits: 10 actions a minute per link and 60 a minute per server instance (shortcut: per-instance counters; move to durable counters like the AI quota if abused).
+
+**Logs** from both handlers hold only a request id, status, stage and elapsed time: never amounts, names, references, UTRs, VPAs, phone numbers or GSTINs.
+
+**Not built, on purpose.** `/api/khata` (a server save): the owner saves straight through `save_khata`, which already checks the owner and version, so a server hop would add delay without adding protection. `/api/demo?action=simulate`: the Collect screen's demo console signs its events in the browser and saves them through the same cloud version check. A daily server job is not part of Phase 9.
