@@ -11,7 +11,8 @@ begin
   begin perform public.reserve_voice_ai_usage(); exception when sqlstate 'P0001' then blocked := true; end;
   select sum(calls) into after_calls from private.voice_ai_usage;
   if not blocked or before_calls <> after_calls then raise exception 'Rate limit/atomicity failed'; end if;
-  update private.voice_ai_usage set calls=100 where scope='global-day' and window_start=date_trunc('day',now() at time zone 'UTC') at time zone 'UTC';
+  -- 1000 is at or past the daily cap both before (100) and after (1,000) the demo-day migration.
+  update private.voice_ai_usage set calls=1000 where scope='global-day' and window_start=date_trunc('day',now() at time zone 'UTC') at time zone 'UTC';
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000978',true);
   blocked := false;
   begin perform public.reserve_voice_ai_usage(); exception when sqlstate 'P0001' then blocked := true; end;

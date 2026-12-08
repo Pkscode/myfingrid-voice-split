@@ -68,9 +68,9 @@ test('endpoint stays key-free, rejects unsafe requests and never calls provider 
  assert.equal((await handleInterpretation(request(input(),{'Content-Length':'20000'}),{env,fetcher})).status,413);assert.equal(calls,0);
 });
 test('authenticated endpoint reserves durable allowance before Groq and hides all keys/errors',async()=>{
- const seen=[];const fetcher=async(url,options)=>{seen.push(url);if(url.endsWith('/user'))return Response.json({id:'guest-id'});if(url.includes('/rpc/'))return Response.json(true);assert.equal(options.headers.Authorization,'Bearer server-key');return modelResponse(proposal());};
- const response=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher});assert.equal(response.status,200);assert.deepEqual((await response.json()).result,v2(proposal()));assert.match(seen[0],/auth\/v1\/user$/);assert.match(seen[1],/reserve_voice_ai_usage$/);assert.equal(seen.length,3);
- for(const failure of ['auth','quota','rate','model']){let provider=0;const failing=async url=>{if(url.endsWith('/user'))return failure==='auth'?new Response('',{status:401}):Response.json({id:'guest-id'});if(url.includes('/rpc/'))return failure==='quota'?new Response('denied',{status:400}):Response.json(true);provider++;return failure==='rate'?new Response('server-key should never leak',{status:429}):Response.json({choices:[{finish_reason:'length',message:{content:'server-key'}}]});};const r=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher:failing});assert.equal(r.status,failure==='auth'?401:failure==='quota'||failure==='rate'?429:422);assert.ok(!(await r.text()).includes('server-key'));assert.equal(provider,['auth','quota'].includes(failure)?0:1);}
+ const seen=[];const fetcher=async(url,options)=>{seen.push(url);if(url.includes('/rpc/')){assert.equal(options.headers.Authorization,'Bearer valid.jwt.here');return Response.json(true);}assert.equal(options.headers.Authorization,'Bearer server-key');return modelResponse(proposal());};
+ const response=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher});assert.equal(response.status,200);assert.deepEqual((await response.json()).result,v2(proposal()));assert.match(seen[0],/reserve_voice_ai_usage$/);assert.equal(seen.length,2,'one database round trip before Groq');assert.match(response.headers.get('server-timing'),/^input;dur=\d+, quota;dur=\d+, groq;dur=\d+, total;dur=\d+$/);
+ for(const failure of ['auth','quota','rate','model']){let provider=0;const failing=async url=>{if(url.includes('/rpc/'))return failure==='auth'?new Response('',{status:401}):failure==='quota'?new Response('denied',{status:400}):Response.json(true);provider++;return failure==='rate'?new Response('server-key should never leak',{status:429}):Response.json({choices:[{finish_reason:'length',message:{content:'server-key'}}]});};const r=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher:failing});assert.equal(r.status,failure==='auth'?401:failure==='quota'||failure==='rate'?429:422);assert.ok(!(await r.text()).includes('server-key'));assert.equal(provider,['auth','quota'].includes(failure)?0:1);}
 });
 test('browser client never sends a secret key, handles disabled config and forwards only a guest bearer',async()=>{
  const calls=[];const client=createInterpreter({getToken:async()=>'guest-token',fetcher:async(url,options={})=>{calls.push([url,options]);return Response.json(options.method==='POST'?{result:proposal()}:{enabled:true});}});await client.interpret(input());await client.interpret(input());assert.equal(calls.filter(([,o])=>!o.method).length,1);assert.equal(calls[1][1].headers.Authorization,'Bearer guest-token');assert.ok(!JSON.stringify(calls).includes('server-key'));
@@ -152,4 +152,15 @@ test('split-share reason codes (V20 to V22) keep their support code in the clien
   const client=createInterpreter({fetcher:async(_url,options)=>options?.method==='POST'?Response.json({error:`AI fields could not be verified (${code}).`},{status:422}):Response.json({enabled:true})});
   await assert.rejects(client.interpret({transcript:'x'}),error=>error.validationCode===code);
  }
+});
+test('pressing to speak wakes the AI function at most once a minute, and only when AI is on',async()=>{
+ const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
+ for(const on of [true,false]){
+  const calls=[];const client=createInterpreter({fetcher:async(url,options)=>{calls.push([url,options?.method??'GET']);return Response.json({enabled:on});}});
+  client.warm(0);await settle();assert.deepEqual(calls,[['/api/interpret','GET']],'the first check is the wake-up');
+  client.warm(30_000);await settle();assert.equal(calls.length,1);
+  client.warm(61_000);await settle();assert.equal(calls.length,on?2:1);
+ }
+ const broken=createInterpreter({fetcher:async()=>{throw Error('offline');}});
+ broken.warm(0);await settle();assert.equal(await broken.enabled(),false);
 });
