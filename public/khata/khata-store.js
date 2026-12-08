@@ -7,8 +7,9 @@ import { seedKhata } from './khata-seed.js';
 // vendors it touches are unchanged (their versions match the preview); otherwise it stops with fresh data to review.
 export const KHATA_KEY = 'myfingrid-voice-split:khata:v1';
 const STORAGE_FAILED = 'Could not save on this device. Storage may be full or blocked. Your preview is still here; nothing was saved.';
-// A khata saved before the payout queue existed (Phase 3) gets an empty queue; everything else is checked as saved.
-const upgrade = state => state && typeof state === 'object' && !Array.isArray(state) && !('payouts' in state) ? { ...state, payouts: [] } : state;
+// Khatas saved before a list existed gain it empty; nothing else changes.
+const LISTS = ['payouts', 'paymentRequests', 'paymentEvents'];
+const upgrade = state => state && typeof state === 'object' && !Array.isArray(state) ? { ...state, ...Object.fromEntries(LISTS.filter(key => !(key in state)).map(key => [key, []])) } : state;
 
 export class LocalKhataStore {
   constructor(storage, now = () => new Date()) {

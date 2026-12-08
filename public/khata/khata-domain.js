@@ -11,6 +11,14 @@ export const SOURCES = ['voice', 'manual', 'webhook', 'simulation'];
 export const PARTY_KINDS = ['customer', 'vendor', 'both'];
 // A payout is money the shop plans to send a vendor. It has no ledger effect until it is paid (Phase 6 adds approval).
 export const PAYOUT_STATUSES = ['pending_approval'];
+// Collections (plan sections 6.3 and 6.6). A payment request asks a customer to pay open udhaar through a link or QR.
+// A payment event is one provider notification, kept so a repeat changes nothing and unclear money waits in an inbox.
+export const EVENT_TYPES = ['payment.captured', 'link.paid', 'payment.failed', 'refund.processed'];
+export const EVENT_STATUSES = ['applied', 'attached', 'duplicate', 'suggested', 'unmatched', 'ignored'];
+export const PROVIDERS = ['mock'];
+const REFERENCE = /^KH[A-Z0-9]{8,30}$/;
+const TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
+const UTR = /^[A-Z0-9]{6,35}$/;
 const DEBT = { receivable: 'credit_sale', payable: 'purchase_credit' };
 const SIDES = { credit_sale: 'receivable', payment_received: 'receivable', purchase_credit: 'payable', payment_made: 'payable' };
 const KINDS = { receivable: ['customer', 'both'], payable: ['vendor', 'both'] };
@@ -39,7 +47,7 @@ function cleanText(value, max, label) {
 }
 
 export function emptyKhata(merchant) {
-  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [], payouts: [] };
+  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [], payouts: [], paymentRequests: [], paymentEvents: [] };
 }
 function merchantInput(merchant) {
   if (!merchant || typeof merchant.id !== 'string' || !ID.test(merchant.id) || typeof merchant.isDemo !== 'boolean') fail('invalid', 'Invalid business details.');
@@ -133,8 +141,9 @@ function addPayout(L, payout, status = 'pending_approval') {
 }
 
 // ---- Working ledger: a mutable copy used while applying entries in order.
-function working(parties, entries = [], allocations = [], payouts = []) {
-  const L = { parties: new Map(parties.map(p => [p.id, { ...p, aliases: [...p.aliases], roleTags: [...p.roleTags] }])), entries: [], at: new Map(), allocations: allocations.map(a => ({ ...a })), payouts: payouts.map(p => ({ ...p })) };
+function working(parties, entries = [], allocations = [], payouts = [], requests = [], events = []) {
+  const L = { parties: new Map(parties.map(p => [p.id, { ...p, aliases: [...p.aliases], roleTags: [...p.roleTags] }])), entries: [], at: new Map(), allocations: allocations.map(a => ({ ...a })), payouts: payouts.map(p => ({ ...p })),
+    requests: requests.map(r => ({ ...r, entryIds: [...r.entryIds] })), events: events.map(e => ({ ...e })) };
   for (const e of entries) { L.at.set(e.id, L.entries.length); L.entries.push({ ...e, ...(e.targets ? { targets: [...e.targets] } : {}) }); }
   return L;
 }
@@ -241,6 +250,69 @@ function applyEntry(L, draft) {
   return entry;
 }
 
+// A payment request names the customer's udhaar it collects; the link token and KH reference are unique.
+function requestInput(request) {
+  if (!request || typeof request !== 'object' || typeof request.id !== 'string' || !ID.test(request.id)) fail('invalid', 'Invalid payment request.');
+  const { id, partyId, amount, referenceId, entryIds, token, createdAt, expiresOn, source } = request;
+  if (typeof partyId !== 'string' || !ID.test(partyId)) fail('party', 'Choose a saved customer.');
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_AMOUNT) fail('amount', 'Enter an amount from ₹0.01 to ₹1,00,00,000.');
+  if (typeof referenceId !== 'string' || !REFERENCE.test(referenceId) || typeof token !== 'string' || !TOKEN.test(token)) fail('invalid', 'Invalid payment reference.');
+  if (!Array.isArray(entryIds) || !entryIds.length || entryIds.length > 20 || new Set(entryIds).size !== entryIds.length || !entryIds.every(x => typeof x === 'string' && ID.test(x))) fail('targets', 'A payment request covers 1–20 udhaar entries.');
+  if (typeof createdAt !== 'string' || !INSTANT.test(createdAt) || !Number.isFinite(Date.parse(createdAt)) || !validDate(expiresOn) || expiresOn < createdAt.slice(0, 10)) fail('invalid', 'Invalid payment request dates.');
+  if (!SOURCES.includes(source)) fail('invalid', 'Invalid payment request source.');
+  return { id, partyId, amount, referenceId, entryIds: [...entryIds], token, createdAt, expiresOn, source };
+}
+function addRequest(L, request) {
+  const input = requestInput(request);
+  if (L.requests.some(r => r.id === input.id || r.referenceId === input.referenceId || r.token === input.token)) fail('invalid', 'This payment request already exists.');
+  const party = L.parties.get(input.partyId);
+  if (!party || !KINDS.receivable.includes(party.kind)) fail('party', 'Payment links are for customers.');
+  for (const id of input.entryIds) {
+    const debt = entryOf(L, id);
+    if (!debt || debt.type !== 'credit_sale' || debt.partyId !== input.partyId) fail('targets', 'A payment link can only collect this customer’s own udhaar.');
+  }
+  L.requests.push(input);
+  return input;
+}
+// A provider event, as received, with what the app did about it. Only the status, entry and party may change later.
+function eventInput(event) {
+  if (!event || typeof event !== 'object') fail('invalid', 'Invalid payment event.');
+  const { eventId, provider, type, referenceId, utr, amount, payerVpaMasked, occurredAt, receivedAt, status, tier, entryId, partyId } = event;
+  const instant = value => typeof value === 'string' && INSTANT.test(value) && Number.isFinite(Date.parse(value));
+  if (typeof eventId !== 'string' || !ID.test(eventId) || !PROVIDERS.includes(provider) || !EVENT_TYPES.includes(type) || !EVENT_STATUSES.includes(status)
+    || !(referenceId === null || (typeof referenceId === 'string' && REFERENCE.test(referenceId))) || !(utr === null || (typeof utr === 'string' && UTR.test(utr)))
+    || !Number.isSafeInteger(amount) || amount < 1 || amount > MAX_AMOUNT || !(payerVpaMasked === null || (typeof payerVpaMasked === 'string' && payerVpaMasked.length <= 60 && !/\p{Cc}/u.test(payerVpaMasked)))
+    || !instant(occurredAt) || !instant(receivedAt) || !(tier === null || /^T[1-5]$/.test(tier))
+    || !(entryId === null || (typeof entryId === 'string' && ID.test(entryId))) || !(partyId === null || (typeof partyId === 'string' && ID.test(partyId)))) fail('invalid', 'Invalid payment event.');
+  return { eventId, provider, type, referenceId, utr, amount, payerVpaMasked, occurredAt, receivedAt, status, tier, entryId, partyId };
+}
+// Applied money must be a matching payment with the same UTR; attached money is a spoken payment of the same amount.
+function checkEvent(L, event) {
+  const entry = event.entryId === null ? null : entryOf(L, event.entryId);
+  if (event.status === 'applied' || event.status === 'attached') {
+    const reversing = event.type === 'payment.failed' || event.type === 'refund.processed';
+    if (!entry || entry.type !== (reversing ? 'reversal' : 'payment_received') || (!reversing && entry.amount !== event.amount)) fail('invalid', 'A payment event must point to its payment entry.');
+    if (event.status === 'applied' && !reversing && (entry.utr ?? null) !== event.utr) fail('invalid', 'An applied payment must carry its UTR.');
+    if (event.status === 'attached' && (entry.utr || L.events.some(e => e !== event && e.status === 'attached' && e.entryId === entry.id))) fail('invalid', 'A spoken payment can be matched to one event only.');
+  } else if (entry) fail('invalid', 'Only applied payment events point to an entry.');
+  if (event.status === 'suggested' && !L.parties.has(event.partyId)) fail('invalid', 'A suggested payment needs a customer.');
+}
+function addEvent(L, event) {
+  const input = eventInput(event);
+  if (L.events.some(e => e.eventId === input.eventId)) fail('duplicate-event', 'This payment event was already received.');
+  L.events.push(input);
+  checkEvent(L, input);
+  return input;
+}
+// The merchant accepts or assigns a suggested or unmatched payment, or ignores it.
+function updateEvent(L, update) {
+  const event = L.events.find(e => e.eventId === update?.eventId);
+  if (!event || !['suggested', 'unmatched'].includes(event.status) || !['applied', 'ignored'].includes(update.status)) fail('invalid', 'This payment was already handled.');
+  Object.assign(event, { status: update.status, entryId: update.status === 'applied' ? update.entryId ?? null : null, partyId: update.status === 'applied' ? entryOf(L, update.entryId)?.partyId ?? null : event.partyId });
+  checkEvent(L, event);
+  return event;
+}
+
 function addParty(L, input, version = 1) {
   if (L.parties.has(input.id)) fail('invalid', 'This customer or vendor identifier already exists.');
   const name = input.displayName.toLocaleLowerCase('en-IN');
@@ -248,13 +320,16 @@ function addParty(L, input, version = 1) {
   L.parties.set(input.id, { ...input, balance: 0, version });
 }
 
-// One save: 0–5 new customers/vendors, then up to 5 entries and 5 queued payouts, applied atomically in order.
+// One save: 0–5 new customers/vendors, then up to 5 entries, payouts, payment requests, events and event updates,
+// applied atomically in that order.
 function run(state, request, checkVersions) {
   if (!request || typeof request.requestId !== 'string' || !ID.test(request.requestId)) fail('expired', 'This preview expired. Please start again.');
   const drafts = request.entries ?? [], newParties = request.newParties ?? [], payouts = request.payouts ?? [];
-  if (![drafts, newParties, payouts].every(list => Array.isArray(list) && list.length <= 5) || !drafts.length && !newParties.length && !payouts.length) fail('invalid', 'A khata save has 1–5 entries.');
+  const asks = request.paymentRequests ?? [], events = request.events ?? [], updates = request.eventUpdates ?? [];
+  const lists = [drafts, newParties, payouts, asks, events, updates];
+  if (!lists.every(list => Array.isArray(list) && list.length <= 5) || lists.every(list => !list.length)) fail('invalid', 'A khata save has 1–5 entries.');
   if (!Number.isSafeInteger(state.revision + 1)) fail('limit', 'Khata revision limit reached. Export your data.');
-  const L = working(state.parties, state.entries, state.allocations, state.payouts);
+  const L = working(state.parties, state.entries, state.allocations, state.payouts, state.paymentRequests ?? [], state.paymentEvents ?? []);
   const before = new Map(state.parties.map(p => [p.id, p]));
   for (const party of newParties) addParty(L, partyInput(party));
   const touched = [...new Set(drafts.map(d => d?.partyId).filter(id => before.has(id)))];
@@ -262,6 +337,9 @@ function run(state, request, checkVersions) {
   if (checkVersions) for (const id of touched) if (request.expectedVersions?.[id] !== before.get(id).version) fail('conflict', 'Balance changed since preview. Review again.');
   const created = drafts.map(draft => applyEntry(L, draft));
   const queued = payouts.map(payout => addPayout(L, payout));
+  for (const ask of asks) addRequest(L, ask);
+  for (const event of events) addEvent(L, event);
+  for (const update of updates) updateEvent(L, update);
   for (const id of touched) L.parties.get(id).version += 1;
   return { L, created, queued, touched, expectedVersions, before };
 }
@@ -269,7 +347,7 @@ function run(state, request, checkVersions) {
 export function commitKhata(state, request) {
   if (Array.isArray(state.applied) && state.applied.includes(request?.requestId)) return state; // a retried save does not post twice
   const { L } = run(state, request, true);
-  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts };
+  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts, paymentRequests: L.requests, paymentEvents: L.events };
 }
 
 // What a save would do, without saving: the entries as they would be stored, their settlements, balances before
@@ -290,10 +368,11 @@ export function previewKhata(state, request) {
 
 // Saved values must be reproducible: replay every entry from zero and compare with what was stored.
 export function validateKhataState(state) {
-  const keys = ['allocations', 'applied', 'entries', 'merchant', 'parties', 'payouts', 'revision', 'schema'];
+  const keys = ['allocations', 'applied', 'entries', 'merchant', 'parties', 'paymentEvents', 'paymentRequests', 'payouts', 'revision', 'schema'];
   if (!state || typeof state !== 'object' || canonicalJson(Object.keys(state).sort()) !== canonicalJson(keys) || state.schema !== KHATA_SCHEMA || !Number.isSafeInteger(state.revision) || state.revision < 0
     || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && ID.test(id)) || new Set(state.applied).size !== state.applied.length
-    || !Array.isArray(state.parties) || state.parties.length > 1000 || !Array.isArray(state.entries) || state.entries.length > 20000 || !Array.isArray(state.allocations) || !Array.isArray(state.payouts) || state.payouts.length > 5000) fail('format', 'Saved khata has an unsupported format.');
+    || !Array.isArray(state.parties) || state.parties.length > 1000 || !Array.isArray(state.entries) || state.entries.length > 20000 || !Array.isArray(state.allocations) || !Array.isArray(state.payouts) || state.payouts.length > 5000
+    || !Array.isArray(state.paymentRequests) || state.paymentRequests.length > 5000 || !Array.isArray(state.paymentEvents) || state.paymentEvents.length > 20000) fail('format', 'Saved khata has an unsupported format.');
   if (canonicalJson(merchantInput(state.merchant)) !== canonicalJson(state.merchant)) fail('format', 'Saved business details are invalid.');
   const L = working([]);
   for (const party of state.parties) {
@@ -303,7 +382,10 @@ export function validateKhataState(state) {
   }
   for (const entry of state.entries) applyEntry(L, entry);
   for (const payout of state.payouts) addPayout(L, payout, payout?.status);
-  if (canonicalJson(L.entries) !== canonicalJson(state.entries) || canonicalJson(L.allocations) !== canonicalJson(state.allocations) || canonicalJson(L.payouts) !== canonicalJson(state.payouts)) fail('format', 'Saved khata entries do not match their amounts.');
+  for (const request of state.paymentRequests) addRequest(L, request);
+  for (const event of state.paymentEvents) addEvent(L, event);
+  if (canonicalJson(L.entries) !== canonicalJson(state.entries) || canonicalJson(L.allocations) !== canonicalJson(state.allocations) || canonicalJson(L.payouts) !== canonicalJson(state.payouts)
+    || canonicalJson(L.requests) !== canonicalJson(state.paymentRequests) || canonicalJson(L.events) !== canonicalJson(state.paymentEvents)) fail('format', 'Saved khata entries do not match their amounts.');
   for (const party of state.parties) if (L.parties.get(party.id).balance !== party.balance) fail('format', 'Saved balances do not match the entries.');
   return state;
 }

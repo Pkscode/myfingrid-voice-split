@@ -35,6 +35,18 @@ test('health and main screen work without credentials', async () => {
     assert.match(asset.headers.get('content-type'), /text\/javascript|text\/css|image\/svg\+xml/);
   }
 });
+test('the simulated pay page and the local QR library load', async () => {
+  const page = await fetch(`${base}/pay/?t=${'a'.repeat(32)}`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /Simulated payment/);
+  for (const [, path] of html.matchAll(/(?:src|href)="(\/[^"#]+)"/g)) assert.equal((await fetch(base + path)).status, 200, path);
+  const qr = await fetch(`${base}/vendor/qrcode.js`);
+  assert.equal(qr.status, 200);
+  assert.match(qr.headers.get('content-type'), /text\/javascript/);
+  assert.match(await qr.text(), /export/);
+  assert.equal((await fetch(`${base}/vendor/other.js`)).status, 404);
+});
 test('HEAD is bodyless and unsupported methods are rejected', async () => {
   for (const path of ['/', '/health', '/missing.js']) {
     assert.equal(await (await fetch(base + path, { method: 'HEAD' })).text(), '');

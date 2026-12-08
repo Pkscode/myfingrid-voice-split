@@ -14,7 +14,7 @@ import { parseMoney } from './numbers.js';
 import { addMemberNames } from './member-entry.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
-import { LocalKhataStore } from './khata/khata-store.js';
+import { LocalKhataStore, KHATA_KEY } from './khata/khata-store.js';
 import { createKhataScreen } from './khata/khata-screen.js';
 
 const $ = id => document.getElementById(id);
@@ -469,6 +469,8 @@ $('activityTab').addEventListener('click',()=>showView('activity'));
 let khataStore=null;
 const khataStoreLoaded=()=>{if(!khataStore){khataStore=new LocalKhataStore(storage);khataStore.load();}return khataStore;};
 const khata=createKhataScreen({doc:document,getStore:khataStoreLoaded,client:aiClient,openDialog,today,onMode:mode=>setMode(mode),stopSpeech:()=>speech.stop()});
+// A payment in another tab (the simulated pay page) updates this one: balances, ledger and collect screen.
+window.addEventListener('storage',event=>{if(event.key!==KHATA_KEY||!khataStore)return;khataStore.load();if(appMode==='khata')khata.refresh();});
 function showKhata(){
   try{khata.renderHome();}catch{$('khataStatus').hidden=false;$('khataStatus').textContent='The khata could not be shown. Personal mode still works.';}
 }

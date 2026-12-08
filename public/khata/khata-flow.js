@@ -144,9 +144,13 @@ export class KhataFlow {
   advance() {
     const d = this.d;
     if (d.intent === 'summary_query') return this.summary(d.period ?? 'today');
+    // “Sharma ka QR banao”, “Ramesh ko reminder bhejo”: open the collect screen for that customer. Nothing is sent.
     if (d.intent === 'collect_request' || d.intent === 'reminder_request') {
-      this.reset('QR codes, payment links and reminders come in the next update. Nothing was saved.');
-      return {};
+      if (!d.partyId) { const asked = this.resolveParty(); if (asked) return asked; }
+      const party = this.party(), remind = d.intent === 'reminder_request';
+      if (!['customer', 'both'].includes(party.kind)) { this.reset(`Payment links and reminders are for customers; ${party.displayName} is a ${party.kind}.`); return {}; }
+      this.reset(remind ? `Reminder for ${party.displayName}: tap WhatsApp or SMS, then send it yourself.` : `Pay link for ${party.displayName}.`);
+      return { collect: party.id, remind };
     }
     if (d.intent === 'reversal') return this.reversal();
     if (!d.intent || d.uncertain.includes('intent')) {
@@ -206,7 +210,9 @@ export class KhataFlow {
   resolveParty() {
     const d = this.d, parties = this.state.parties;
     const kind = d.intent === 'gave' ? null : KIND_FOR[d.intent] ?? null;
-    const fresh = name => [kind !== 'vendor' && { value: `__k:new:customer:${name}`, label: `New customer: ${name}` }, kind !== 'customer' && { value: `__k:new:vendor:${name}`, label: `New vendor: ${name}` }].filter(Boolean);
+    // Questions and pay links only look people up; new customers come from entries.
+    const lookupOnly = ['collect_request', 'reminder_request', 'party_balance_query'].includes(d.intent);
+    const fresh = name => lookupOnly ? [] : [kind !== 'vendor' && { value: `__k:new:customer:${name}`, label: `New customer: ${name}` }, kind !== 'customer' && { value: `__k:new:vendor:${name}`, label: `New vendor: ${name}` }].filter(Boolean);
     const pick = list => list.map(p => ({ value: `__k:party:${p.id}`, label: `${p.displayName} · ${p.kind}` }));
     const role = d.roleText ?? (d.partyText && !/\s/u.test(d.partyText.trim()) ? d.partyText.trim().toLowerCase().replace(/s$/u, '') : null);
     const tagged = role ? parties.filter(p => p.roleTags.some(tag => tag === role || tag === role.replace(/s$/u, ''))) : [];
@@ -216,6 +222,7 @@ export class KhataFlow {
       if (exact.length > 1) return this.ask('party', `Which ${d.partyText}?`, pick(exact.map(e => e.party)));
       if (!exact.length && tagged.length === 1 && !d.uncertain.includes('party')) { d.partyId = tagged[0].id; return null; }
       const options = [...pick([...exact.map(e => e.party), ...suggestions.map(s => s.person.party), ...tagged].filter((p, i, all) => all.indexOf(p) === i)), ...fresh(d.partyText.trim())];
+      if (!options.length) { this.reset(`${d.partyText} is not in your khata.`); return {}; }
       return this.ask('party', exact.length || suggestions.length || tagged.length ? `Did you mean one of these for “${d.partyText}”?` : `${d.partyText} is not in your khata yet. Add them?`, options);
     }
     if (d.roleText) {

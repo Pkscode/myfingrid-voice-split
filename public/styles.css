@@ -368,3 +368,21 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
   .khata-party .due-chip { grid-column:2; grid-row:2; justify-self:start; }
   .khata-today-figures { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Collections (Phase 5) */
+.sim-badge { display:inline-block; padding:1px 7px; border:1px solid #e7d39a; border-radius:20px; background:#fbf6e6; color:#7a5a12; font-size:10px; font-weight:650; letter-spacing:.4px; vertical-align:middle; }
+.collect-qr { display:flex; justify-content:center; margin:6px 0 10px; }
+.collect-qr svg { width:200px; height:200px; padding:8px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.collect-qr path { fill:#1f3324; }
+.demo-console { margin-top:14px; padding:14px; border:1px dashed #e7d39a; border-radius:14px; background:#fffcf2; }
+.demo-console h3 { margin:0 0 6px; font-size:14px; }
+.khata-inbox { margin-bottom:26px; padding:16px 18px; border:1px solid #e7d39a; border-radius:17px; background:#fffcf2; }
+.khata-inbox select { max-width:180px; }
+.khata-inbox .choices { margin:6px 0 0; }
+.khata-toast { position:fixed; left:50%; bottom:96px; z-index:20; transform:translateX(-50%); max-width:min(92vw,460px); margin:0; padding:12px 18px; border-radius:14px; background:#1f3324; color:#fff; font-size:14px; box-shadow:0 12px 32px #0003; }
+.settle-flash { animation:settle-flash 1.6s ease-out; }
+@keyframes settle-flash { 0% { background:#d9ecd3; } 100% { background:transparent; } }
+@media (prefers-reduced-motion: reduce) { .settle-flash { animation:none; } }
+.pay-page { display:grid; min-height:100vh; place-items:center; padding:20px; }
+.pay-card { width:min(100%,420px); padding:26px; border:1px solid var(--line); border-radius:24px; background:var(--glass, #fff); }
+.pay-card h1 { margin:4px 0 6px; font-size:26px; }

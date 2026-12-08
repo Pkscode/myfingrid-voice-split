@@ -43,6 +43,11 @@
           <dl class="khata-today-figures"><div><dt>Udhaar diya</dt><dd id="todayGiven">₹0</dd></div><div><dt>Wapas aaye</dt><dd id="todayReceived">₹0</dd></div><div><dt>Settle hua</dt><dd id="todaySettled">₹0</dd></div><div><dt>Kharcha</dt><dd id="todayExpenses">₹0</dd></div></dl>
           <p class="field-hint">Speak summary reads this card aloud on this device, only when you tap it.</p>
         </section>
+        <section id="khataInbox" class="khata-inbox" aria-labelledby="khataInboxHeading" hidden>
+          <div class="section-heading"><h3 id="khataInboxHeading">Unidentified receipts</h3><span id="khataInboxCount"></span></div>
+          <ul id="khataInboxList" class="khata-ledger"></ul>
+          <p class="field-hint">Money the app could not match to a customer on its own. Accept a suggestion, assign it, or ignore it.</p>
+        </section>
         <div class="section-heading"><h3>Customers &amp; vendors</h3><span id="khataPartyCount">0 parties</span></div>
         <div id="khataParties" class="khata-parties" role="list" aria-label="Customers and vendors"></div>
         <p id="khataStatus" class="list-note" role="status" hidden></p>
@@ -146,9 +151,29 @@
   <dialog id="khataLedgerDialog" aria-labelledby="khataLedgerHeading">
     <div class="dialog-heading"><div><p class="eyebrow" id="khataLedgerKind">LEDGER</p><h2 id="khataLedgerHeading"></h2></div><button id="closeKhataLedger" class="icon-button" aria-label="Close ledger">×</button></div>
     <p id="khataLedgerBalance" class="dialog-intro"></p>
+    <button id="ledgerCollect" class="button primary full" type="button" hidden>Collect</button>
     <ol id="khataLedgerRows" class="khata-ledger"></ol>
     <p class="field-hint">Newest first. Settled udhaar shows the date it was cleared.</p>
   </dialog>
+  <dialog id="khataCollectDialog" aria-labelledby="collectHeading">
+    <div class="dialog-heading"><div><p class="eyebrow">COLLECT · <span class="sim-badge">SIMULATED</span></p><h2 id="collectHeading"></h2></div><button id="closeCollect" class="icon-button" aria-label="Close collect">×</button></div>
+    <p class="khata-preview-amount"><strong id="collectAmount"></strong> <span id="collectWords"></span></p>
+    <p id="collectStatus" class="composer-notice" role="status" aria-live="polite"></p>
+    <ul id="collectEntries" class="khata-ledger" aria-label="Udhaar on this link"></ul>
+    <button id="createLink" class="button primary full" type="button">Create pay link</button>
+    <section id="collectLink" class="collect-link" aria-label="Pay link" hidden>
+      <div class="collect-qr"><svg id="collectQr" role="img" aria-label="QR code for the simulated pay link" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <p class="field-hint">Reference <strong id="collectRef"></strong> · expires <span id="collectExpiry"></span> · <a id="collectUrl" href="#" target="_blank" rel="noopener">Open pay page</a></p>
+      <div class="choices"><a id="remindWhatsapp" class="button" href="#" target="_blank" rel="noopener noreferrer">WhatsApp reminder</a><a id="remindSms" class="button" href="#">SMS reminder</a></div>
+      <p class="field-hint">Reminders open your own WhatsApp or SMS with the message ready. You pick the contact and send it; the app never sends messages.</p>
+      <section class="demo-console" aria-labelledby="demoHeading">
+        <h3 id="demoHeading">Simulate incoming UPI <span class="sim-badge">SIMULATED</span></h3>
+        <div class="choices"><button class="button" type="button" data-sim="full">Full payment</button><button class="button" type="button" data-sim="partial">Partial payment</button><button class="button" type="button" data-sim="duplicate">Duplicate webhook</button><button class="button" type="button" data-sim="unknown">Unknown payer</button></div>
+        <p class="field-hint">Demo money only. Each simulated payment is signed and checked like a real webhook, and its UTR starts with SIM. Works offline.</p>
+      </section>
+    </section>
+  </dialog>
+  <p id="khataToast" class="khata-toast" role="status" aria-live="polite" hidden></p>
   <dialog id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-heading"><div><p class="eyebrow">EXPENSE</p><h2 id="detailHeading"></h2></div><button id="closeDetailButton" class="icon-button" aria-label="Close expense details">×</button></div><p id="detailMeta" class="dialog-intro"></p><strong id="detailAmount" class="detail-amount"></strong><h3>Split equally</h3><div id="detailShares"></div><p class="field-hint">Any remainder paise go to the payer if participating, otherwise the first participant.</p><button id="editExpense" class="button primary full">Correct expense</button></dialog>
   <dialog id="aboutDialog" aria-labelledby="aboutHeading"><div class="dialog-heading"><h2 id="aboutHeading">About this preview</h2><button id="closeAboutButton" class="icon-button" aria-label="Close about">×</button></div><p>This independent myFinGrid Voice Split prototype uses fictional groups. Confirmed entries are saved in this browser, with an optional private guest cloud backup. Unsaved drafts stay in memory. There is no sharing or account-based multi-device access.</p><p>Language follows your words without a selector. Spoken Hindi and Hinglish use Latin letters and numeric amounts; typed Hindi keeps Devanagari. Review the words before accepting. Browser speech recognition may use external services and require internet access; real recognition quality varies. Typing and external dictation remain available. The app does not record audio. Selected demo members are unverified identities, not authenticated accounts.</p><p>No login screen, shared group access, bank access or connection to myFinGrid’s private systems. Recording a split does not move money.</p><p>Optional private guest backup stores confirmed ledger snapshots in Supabase Mumbai. There is no login screen or sharing. Clearing browser data or using another browser loses this guest’s access. The demo member selector is attribution, not authentication.</p><p id="aiAvailability" role="status">Checking optional AI interpretation…</p><p id="cloudStatus" role="status"></p><button id="retryCloud" class="button" hidden>Retry cloud backup</button><button id="restoreCloud" class="text-button" hidden>Review cloud restore</button><div id="cloudRestoreReview" hidden><p>Replace this browser’s ledger with the cloud copy? Export your local JSON first to keep both versions. An open draft will need to be reopened.</p><button id="confirmCloudRestore" class="button">Replace local with cloud</button><button id="cancelCloudRestore" class="text-button">Cancel restore</button></div><p>Local storage has limited capacity and is not a transactional multi-user database. Export a backup before reset. Another tab’s changes are checked before saving.</p><button id="exportLedger" class="button">Export local JSON</button><p id="exportStatus" role="status"></p><button id="resetLedger" class="text-button">Reset this app’s ledger</button><div id="resetReview" hidden><p>This replaces Voice Split data on this device and, if connected, its private cloud backup with fictional samples. Export unreadable data for recovery first.</p><button id="confirmReset" class="button">Confirm reset</button><button id="cancelReset" class="text-button">Cancel reset</button><p id="resetStatus" role="status"></p></div><p>MIT licensed. <a href="https://github.com/priyanshty19/myfingrid-voice-split" target="_blank" rel="noopener noreferrer">View source on GitHub</a></p></dialog>
 </body>
