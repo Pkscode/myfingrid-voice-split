@@ -15,6 +15,14 @@ const PARTIES = [
   { id: 'abc-distributors', displayName: 'ABC Distributors', kind: 'vendor', aliases: ['ABC'], roleTags: ['distributor'] },
   { id: 'raju-transport', displayName: 'Raju Transport', kind: 'vendor', aliases: ['Raju'], roleTags: ['transport'] },
 ];
+// Saved payout details for the demo vendors: masked labels and mock rail tokens only, added 30 days ago so the
+// 24-hour wait for new details has passed. Invented; no real account or UPI ID.
+const PAYEES = [
+  { id: 'payee-abc', partyId: 'abc-distributors', kind: 'bank', label: 'A/c ••4321 · DEMO0000001', ref: 'ben_mock_abc4321demo' },
+  { id: 'payee-raju', partyId: 'raju-transport', kind: 'upi', label: 'ra****@okmock', ref: 'ben_mock_raju0001demo' },
+];
+export const demoPayees = (parties, now = new Date()) => PAYEES.filter(p => parties.some(party => party.id === p.partyId && party.kind !== 'customer'))
+  .map(p => ({ ...p, addedAt: new Date(now.valueOf() - 30 * 86_400_000).toISOString(), source: 'manual' }));
 // [party, type, rupees, days ago, details]; dueIn counts days from today.
 const ENTRIES = [
   ['sharma-traders', 'credit_sale', 20000, 40, { dueIn: -10, item: 'maal' }],
@@ -34,6 +42,7 @@ const ENTRIES = [
 export function seedKhata(now = new Date()) {
   const day = today(now);
   let state = commitKhata(emptyKhata(DEMO_MERCHANT), { requestId: 'seed-parties', newParties: PARTIES });
+  state = commitKhata(state, { requestId: 'seed-payees', payees: demoPayees(state.parties, now) });
   for (const [index, [partyId, type, rupees, ago, { dueIn, ...details }]] of ENTRIES.entries()) {
     const entry = {
       id: `seed-entry-${index + 1}`, type, partyId, amount: rupees * 100,

@@ -15,19 +15,13 @@ const STATUS = {
 };
 const LIVE = ['open', 'partially_paid'];
 
-export function createCollectScreen({ doc, getStore, openDialog, today, now = () => new Date(), origin, commit, onChange }) {
+export function createCollectScreen({ doc, getStore, openDialog, today, now = () => new Date(), origin, commit, onChange, toast }) {
   const $ = id => doc.getElementById(id);
-  let partyId = null, link = null, lastEvent = null, busy = false, seen = new Map(), toastTimer = null;
+  let partyId = null, link = null, lastEvent = null, busy = false, seen = new Map();
   const flashing = new Set();
   const indiaDay = instant => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant));
   const state = () => getStore().state;
 
-  function toast(message) {
-    const node = $('khataToast');
-    node.textContent = message; node.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { node.hidden = true; }, 5000);
-  }
   function activeLink(s) {
     return [...s.paymentRequests].reverse().find(r => r.partyId === partyId && LIVE.includes(requestStatus(s, r, today()).status)) ?? null;
   }

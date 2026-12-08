@@ -48,6 +48,11 @@
           <ul id="khataInboxList" class="khata-ledger"></ul>
           <p class="field-hint">Money the app could not match to a customer on its own. Accept a suggestion, assign it, or ignore it.</p>
         </section>
+        <section id="khataPayoutsCard" class="khata-inbox" aria-labelledby="khataPayoutsHeading">
+          <div class="section-heading"><h3 id="khataPayoutsHeading">Payouts</h3><span id="khataPayoutsCount"></span></div>
+          <button id="openPayouts" class="button full" type="button">Open Payouts</button>
+          <p class="field-hint">Voice can queue a vendor payout. Approving it needs your app PIN here.</p>
+        </section>
         <div class="section-heading"><h3>Customers &amp; vendors</h3><span id="khataPartyCount">0 parties</span></div>
         <div id="khataParties" class="khata-parties" role="list" aria-label="Customers and vendors"></div>
         <p id="khataStatus" class="list-note" role="status" hidden></p>
@@ -173,7 +178,45 @@
       </section>
     </section>
   </dialog>
-  <p id="khataToast" class="khata-toast" role="status" aria-live="polite" hidden></p>
+  <dialog id="khataPayoutsDialog" aria-labelledby="payoutsHeading">
+    <div class="dialog-heading"><div><p class="eyebrow">PAYOUTS · <span class="sim-badge">SIMULATED</span></p><h2 id="payoutsHeading">Payouts</h2></div><button id="closePayouts" class="icon-button" aria-label="Close payouts">×</button></div>
+    <p class="field-hint">Voice can only queue a payout. Approving needs your app PIN on this screen, and money goes only to the vendor’s saved details below. No real money moves in this demo.</p>
+    <p id="payoutsStatus" class="composer-notice" role="status" aria-live="polite" hidden></p>
+    <section id="payoutsBatch" class="khata-preview" aria-label="Vendor dues to queue" hidden>
+      <p class="eyebrow">SETTLE VENDOR DUES</p>
+      <ul id="payoutsBatchLines" class="khata-ledger"></ul>
+      <button id="queueBatch" class="button primary full" type="button">Queue these payouts</button>
+    </section>
+    <h3>Waiting for approval</h3>
+    <ul id="payoutsPending" class="khata-ledger"></ul>
+    <p id="payoutsCap" class="field-hint"></p>
+    <button id="approveSelected" class="button primary full" type="button">Approve &amp; send</button>
+    <form id="pinForm" class="pin-form" hidden>
+      <p id="pinPrompt"></p>
+      <label for="pinInput">App PIN</label><input id="pinInput" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="6" pattern="[0-9]{4,6}" required>
+      <div id="pinRepeatRow" hidden><label for="pinRepeat">Same PIN again</label><input id="pinRepeat" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="6" pattern="[0-9]{4,6}"></div>
+      <div class="pin-actions"><button id="pinSubmit" class="button primary" type="submit">Approve &amp; send</button><button id="pinCancel" class="text-button" type="button">Cancel</button></div>
+    </form>
+    <h3>Recent payouts</h3>
+    <ul id="payoutsDone" class="khata-ledger"></ul>
+    <details id="payeesDetails"><summary>Vendor bank and UPI details</summary>
+      <ul id="payeesList" class="khata-ledger"></ul>
+      <form id="payeeForm">
+        <label for="payeeParty">Vendor</label><select id="payeeParty"></select>
+        <fieldset><legend>Pay by</legend><label><input type="radio" name="payeeKind" value="upi" checked> UPI ID</label> <label><input type="radio" name="payeeKind" value="bank"> Bank account</label></fieldset>
+        <div id="payeeUpiRow"><label for="payeeVpa">UPI ID</label><input id="payeeVpa" autocomplete="off" spellcheck="false" placeholder="name@bank"></div>
+        <div id="payeeBankRow" hidden><label for="payeeAccount">Account number</label><input id="payeeAccount" inputmode="numeric" autocomplete="off"><label for="payeeIfsc">IFSC</label><input id="payeeIfsc" autocomplete="off" spellcheck="false" maxlength="11" placeholder="ABCD0123456"></div>
+        <p class="field-hint">Typed by you only; voice can’t add or change these. The khata keeps a masked copy, never the full number. New or changed details wait 24 hours before their first payout.</p>
+        <button class="button" type="submit">Save details</button>
+      </form>
+    </details>
+    <section class="demo-console" aria-labelledby="payoutDemoHeading">
+      <h3 id="payoutDemoHeading">Payout demo <span class="sim-badge">SIMULATED</span></h3>
+      <label><input type="checkbox" id="failNextPayout"> The next payout fails at the bank</label>
+      <p class="field-hint">After approval the simulated bank answers in about a second. A paid payout records “Paid against dues” on the vendor’s ledger; a failed one changes nothing.</p>
+    </section>
+  </dialog>
+  <p id="khataToast" class="khata-toast" role="status" aria-live="polite" popover="manual" hidden></p>
   <dialog id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-heading"><div><p class="eyebrow">EXPENSE</p><h2 id="detailHeading"></h2></div><button id="closeDetailButton" class="icon-button" aria-label="Close expense details">×</button></div><p id="detailMeta" class="dialog-intro"></p><strong id="detailAmount" class="detail-amount"></strong><h3>Split equally</h3><div id="detailShares"></div><p class="field-hint">Any remainder paise go to the payer if participating, otherwise the first participant.</p><button id="editExpense" class="button primary full">Correct expense</button></dialog>
   <dialog id="aboutDialog" aria-labelledby="aboutHeading"><div class="dialog-heading"><h2 id="aboutHeading">About this preview</h2><button id="closeAboutButton" class="icon-button" aria-label="Close about">×</button></div><p>This independent myFinGrid Voice Split prototype uses fictional groups. Confirmed entries are saved in this browser, with an optional private guest cloud backup. Unsaved drafts stay in memory. There is no sharing or account-based multi-device access.</p><p>Language follows your words without a selector. Spoken Hindi and Hinglish use Latin letters and numeric amounts; typed Hindi keeps Devanagari. Review the words before accepting. Browser speech recognition may use external services and require internet access; real recognition quality varies. Typing and external dictation remain available. The app does not record audio. Selected demo members are unverified identities, not authenticated accounts.</p><p>No login screen, shared group access, bank access or connection to myFinGrid’s private systems. Recording a split does not move money.</p><p>Optional private guest backup stores confirmed ledger snapshots in Supabase Mumbai. There is no login screen or sharing. Clearing browser data or using another browser loses this guest’s access. The demo member selector is attribution, not authentication.</p><p id="aiAvailability" role="status">Checking optional AI interpretation…</p><p id="cloudStatus" role="status"></p><button id="retryCloud" class="button" hidden>Retry cloud backup</button><button id="restoreCloud" class="text-button" hidden>Review cloud restore</button><div id="cloudRestoreReview" hidden><p>Replace this browser’s ledger with the cloud copy? Export your local JSON first to keep both versions. An open draft will need to be reopened.</p><button id="confirmCloudRestore" class="button">Replace local with cloud</button><button id="cancelCloudRestore" class="text-button">Cancel restore</button></div><p>Local storage has limited capacity and is not a transactional multi-user database. Export a backup before reset. Another tab’s changes are checked before saving.</p><button id="exportLedger" class="button">Export local JSON</button><p id="exportStatus" role="status"></p><button id="resetLedger" class="text-button">Reset this app’s ledger</button><div id="resetReview" hidden><p>This replaces Voice Split data on this device and, if connected, its private cloud backup with fictional samples. Export unreadable data for recovery first.</p><button id="confirmReset" class="button">Confirm reset</button><button id="cancelReset" class="text-button">Cancel reset</button><p id="resetStatus" role="status"></p></div><p>MIT licensed. <a href="https://github.com/priyanshty19/myfingrid-voice-split" target="_blank" rel="noopener noreferrer">View source on GitHub</a></p></dialog>
 </body>

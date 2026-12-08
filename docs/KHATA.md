@@ -157,3 +157,35 @@ Everything here is simulated. The only payment rail that runs is the mock rail (
 Only T1 (an exact reference) settles automatically. A failed or refunded payment whose UTR was applied saves a reversal, so the udhaar comes back; one with an unknown UTR is recorded and ignored. Every event is saved with the khata and checked again on load: unique event ids, known statuses and types, applied events pointing at a real entry with the same UTR.
 
 **Demo console** (Collect screen, marked SIMULATED): Full payment, Partial payment (half, to the rupee), Duplicate webhook (the last event again) and Unknown payer (₹777, no reference). An udhaar row on the Collect screen that turns Settled flashes green once; reduced-motion turns the flash off. A save that meets a change from another tab is retried once on fresh data; other tabs update through the browser storage event.
+
+## Payouts with two-step approval (Phase 6)
+
+Voice can **queue** a payout; it can never approve or send one. Everything here is simulated: the mock rail answers instead of a bank, and no money moves.
+
+**Step 1, queue (voice or typing).** "Distributor ko 25,000 settle karna hai" previews "Payout queued · ₹25,000 (pachchees hazaar) · ABC Distributors · Pay to A/c ••4321 · DEMO0000001 · IMPS (saved details)". Good to go only adds it to the queue as *pending approval*; balances don't change. "Aaj saare distributors ko settle karo" (or "saare vendors ko payment karo") opens Payouts with each matching vendor's dues not yet in a payout, for you to check and tap **Queue**.
+
+**Step 2, approve (Payouts screen only).** Tick the lines (up to 5; more than one is a batch), tap **Approve & send**, and enter the app PIN. The prompt repeats the total in figures and words. A spoken or typed "approve", "manzoor karo" or "मंज़ूर" in the Khata dialog is refused with an explanation and never sent to the AI; an open preview stays as it was.
+
+| Rule | Detail |
+|---|---|
+| App PIN | 4–6 digits, not a repeated digit or a straight run (1234, 9876). Set on first approval, entered twice. Only a salted PBKDF2-SHA-256 hash is kept on the device. Five wrong tries lock approval for 5 minutes, across reloads. |
+| Saved details only | Money goes only to the vendor's saved payee: typed on the Payouts screen, kept as a masked label (`A/c ••4321 · IFSC` or `ra****@okmock`) plus the rail's token, never the full number. The khata refuses payee records from voice, webhooks or simulations. |
+| 24-hour wait | New or changed details can't be used for 24 hours. A payout approved against details that were replaced since is refused. |
+| Method | UPI for a UPI payee up to ₹1,00,000; bank: IMPS up to ₹5,00,000, NEFT above. |
+| Daily cap | ₹2,00,000 approved per India day; failed payouts don't count. |
+| Cancel | Any line can be cancelled before approval. |
+
+**Step 3, the bank run (simulated).** Each line goes to the rail on its own, with the payout id as the idempotency key, so a retry after a timeout returns the same payout instead of paying twice. About a second later the rail's signed notice arrives:
+
+| Notice | Effect |
+|---|---|
+| processed | A "Paid against dues" (payment_made) entry with the SIM UTR, settling the vendor's dues oldest first |
+| failed | Status Failed with the reason; no ledger change |
+| reversed (after processed) | A reversal entry; the dues come back |
+| the same notice again, or a late one | Nothing changes |
+
+A failed line never stops the others. A payout's payment can't be undone with "pichli entry galat thi" or a hand-made reversal; only the bank's reversal notice can. Lines left mid-way by a reload resume when Payouts opens. Payout statuses only move forward: pending approval → approved → processing → processed (→ reversed) or failed; cancelled only before approval. Every saved payout is checked again when the khata opens (its payee, method, 24-hour wait and payment entry).
+
+**Demo console.** "The next payout fails at the bank" makes the next line fail. The demo shop's vendors come with saved details (ABC Distributors by bank, Raju Transport by UPI), added 30 days before the demo starts; older saved demo khatas gain them on load.
+
+Not in this build: a passkey instead of the PIN, owner roles and two-person approval above a limit (these need real merchant login), and a durable rail (the mock rail's memory resets on reload; the ledger's status checks still stop a second payment).
