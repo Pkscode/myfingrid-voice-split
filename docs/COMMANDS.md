@@ -144,3 +144,25 @@ Hindi: “यात्रा ग्रुप बनाओ आशा और क�
 Hinglish: “Picnic group banao Asha aur Kabir ke saath. Do kharche add karo. Asha ne dedh sau rupaye chai ke liye diye, sabhi mein barabar baanto. Kabir ne paanch sau rupaye dinner ke liye diye, Asha aur Kabir mein barabar baanto.”
 
 If recording stops during a second expense (for example “transaction done by Shivam for the purpose of boating to be SP”), its known payer/description stay in a separate row. The first expense stays intact. Fill the missing amount, equal-split choice and participants, then Update review. Good to go remains disabled until the entire review is valid. A displayed capture warning identifies a recording/length interruption; it does not claim that missing audio was recovered.
+
+## Business mode (Khata)
+
+Switch with the **Business** button or say "business mode". Hold to speak on the page, or tap **type an entry**. Each preview needs **Good to go** (or "good to go", "confirm", "haan save karo" spoken as a fresh turn). "Cancel" or "rehne do" drops the draft.
+
+| Say or type | Result on the demo shop |
+|---|---|
+| Sharma Traders ko 15,000 ka maal udhaar diya, 15 din baad due | Udhaar diya ₹15,000 (pandrah hazaar), due in 15 days; Sharma ₹32,000 → ₹47,000 |
+| Ramesh se 4,500 UPI pe aa gaye, purana hisaab clear | Ramesh owes ₹5,200, so: Discount ₹700 / Keep ₹700 due / Edit amount |
+| Transport wale ko 1,200 cash diya | Expense ₹1,200, Raju Transport (tagged transport), cash |
+| Distributor ko 25,000 settle karna hai | Payout request ₹25,000 to ABC Distributors, pending approval; balance unchanged |
+| Aaj kitna udhaar baaki hai aur kitna settle hua? | The Aaj Ka Hisaab sentence; nothing saved |
+| Sharma ka kitna baaki hai | "Sharma Traders: Lena hai ₹32,000" and an Open ledger button |
+| Sharma Traders 15000 | Asks: diya, liya, aaya ya dena hai? |
+| Naveen ko 2000 ka maal udhaar diya | Offers New customer: Naveen |
+| pichli entry galat thi | Previews undoing the latest entry |
+
+English ("Received 2,000 from Pooja Stores on UPI", "Need to pay ABC Distributors 10000") and Hindi script ("शर्मा ट्रेडर्स को 15000 का माल उधार दिया") work too; a Hindi-script name may come back as a suggestion to tap.
+
+Tap any customer or vendor on the Khata home for their ledger, newest first. **Speak summary** on the Aaj Ka Hisaab card reads it aloud only when tapped.
+
+AI error codes in Business mode: K1 unreadable result, K2 the entry's words weren't an unchanged part of what you said, K3 a name or role wasn't in your words, K4 the amount, K5 the payment method, K6 the due phrase, K7 the item or reference, K8 the date. Any of these falls back to the rules with your words kept.
