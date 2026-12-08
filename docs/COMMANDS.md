@@ -80,10 +80,13 @@ Hold the microphone, speak after “Speak now”, release, then review the words
 | Open group | Open Flatmates | Flatmates kholo |
 | Simplify | Simplify balances in Flatmates | Flatmates balances simplify karo |
 | Navigate | Show groups / Open activity / Privacy | Groups dikhao / Activity dikhao |
+| Switch mode | Business mode / Switch to business / Personal mode | Khata mode / Vyapar mode on karo / Khata kholo / बिज़नेस मोड / पर्सनल मोड |
 | Correct expense | Change Dinner at home to 900 rupees | Select a matching saved expense when asked; the existing multilingual amount clarification then applies. |
 | Edit draft group | Rename group to Picnic / Add Rahul Singh / Remove Rahul Singh | Group ka naam Picnic rakho / Rahul Singh ko add karo / Rahul Singh ko hatao |
 
 Save only after preview: **confirm group**, **group save karo**, **ग्रुप सेव करो**; or **confirm members**, **members save karo**, **सदस्य सेव करो**. Existing expense confirmation phrases remain unchanged. Say a full name for removal from the pending list; existing saved people cannot be removed by voice. Group names resolve literally or through existing explicit aliases, without fuzzy guessing. A create-group command can include its first equal expense in the same turn. Both changes share one editable preview and one save; other combinations still need separate commands.
+
+Mode commands are whole sentences only: “Sharma ka khata kholo” or a group named Business never switches modes. The header **Personal | Business** switch does the same by tap and is remembered on this device. An open draft blocks a mode change until it is finished or cancelled. Until Business entries arrive (engineering plan Phase 4), Business voice understands only “personal mode” and saves nothing.
 
 Speech recovery: “group Party with …” can open a reviewed group draft when recognition drops “create”. An unseparated string such as “Priyansh Piyush Shivam” asks whether each word is a member. Choose **Each word is a member** or say **separate names**; full names can instead be entered individually. A mixed unfamiliar list such as “Alex Kim and Sam” offers **Keep full names**. Explicit commas keep full-name boundaries. Recognition spellings stay editable and are never silently corrected. Low/unknown confidence requires explicit acceptance. Complete tentative previews can use **Good to go**; incomplete or ambiguous words still use **Good to go** without saving.
 

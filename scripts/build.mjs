@@ -1,10 +1,11 @@
 import { mkdir, cp, rm, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 const output = new URL('../dist/', import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(new URL('../public/', import.meta.url), output, { recursive: true });
-await build({entryPoints:[new URL('./vendor-supabase.mjs',import.meta.url).pathname],outfile:new URL('vendor/supabase.js',output).pathname,bundle:true,format:'esm',platform:'browser',minify:true,legalComments:'inline'});
+await build({entryPoints:[fileURLToPath(new URL('./vendor-supabase.mjs',import.meta.url))],outfile:fileURLToPath(new URL('vendor/supabase.js',output)),bundle:true,format:'esm',platform:'browser',minify:true,legalComments:'inline'});
 await mkdir(new URL('vendor/licenses/',output),{recursive:true});
 for(const name of ['@supabase/supabase-js','@supabase/auth-js','@supabase/functions-js','@supabase/postgrest-js','@supabase/realtime-js','@supabase/storage-js','@supabase/phoenix','iceberg-js','tslib']){
   for(const file of ['LICENSE','LICENSE.md','LICENSE.txt']){

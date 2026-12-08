@@ -72,3 +72,10 @@ export function participantNames(parsed,group,actorId,proposed=null){
   const extra=remaining.replace(/\b(?:and|aur|only|sirf|bas|hi)\b|(?:^|\s)(?:और|ही|केवल|सिर्फ)(?=\s|$)|[,;&]/giu,' ').trim();
   return !extra&&resolved.length?resolved.sort((a,b)=>a.index-b.index).map(person=>person.name):parsed;
 }
+
+// Payment-method words for Business entries, in spoken order. A mixed answer (“cash aur UPI”) returns both, so the caller can ask.
+const paymentMethods=[['cash',/\b(?:cash|nakad|nagad|naqad)\b|नकद|नक़द|कैश/iu],['upi',/\b(?:upi|g ?pay|google pay|phone ?pe|paytm|bhim|qr)\b|यूपीआई/iu],['bank',/\b(?:bank|neft|imps|rtgs|account (?:mein|me|main|transfer))\b|बैंक|खाते में/iu],['cheque',/\b(?:cheque|chq)\b|चेक/iu]];
+export function paymentMethodsIn(text){
+  const value=String(text).normalize('NFC');
+  return paymentMethods.map(([method,pattern])=>({method,index:value.search(pattern)})).filter(found=>found.index>=0).sort((a,b)=>a.index-b.index).map(found=>found.method);
+}

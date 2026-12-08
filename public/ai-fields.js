@@ -83,5 +83,5 @@ export function validateInterpretation(value,text){
 }
 export function interpretationContext(flow,text=''){
   const relevant=mentionedGroups(text,flow.ledger.groups);
-  return {transcript:'',today:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),groups:flow.ledger.groups.filter(g=>flow.contextGroup&&g.id===flow.groupId||relevant.some(r=>r.id===g.id)).map(g=>({id:g.id,name:g.name})),contextGroup:flow.contextGroup?{id:flow.group.id,name:flow.group.name,members:flow.group.members.map(m=>({name:memberName(m)})),speaker:flow.actorId?memberName(flow.group.members.find(m=>m.id===flow.actorId)):null}:null};
+  return {mode:'personal',transcript:'',today:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),groups:flow.ledger.groups.filter(g=>flow.contextGroup&&g.id===flow.groupId||relevant.some(r=>r.id===g.id)).map(g=>({id:g.id,name:g.name})),contextGroup:flow.contextGroup?{id:flow.group.id,name:flow.group.name,members:flow.group.members.map(m=>({name:memberName(m)})),speaker:flow.actorId?memberName(flow.group.members.find(m=>m.id===flow.actorId)):null}:null};
 }

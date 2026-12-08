@@ -6,11 +6,13 @@ const scale = { thousand: 1000, lakh: 100000, lakhs: 100000, crore: 10000000, cr
 const hindi = 'शून्य एक दो तीन चार पांच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पंचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे'.split(' ');
 const roman = 'shunya ek do teen chaar paanch chhah saat aath nau das gyarah barah terah chaudah pandrah solah satrah atharah unnis bees ikkees baees teis chaubees pachchees chhabbees sattais atthais untees tees iktees battees taintees chauntees paintees chhattees Saintees adtees untalees chalees iktalees bayalees taintalees chawalees paintalees chhiyalees saintalees adtalees unchaas pachaas ikyavan bavan tirpan chauvan pachpan chhappan sattavan atthavan unsath saath iksath basath tirsath chaunsath painsath chhiyasath sadsath adsath unhattar sattar ikhattar bahattar tihattar chauhattar pachhattar chhihattar satahattar athahattar unasi assi ikyasi bayasi tirasi chaurasi pachasi chhiyasi sattasi atthasi navasi nabbe ikyanave banave tiranave chauranave pachanave chhiyanave sattanave atthanave ninyanave'.toLowerCase().split(' ');
 export const hindiNumberRoman = Object.fromEntries(hindi.map((word,index)=>[word,roman[index]]));
-const numberAliases=Object.fromEntries([...hindi.map((w,i)=>[w,String(i)]),...roman.map((w,i)=>[w,String(i)]),...Object.entries({चार:'4',पाँच:'5',छः:'6',छे:'6',पन्द्रह:'15',अठ्ठाईस:'28',इक्यानवे:'91',ninety:'ninety',char:'4',panch:'5',che:'6',chhe:'6',sau:'hundred',सौ:'hundred',hazar:'thousand',hazaar:'thousand',हजार:'thousand',हज़ार:'thousand',लाख:'lakh',करोड़:'crore',करोड:'crore',डेढ़:'dedh',देढ़:'dedh',ढाई:'dhai',सवा:'sawa',साढ़े:'saadhe',साढे:'saadhe',पौने:'paune',sadhe:'saadhe',saade:'saadhe',sade:'saadhe',paunay:'paune',और:'and',दशमलव:'point',dashamlav:'point'})]);
+const numberAliases=Object.fromEntries([...hindi.map((w,i)=>[w,String(i)]),...roman.map((w,i)=>[w,String(i)]),...Object.entries({चार:'4',पाँच:'5',छः:'6',छे:'6',पन्द्रह:'15',अठ्ठाईस:'28',इक्यानवे:'91',ninety:'ninety',char:'4',panch:'5',che:'6',chhe:'6',sau:'hundred',सौ:'hundred',hazar:'thousand',hazaar:'thousand',hajar:'thousand',hajaar:'thousand',k:'thousand',lac:'lakh',lacs:'lakh',cr:'crore',peti:'lakh',पेटी:'lakh',khokha:'crore',khoka:'crore',खोखा:'crore',pachees:'25',pachis:'25',हजार:'thousand',हज़ार:'thousand',लाख:'lakh',करोड़:'crore',करोड:'crore',डेढ़:'dedh',देढ़:'dedh',ढाई:'dhai',सवा:'sawa',साढ़े:'saadhe',साढे:'saadhe',पौने:'paune',sadhe:'saadhe',saade:'saadhe',sade:'saadhe',paunay:'paune',और:'and',दशमलव:'point',dashamlav:'point'})]);
 const numberWords=[...Object.keys(small),...Object.keys(tens),'hundred',...Object.keys(scale),'point','and','dedh','dhai','sawa','saadhe','paune',...Object.keys(numberAliases)];
-export const numberToken='(?:[0-9०-९][0-9०-९,]*(?:\\.[0-9०-९]+)?|'+numberWords.sort((a,b)=>b.length-a.length).join('|')+')';
+// Number words must end at a word boundary, so “₹500 dosa” is not read as 500 + “do” (2). Digits may carry “k” (“15k”).
+export const numberToken='(?:[0-9०-९][0-9०-९,]*(?:\\.[0-9०-९]+)?(?:k(?![\\p{L}\\p{N}]))?|(?:'+numberWords.sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}\\p{M}\\p{N}]))';
 const amountRun=`${numberToken}(?:[ -]+${numberToken})*`;
-const currencyPattern=`(?<![\\p{L}\\p{N}])(?:(?:₹\\s*|\\brs\\.?\\s*|\\binr\\s*|\\b(?:rupees?|rupaye)\\s+|रुपये\\s+)(${amountRun})|(${amountRun})\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|रुपये|रुपए|रुपया))`;
+// “15,000/-” and “2k bucks” mark money the same way “rupees” does.
+const currencyPattern=`(?<![\\p{L}\\p{N}])(?:(?:₹\\s*|\\brs\\.?\\s*|\\binr\\s*|\\b(?:rupees?|rupaye)\\s+|रुपये\\s+)(${amountRun})|(${amountRun})(?:\\s+(?:rupees?\\b|rupaye\\b|rupaya\\b|rupay\\b|rupe\\b|rupaiye\\b|bucks\\b|रुपये|रुपए|रुपया)|\\s*\\/-))`;
 export const withoutCurrencyAmounts=text=>text.replace(new RegExp(currencyPattern,'giu'),' ').replace(/\s+/gu,' ').trim();
 const normalizeAmount = text => digits(text).normalize('NFC').toLowerCase().split(/\s+/).map(w=>numberAliases[w] ?? w).join(' ');
 
@@ -44,7 +46,7 @@ export function integerWords(text) {
 }
 export function parseMoney(raw) {
   if (typeof raw !== 'string' || /^\s*-/.test(raw)) throw new Error('Enter a positive rupee amount.');
-  const text = normalizeAmount(raw.replace(/₹|\brs\.?\s*|\binr\s*|\brupees?\b|\b(?:rupaye|rupaya|rupay|rupe|rupaiye)\b|रुपये|रुपए|रुपया/gi, '').trim());
+  const text = normalizeAmount(raw.replace(/₹|\/-|\brs\.?\s*|\binr\s*|\brupees?\b|\bbucks\b|\b(?:rupaye|rupaya|rupay|rupe|rupaiye)\b|रुपये|रुपए|रुपया/gi, '').trim());
   if (text.startsWith('-')) throw new Error('Enter a positive rupee amount.');
   let paise;
   const quarter=text.match(/^(dedh|dhai|sawa|saadhe|paune)(?: (\d+))?(?: (hundred|thousand|lakh|crore))?$/);
@@ -54,6 +56,11 @@ export function parseMoney(raw) {
     if ((kind==='dedh'||kind==='dhai') && base) throw new Error('Please clarify the amount.');
     const quarters=kind==='dedh'?6:kind==='dhai'?10:Number(base || 1)*4+({sawa:1,saadhe:2,paune:-1}[kind]);
     paise=quarters*({hundred:100,thousand:1000,lakh:100000,crore:10000000}[unit] || 1)*25;
+  } else if (/^(?:\d+(?:\.\d+)?|\d{1,3}(?:,\d{3})+)\s*(?:k|thousand|lakh|crore)$/.test(text)) {
+    // “4.5k”, “1.5 lakh”, “2 cr”: exact integer maths; a scaled value must still land on whole paise.
+    const [,number,unit]=text.match(/^([\d,.]+)\s*([a-z]+)$/),[whole,fraction='']=number.replaceAll(',','').split('.');
+    paise=Number(whole+fraction)*{k:1000,thousand:1000,lakh:100000,crore:10000000}[unit]*100/10**fraction.length;
+    if(!Number.isInteger(paise))throw new Error('Use a valid rupee amount with at most two decimal places.');
   } else if (/^[\d,.]+$/.test(text)) {
     if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(text)) throw new Error('Use a valid rupee amount with at most two decimal places.');
     const [whole, fraction = ''] = text.replaceAll(',', '').split('.');
@@ -72,18 +79,38 @@ export function parseMoney(raw) {
   if (!Number.isSafeInteger(paise) || paise <= 0 || paise > MAX_AMOUNT) throw new Error('Use an amount from ₹0.01 to ₹1,00,00,000.');
   return paise;
 }
-export function amountIn(text) {
+const contextPattern=`(?:\\b(?:paid|spent|covered|costs?|worth|bill(?: was| is)?|total(?: is| of)?|amount(?: to| is)?|it was|transaction(?: done by [\\p{L} ]+)? was|split(?: it| the amount)?|to)\\s+|राशि\\s+)(${amountRun})(?![\\p{L}\\p{N}])`;
+const negativeAmount=/(?:minus|negative|माइनस|ऋणात्मक|[-−]\s*\d)|paise|पैसे/iu;
+// “Peti” (₹1 lakh) and “khokha” (₹1 crore) are money only in a money phrase: “2 peti ka maal” is money, “2 peti aam” is two crates.
+const slangAmount=/(?:^|\s)(?:peti|पेटी|khokha|khoka|खोखा)$/iu;
+const moneyFollower=/^(?:ka|ki|ke|ko|se|mein|me|ne|diya|diye|di|de|do|dena|deni|liya|liye|li|le|lo|lena|leni|udhaar|udhar|jama|wapas|baaki|bheje?|bheja|paid|for|to|from|in|on|as|and|aur|hai|hain|tha|the|cash|upi|nakad|nagad)$/iu;
+function moneyMatches(text){
   // shortcut: bounded amount phrases, not general multilingual conversation.
   text=digits(text).normalize('NFC').replace(/\b20\d\d-\d\d-\d\d\b/g,' ');
   if(/(?:^|[\s,])(?:or|ya|या)(?=$|[\s,])/iu.test(text))throw new Error('Please enter one unambiguous total.');
-  const currency=[...text.matchAll(new RegExp(currencyPattern,'giu'))];
-  const contextual=[...text.matchAll(new RegExp(`(?:\\b(?:paid|spent|covered|costs?|worth|bill(?: was| is)?|total(?: is| of)?|amount(?: to| is)?|it was|transaction(?: done by [\\p{L} ]+)? was|split(?: it| the amount)?|to)\\s+|राशि\\s+)(${amountRun})(?![\\p{L}\\p{N}])`,'giu'))];
-  const amounts=[...currency,...contextual.filter(match=>!currency.some(other=>match.index<other.index+other[0].length && other.index<match.index+match[0].length))];
-  if(amounts.length>1)throw new Error('I heard more than one amount. Please enter just the total.');
-  const raw=amounts[0]?.[1] || amounts[0]?.[2];
-  if(!raw)return null;
-  if(/(?:minus|negative|माइनस|ऋणात्मक|[-−]\s*\d)|paise|पैसे/iu.test(text))throw new Error('Please enter a positive total in rupees, with at most two decimal places.');
-  return parseMoney(raw);
+  const currency=[...text.matchAll(new RegExp(currencyPattern,'giu'))].map(match=>({index:match.index,end:match.index+match[0].length,raw:match[1]||match[2],cue:'currency',suffix:Boolean(match[2])}));
+  const contextual=[...text.matchAll(new RegExp(contextPattern,'giu'))].map(match=>({index:match.index,end:match.index+match[0].length,raw:match[1],cue:match[0].slice(0,-match[1].length).trim().toLowerCase(),suffix:false}))
+    .filter(match=>!currency.some(other=>match.index<other.end && other.index<match.end));
+  const matches=[...currency,...contextual].filter(match=>{
+    if(match.suffix||!slangAmount.test(match.raw))return true;
+    const next=text.slice(match.end).match(/^\s+([\p{L}\p{M}]+)/u)?.[1];
+    return !next||moneyFollower.test(next);
+  });
+  return {text,matches:matches.sort((a,b)=>a.index-b.index)};
+}
+// Every explicit rupee amount in spoken order, with the cue that marked it as money ('currency', or a word such as 'paid').
+// Roles (total, a person's share, an extra) are assigned from these cues by the split grammar (Phase 2) and Khata parser (Phase 4).
+export function amountsIn(text){
+  const {text:value,matches}=moneyMatches(text);
+  if(matches.length&&negativeAmount.test(value))throw new Error('Please enter a positive total in rupees, with at most two decimal places.');
+  return matches.map(({raw,index,cue})=>({paise:parseMoney(raw),raw,index,cue}));
+}
+export function amountIn(text) {
+  const {text:value,matches}=moneyMatches(text);
+  if(matches.length>1)throw new Error('I heard more than one amount. Please enter just the total.');
+  if(!matches.length)return null;
+  if(negativeAmount.test(value))throw new Error('Please enter a positive total in rupees, with at most two decimal places.');
+  return parseMoney(matches[0].raw);
 }
 
 export function numericAmounts(text) {

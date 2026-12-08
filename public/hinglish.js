@@ -26,6 +26,8 @@ function romanWord(word){
 }
 // shortcut: readable deterministic romanization, not translation or a spelling model.
 // Unknown Hindi words stay editable; names are still resolved only by explicit aliases.
+// Devanagari to Latin letters only. Name matching uses this directly, so a surname such as “Das” never becomes 10.
+export const romanize=text=>digits(text).normalize('NFC').replace(/[\u0900-\u0963\u0971-\u097f]+/gu,romanWord).replace(/[।॥]/gu,'.');
 export function toHinglish(text){
-  return numericAmounts(digits(text).normalize('NFC').replace(/[\u0900-\u0963\u0971-\u097f]+/gu,romanWord).replace(/[।॥]/gu,'.'));
+  return numericAmounts(romanize(text));
 }
