@@ -8,13 +8,15 @@ import {handleInterpretation} from '../lib/interpret-endpoint.js';
 import {createAIRunner} from '../public/ai-runner.js';
 import {createInterpreter} from '../public/ai-client.js';
 const text='Please put Priyansh, Piyush and Shivam together in a new group Test. Priyansh covered rupees 900 for dinner; spread equal between everyone.';
+// The validator returns the v2 shape: a reply without shares (v1) gains shares:null.
+const v2=p=>({...p,expense:p.expense&&{...p.expense,shares:null}});
 const proposal=()=>({kind:'create_group',groupName:'Test',memberNames:['Priyansh','Piyush','Shivam'],speakerText:null,expense:{amountText:'900.00',description:'dinner',payerText:'Priyansh',participantTexts:['everyone'],splitMethod:'equal',dateText:null}});
 const fixture=()=>{const state=seedState();return new WorkspaceFlow({state,groups:state.groups,groupId:'flat',requestId:'groq-test',actors:new Map()});};
 const input=()=>({...interpretationContext(fixture()),transcript:text});
 const modelResponse=value=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}]});
 test('Groq adapter sends a strict schema with bounded context, never records or browser credentials',async()=>{
  let sent;const result=await interpretWithGroq({...input(),ledger:{secret:'do not send'}},{apiKey:'test-server-key',fetcher:async(url,options)=>{assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');sent=JSON.parse(options.body);assert.equal(options.headers.Authorization,'Bearer test-server-key');return modelResponse(proposal());}});
- assert.equal(sent.model,MODEL);assert.equal(sent.response_format.json_schema.strict,true);assert.equal(sent.temperature,0);assert.equal(sent.max_completion_tokens,3000);assert.ok(!JSON.stringify(sent).includes('do not send'));assert.deepEqual(result,proposal());
+ assert.equal(sent.model,MODEL);assert.equal(sent.response_format.json_schema.strict,true);assert.equal(sent.temperature,0);assert.equal(sent.max_completion_tokens,3000);assert.ok(!JSON.stringify(sent).includes('do not send'));assert.deepEqual(result,v2(proposal()));
 });
 test('model output is grounded: invented people, group, description, money, identity, save fields and unsupported intent are rejected',()=>{
  for(const mutate of [p=>p.memberNames.push('Rohan'),p=>p.groupName='Invented group',p=>p.expense.description='Invented meal',p=>p.expense.amountText='901',p=>p.speakerText='Priyansh',p=>p.save=true,p=>p.expense.participantTexts=['Rohan'],p=>p.expense.amountText='900.001']){const p=proposal();mutate(p);assert.throws(()=>validateInterpretation(p,text));}
@@ -67,7 +69,7 @@ test('endpoint stays key-free, rejects unsafe requests and never calls provider 
 });
 test('authenticated endpoint reserves durable allowance before Groq and hides all keys/errors',async()=>{
  const seen=[];const fetcher=async(url,options)=>{seen.push(url);if(url.endsWith('/user'))return Response.json({id:'guest-id'});if(url.includes('/rpc/'))return Response.json(true);assert.equal(options.headers.Authorization,'Bearer server-key');return modelResponse(proposal());};
- const response=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher});assert.equal(response.status,200);assert.deepEqual((await response.json()).result,proposal());assert.match(seen[0],/auth\/v1\/user$/);assert.match(seen[1],/reserve_voice_ai_usage$/);assert.equal(seen.length,3);
+ const response=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher});assert.equal(response.status,200);assert.deepEqual((await response.json()).result,v2(proposal()));assert.match(seen[0],/auth\/v1\/user$/);assert.match(seen[1],/reserve_voice_ai_usage$/);assert.equal(seen.length,3);
  for(const failure of ['auth','quota','rate','model']){let provider=0;const failing=async url=>{if(url.endsWith('/user'))return failure==='auth'?new Response('',{status:401}):Response.json({id:'guest-id'});if(url.includes('/rpc/'))return failure==='quota'?new Response('denied',{status:400}):Response.json(true);provider++;return failure==='rate'?new Response('server-key should never leak',{status:429}):Response.json({choices:[{finish_reason:'length',message:{content:'server-key'}}]});};const r=await handleInterpretation(request(input(),{Authorization:'Bearer valid.jwt.here'}),{env,fetcher:failing});assert.equal(r.status,failure==='auth'?401:failure==='quota'||failure==='rate'?429:422);assert.ok(!(await r.text()).includes('server-key'));assert.equal(provider,['auth','quota'].includes(failure)?0:1);}
 });
 test('browser client never sends a secret key, handles disabled config and forwards only a guest bearer',async()=>{
@@ -134,7 +136,7 @@ test('closing an unsaved first preview does not prevent a fresh second entry fro
 test('one-item expense lists and identical redundant legacy fields normalize to the single-expense review',()=>{
  const p=proposal(),sourceText='Priyansh covered rupees 900 for dinner; spread equal between everyone.';
  const canonical={kind:p.kind,groupName:p.groupName,memberNames:p.memberNames,speakerText:null,expenses:[{sourceText,...p.expense}]};
- const result=validateInterpretation(canonical,text);assert.deepEqual(result.expense,p.expense);assert.deepEqual(result.expenses,[]);
+ const result=validateInterpretation(canonical,text);assert.deepEqual(result.expense,v2(p).expense);assert.deepEqual(result.expenses,[]);
  const legacy=validateInterpretation({...canonical,expense:p.expense},text);assert.deepEqual(legacy,result);
  const f=fixture();f.receiveInterpretation(canonical,text,f.ticket(),true);assert.equal(f.phase,'preview');assert.equal(f.draft.amount,90000);assert.equal(f.group.members.length,3);assert.equal(f.ledger.groups.length,3);assert.equal(f.confirmPreview(text).save,true);
 });

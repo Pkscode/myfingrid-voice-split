@@ -57,7 +57,10 @@ With a group of Priya, Rahul, Amit and Neha, adding as Priya, these open a compl
 - People listed in a “between” list without their own amount share “the rest” and are marked **Assumed** in the preview.
 - When the amounts don’t add up, one question offers a fix to tap: “Amit pays the other ₹150”, “Use ₹900 as the total”, or “Give the other 10% to Neha”. You can also say the amounts again. If you give every amount but no total, the app offers “Use ₹850 as the total”.
 - Unknown names still ask for a member. “Kabir ke saath” means “with Kabir”, so it is never read as an amount.
-- Corrections keep the saved split. **Edit details** saves an equal split; the split editor comes later (engineering plan Phase 8).
+- Corrections keep the saved split. **Edit details**, the manual form and the multi-expense review share one split editor: tick who shares it, choose **Equal**, **Exact**, **%** or **Shares**, and type each person's part. The line under the rows says what is left ("₹50 left to assign"), what is over, or "Adds up ✓" / "100% ✓". **Split the rest equally** marks everyone without a value as "the rest". On Exact, a tip is spread in proportion. The editor uses the same checks as voice, so an edited split saves exactly like a spoken one.
+- A spoken preview shows "said ₹500" next to amounts you said, plus "the rest" and **Assumed** badges. **How your words were read** (collapsed) colours the amounts, the payer, other people, "the rest" and what it was for. Typed-in details have no words to show, so it is hidden.
+- A name that isn't in the group but sounds like a member offers "Did you mean Neha?" first. Nothing is applied until you tap it.
+- With Groq configured, freer wording such as `Priya covered the 1200 hotel. Amit gives back 700 and Neha handles the remaining part` is read as literal shares (Amit 700, Neha the rest) and the app does the maths. When the rule parser can read the split itself, no AI call is made.
 - Out of scope: per-dish splits, more than one payer, other currencies.
 
 ## Focused answers

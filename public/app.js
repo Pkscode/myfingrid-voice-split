@@ -11,6 +11,8 @@ import {createAIRunner} from './ai-runner.js';
 import { prepareWords } from './auto-language.js';
 import { connectCloud, cloudEnabled } from './cloud.js';
 import { parseMoney } from './numbers.js';
+import { mountSplitEditor, editorState } from './split-editor.js';
+import { wordRoles, WORD_ROLES } from './word-roles.js';
 import { addMemberNames } from './member-entry.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
@@ -25,7 +27,7 @@ let state = snapshot.state;
 let activeGroup = state.groups[0];
 const actors = new Map();
 let flow=null, language='en', micConsent=false, manualDirty=false, cloud=null, cloudConnecting=false, cloudReady=null, cloudRestoreRaw, groupRequest=null, groupRaw;
-let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw, ledgerChanged = false, editingPreview=false;
+let draft = null, entryRaw, selectedExpense = null, saving = false, resetRaw, ledgerChanged = false, editingPreview=false, manualEditor=null, batchEditors=[];
 function element(tag, text, className) {
   const node = document.createElement(tag); node.textContent = text;
   if (className) node.className = className;
@@ -35,12 +37,13 @@ function openDialog(dialog, event) {
   dialog.showModal();
   if (event?.detail && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(.22,1,.36,1)'});
 }
-// A non-equal split notes what each person was given (“60%”, “2 shares”, “the rest”); assumed parts are flagged.
-function sharesIn(container, shares, group, split = null, assumed = []) {
+// A non-equal split notes what each person was given (“said ₹500”, “60%”, “2 shares”, “the rest”); assumed parts
+// are flagged. “said” only when the values came from the user's words.
+function sharesIn(container, shares, group, split = null, assumed = [], spoken = false) {
   container.replaceChildren(...shares.map(share => {
     const row = element('div', '', 'share-row'), who = element('span', memberName(group.members.find(m=>m.id===share.memberId)));
     const entry = split?.entries.find(e => e.memberId === share.memberId);
-    const said = !entry ? '' : entry.rest ? 'the rest' : entry.basisPoints ? `${entry.basisPoints / 100}%` : entry.weight ? `${entry.weight} share${entry.weight === 1 ? '' : 's'}` : '';
+    const said = !entry ? '' : entry.rest ? 'the rest' : entry.amount ? (spoken ? `said ${money(entry.amount)}` : '') : entry.basisPoints ? `${entry.basisPoints / 100}%` : entry.weight ? `${entry.weight} share${entry.weight === 1 ? '' : 's'}` : '';
     if (said) who.append(element('small', said, 'share-note'));
     if (assumed?.includes(share.memberId)) who.append(element('small', 'Assumed', 'share-badge'));
     row.append(who, element('strong', money(share.amount)));
@@ -163,10 +166,9 @@ function fillMembers(expense) {
   const empty=element('option','Choose payer');empty.value='';
   $('paidBy').replaceChildren(empty,...group.members.map(m=>{const o=element('option',memberName(m));o.value=m.id;return o;}));
   $('paidBy').value=expense?.paidById || actors.get(group.id) || '';
-  $('participants').replaceChildren(...group.members.map(m=>{
-    const label=element('label','');const input=document.createElement('input');input.type='checkbox';input.value=m.id;
-    input.checked=Boolean(expense?.participants?.includes(m.id));label.append(input,document.createTextNode(memberName(m)));return label;
-  }));
+  // The same split editor as the multi-expense review: Equal, Exact, % or Shares, checked like a spoken split.
+  manualEditor=mountSplitEditor($('participants'),{doc:document,members:group.members,prefix:'manual',getAmount:()=>{try{return parseMoney($('amount').value);}catch{return null;}}});
+  manualEditor.set(editorState(expense,group.members));
 }
 function syncForm(value) {
   $('description').value=value?.description || '';
@@ -258,7 +260,7 @@ function showFlow() {
   $('useTranscript').hidden=Boolean(flow.pending?.previewed&&!flow.wordsChanged);
   $('transcript').placeholder=workspace?'Create a group called Goa trip with Priya and Rahul Sharma.':language==='hinglish'?'Maine 150 rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.':language==='hi'?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
   $('clarificationChoices').replaceChildren(...(flow.pending || flow.phase==='identity'?[]:flow.choices).map(choice=>{
-    const button=element('button',choice.label,'button');button.type='button';button.disabled=busy;
+    const button=element('button',choice.label,choice.suggested?'button suggested':'button');button.type='button';button.disabled=busy;
     button.onclick=()=>{speech.stop();flow.invalidate();handle(flow.choose(choice.value));};return button;
   }));
   const preview=!flow.batch && !workspace && ['preview','saving'].includes(flow.phase);
@@ -279,7 +281,14 @@ function showFlow() {
     draft=flow.draft;
     const summary=previewText(draft,flow.groups,language);
     $('previewSummary').textContent=summary+(flow.expense?` ${attribution(flow.expense,flow.group)} · Correcting as ${name}`:'');
-    sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group,draft.split,draft._assumed);
+    sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group,draft.split,draft._assumed,Boolean(draft._split));
+    // How the words were read, collapsed so the preview stays short; not shown for a form-built preview.
+    const words=flow.session?.manual?'':$('transcript').value.trim();
+    $('previewWordsDetails').hidden=!words;
+    if(words)$('previewWords').replaceChildren(...wordRoles(words,draft,flow.group).map(piece=>{
+      if(!piece.role)return document.createTextNode(piece.text);
+      const mark=element('mark',piece.text,`w-${piece.role}`);mark.title=WORD_ROLES[piece.role];return mark;
+    }));
     $('roundingNote').textContent=draft.split?'Any leftover paise go to the largest remainders, payer first.':'Any leftover paise go to the payer if included, otherwise the first participant.';
   }
 
@@ -396,10 +405,12 @@ $('commandForm').oninput=()=>{
   speech.dispose();flow.invalidate();manualDirty=true;
   flow.phase='entry';flow.session=null;flow.pending=null;flow.queued=null;draft=null;$('savePreview').hidden=true;
 };
+$('amount').addEventListener('input',()=>manualEditor?.refresh());
 $('commandForm').addEventListener('submit',event=>{
   event.preventDefault();speech.dispose();flow.invalidate();
   try {
-    const value={requestId:flow.requestId,...(flow.expense?{editId:flow.expense.id,baseVersion:flow.expense.version}:{}),groupId:flow.groupId,description:$('description').value,amount:parseMoney($('amount').value),date:$('expenseDate').value,paidById:$('paidBy').value,participants:[...$('participants').querySelectorAll('input:checked')].map(i=>i.value)};
+    const amount=parseMoney($('amount').value),paidById=$('paidBy').value;
+    const value={requestId:flow.requestId,...(flow.expense?{editId:flow.expense.id,baseVersion:flow.expense.version}:{}),groupId:flow.groupId,description:$('description').value,amount,date:$('expenseDate').value,paidById,...manualEditor.read(amount,paidById)};
     const action=flow.manual(value);manualDirty=false;handle(action);$('confirmExpense').focus();
   } catch(error){flow.detail=error.message;showFlow();}
 });
@@ -407,8 +418,6 @@ $('backToEntry').onclick=()=>{
   if(flow?.pending?.previewed)flow.acceptTranscript($('transcript').value);
   const value=flow?.editPreview();if(!value)return;
   speech.dispose();syncForm(value);draft=null;manualDirty=true;editingPreview=true;
-  // shortcut: the form edits equal splits only; the split editor arrives in Phase 8.
-  if(value.split)flow.detail='This form saves an equal split. To keep amounts per person, say or type them again instead.';
   $('manualDetails').open=true;showFlow();$('description').focus();
 };
 // Web Locks coordinate this app's tabs where supported; local storage alone is not transactional.
@@ -578,7 +587,7 @@ function markBatchInput(){
   for(const shares of $('batchExpenses').querySelectorAll('.batch-shares'))shares.hidden=true;
 }
 function renderBatchReview(){
-  const batch=flow.batch,busy=saving||aiRunner.busy,group=flow.group;
+  const batch=flow.batch,busy=saving||aiRunner.busy,group=flow.group;batchEditors=[];
   $('batchExpenses').replaceChildren(...batch.drafts.map((draft,index)=>{
     const values=batch.edits?.[index],card=element('fieldset','','batch-expense');card.dataset.index=index;card.disabled=busy;
     card.append(element('legend',`Expense ${index+1}`));
@@ -589,11 +598,12 @@ function renderBatchReview(){
     const date=field('Date','date','date',values?.date??(draft.needsDate?'':draft.date),dateField);date.min='2000-01-01';date.max='2099-12-31';
     const label=element('label','Paid by'),payer=document.createElement('select');payer.name='paidById';payer.id=`batch-${index}-payer`;label.htmlFor=payer.id;
     const empty=element('option','Choose payer');empty.value='';payer.append(empty,...group.members.map(member=>{const option=element('option',memberName(member));option.value=member.id;return option;}));payer.value=values?.paidById??draft.paidById??'';card.append(label,payer);
-    const people=element('fieldset','','batch-participants');people.append(element('legend',draft.split?`${splitLabel(draft.method)} · shared by`:'Split equally between'));
-    people.append(...group.members.map(member=>{const label=element('label',''),input=document.createElement('input');input.type='checkbox';input.name='participants';input.value=member.id;input.checked=Boolean((values?.participants??draft.participants)?.includes(member.id));label.append(input,document.createTextNode(memberName(member)));return label;}));card.append(people);
-    const method=element('label','','batch-equal'),checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.name='equal';checkbox.checked=values?.equal??draft.method==='equal';method.append(checkbox,document.createTextNode('Equal split'));method.hidden=draft.method==='equal';card.append(method);
+    // The same split editor as the manual form; an unstated method stays unchosen until the user picks one.
+    const people=element('fieldset','','batch-participants'),holder=element('div','');people.append(element('legend','Split'),holder);card.append(people);
+    const editor=mountSplitEditor(holder,{doc:document,members:group.members,prefix:`batch-${index}`,getAmount:()=>{try{return parseMoney(amount.value);}catch{return null;}}});
+    editor.set(values?.editor??editorState(draft,group.members,null));amount.addEventListener('input',editor.refresh);batchEditors.push(editor);
     const shares=element('div','','batch-shares');shares.hidden=batch.dirty;
-    try{sharesIn(shares,validateBatchDraft(draft,flow.groups),group,draft.split,draft._assumed);}catch{/* Missing fields are shown beside their expense. */}
+    try{sharesIn(shares,validateBatchDraft(draft,flow.groups),group,draft.split,draft._assumed,Boolean(draft._split));}catch{/* Missing fields are shown beside their expense. */}
     card.append(shares,element('p',batch.errors[index]||'','batch-expense-error'));return card;
   }));
   $('batchError').textContent=batch.groupError||'';
@@ -603,9 +613,16 @@ function renderBatchReview(){
 $('batchForm').oninput=markBatchInput;
 $('batchForm').onsubmit=event=>{
   event.preventDefault();if(!flow?.batch||saving)return;speech.stop();
-  const inputs=[...$('batchExpenses').children].map(card=>({description:card.querySelector('[name=description]').value,amount:card.querySelector('[name=amount]').value,date:card.querySelector('[name=date]').value,paidById:card.querySelector('[name=paidById]').value,participants:[...card.querySelectorAll('[name=participants]:checked')].map(input=>input.value),equal:card.querySelector('[name=equal]').checked}));
-  const drafts=inputs.map(value=>{let amount=null;try{amount=parseMoney(value.amount);}catch{/* Validation below identifies this expense. */}return {description:value.description,amount,date:value.date,paidById:value.paidById,participants:value.participants,method:value.equal?'equal':null,needsDate:false};});
+  const inputs=[...$('batchExpenses').children].map((card,index)=>({description:card.querySelector('[name=description]').value,amount:card.querySelector('[name=amount]').value,date:card.querySelector('[name=date]').value,paidById:card.querySelector('[name=paidById]').value,editor:batchEditors[index].get()}));
+  const splitErrors=[];
+  const drafts=inputs.map((value,index)=>{
+    let amount=null;try{amount=parseMoney(value.amount);}catch{/* Validation below identifies this expense. */}
+    // The editor checks the split with the split engine; if it can't, the expense keeps its ticks and says why.
+    let picked;try{picked=batchEditors[index].read(amount,value.paidById);}catch(error){splitErrors[index]=error.message;picked={participants:value.editor.rows.filter(r=>r.on).map(r=>r.memberId),method:null};}
+    return {description:value.description,amount,date:value.date,paidById:value.paidById,...picked,needsDate:false};
+  });
   flow.updateBatch(drafts);
+  splitErrors.forEach((message,index)=>{if(message)flow.batch.errors[index]=message;});
   if(flow.workspaceAction){try{const names=addMemberNames(flow.workspaceAction.memberNames,$('voiceMemberInput').value);flow.updateBatchGroup($('voiceGroupName').value,names);if(!flow.batch.groupError){$('voiceMemberInput').value='';flow.batch.groupNameInput=null;}}catch(error){flow.batch.groupError=error.message;}}
   flow.batch.dirty=false;flow.batch.edits=flow.batch.errors.some(Boolean)?inputs:null;showFlow();
 };

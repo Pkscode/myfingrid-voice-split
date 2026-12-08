@@ -131,13 +131,16 @@ test('rule parser goes first for split phrases, so no AI call is made for them',
   assert.equal(f.phase, 'entry'); assert.equal(f.session, null);
 });
 
-test('corrections keep the split; the manual form saves an equal split', () => {
+test('corrections keep the split; Edit details keeps it too, and the form can switch to equal', () => {
   const state = demo(), f = flow(state); f.submit(UBER); const saved = commitDraft(state, f.submit('confirm expense').draft), expense = saved.expenses.at(-1);
   const fix = flow(saved, PRIYA, { expense }); fix.submit('The description is cab ride');
   assert.equal(fix.phase, 'preview', fix.detail); assert.equal(fix.draft.description, 'cab ride'); assert.deepEqual(fix.draft.split, expense.split);
   assert.equal(commitDraft(saved, fix.submit('confirm expense').draft).expenses.at(-1).version, 2);
-  const edit = flow(); edit.submit(UBER); const value = edit.editPreview(); edit.manual(value);
-  assert.equal(edit.draft.split, undefined); assert.equal(edit.draft.method, 'equal'); assert.deepEqual(shares(edit), { [AMIT]: 42500, [NEHA]: 42500 });
+  const edit = flow(); edit.submit(UBER); const spoken = structuredClone(edit.draft), value = edit.editPreview(); edit.manual(value);
+  assert.deepEqual(edit.draft.split, spoken.split); assert.equal(edit.draft.method, 'exact'); assert.deepEqual(shares(edit), { [AMIT]: 50000, [NEHA]: 35000 });
+  assert.equal(edit.draft._assumed, undefined, 'edited values are explicit, so nothing is assumed');
+  const plain = flow(); plain.submit(UBER); const equal = plain.editPreview(); plain.manual({ ...equal, method: 'equal', split: undefined });
+  assert.equal(plain.draft.split, undefined); assert.equal(plain.draft.method, 'equal'); assert.deepEqual(shares(plain), { [AMIT]: 42500, [NEHA]: 42500 });
 });
 
 test('batch drafts accept a split only with its method', () => {
