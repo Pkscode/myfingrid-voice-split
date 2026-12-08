@@ -4,6 +4,7 @@ import { modeCommand } from '../mode.js';
 import { parseKhata, isCompleteKhata, khataAmounts, isKhataConfirm, isKhataCancel, methodIn, prepareKhataText } from './khata-parse.js';
 import { previewKhata, outstanding, KhataError, METHODS, payeeFor, payoutMode } from './khata-domain.js';
 import { MODE_LABELS } from './payouts.js';
+import { GST_TYPES, gstIn, hsnValid, inclusiveAnswer, rateAnswer, rateProblem, rateText, ratesOn, splitGst } from './gst.js';
 import { addDays, parseDue, resolveDue } from './due-dates.js';
 import { khataContext } from './khata-fields.js';
 import { amountWords, LARGE_AMOUNT, ENTRY_LABELS, METHOD_LABELS, shortDate } from './khata-words.js';
@@ -148,7 +149,7 @@ export class KhataFlow {
   // A proposed command (rules or AI) becomes the draft; questions fill the gaps.
   start(command, text, unclear) {
     this.requestId = this.newId(); this.note = ''; this.detail = ''; this.largeOk = false;
-    this.d = { ...command, words: text, uncertain: [...(command.uncertain ?? [])], partyId: null, newParty: null, settle: null, dueOn: undefined, repeatOk: false, gaveAs: null };
+    this.d = { ...command, words: text, uncertain: [...(command.uncertain ?? [])], partyId: null, newParty: null, settle: null, dueOn: undefined, repeatOk: false, gaveAs: null, gst: gstIn(prepareKhataText(text)) };
     if (this.d.amounts?.length > 1 && this.d.amount === null) this.d.uncertain = this.d.uncertain.filter(f => f !== 'amount');
     this.unverified = unclear;
     return this.advance();
@@ -219,6 +220,7 @@ export class KhataFlow {
         { value: '__k:settle:advance', label: `Keep ${money(-gap)} as advance` }, { value: '__k:settle:edit', label: 'Edit amount' }]);
       d.settle = 'exact';
     }
+    if (d.gst) { const asked = this.resolveGst(); if (asked) return asked; }
     if (!d.repeatOk && this.repeated()) {
       return this.ask('repeat', 'Looks like a repeat of an entry from the last 10 minutes. Add again?', [{ value: '__k:repeat:yes', label: 'Add again' }, { value: '__k:repeat:no', label: 'Cancel' }]);
     }
@@ -267,11 +269,39 @@ export class KhataFlow {
     return this.ask('gave', `What was ${money(d.amount)} to ${party.displayName} for?${owed ? ` You owe them ${money(owed)}.` : ''}`, party.kind === 'vendor' ? choices.slice(1) : choices);
   }
   repeated() {
-    const d = this.d, since = this.now().getTime() - DUPLICATE_MS, type = d.intent;
+    const d = this.d, since = this.now().getTime() - DUPLICATE_MS, type = d.intent, amount = this.tax()?.total ?? d.amount;
     if (!d.partyId) return false;
     const recent = time => Date.parse(time) >= since;
-    if (type === 'payout_request') return this.state.payouts.some(p => p.partyId === d.partyId && p.amount === d.amount && recent(p.createdAt));
-    return this.state.entries.some(e => e.partyId === d.partyId && e.amount === d.amount && e.type === type && e.status !== 'void' && recent(e.createdAt));
+    if (type === 'payout_request') return this.state.payouts.some(p => p.partyId === d.partyId && p.amount === amount && recent(p.createdAt));
+    return this.state.entries.some(e => e.partyId === d.partyId && e.amount === amount && e.type === type && e.status !== 'void' && recent(e.createdAt));
+  }
+  // GST said in the words (plan section 5.5): only on sales, purchases and expenses, and only while a GSTIN is saved.
+  // A missing rate, a removed slab (“12% was removed…”), inside-or-on-top and a bad HSN length become questions.
+  gstOn() { return Boolean(this.d.gst && GST_TYPES.includes(this.d.intent) && this.state.merchant.gstin); }
+  resolveGst() {
+    const d = this.d, g = d.gst, on = addDays(this.today, -(d.daysAgo ?? 0));
+    if (!this.gstOn()) return null;
+    const none = { value: '__k:gst:none', label: 'Without GST' }, rates = list => list.map(bp => ({ value: `__k:gst:rate:${bp}`, label: rateText(bp) }));
+    if (g.rateBp === null) return this.ask('gst-rate', 'Which GST rate?', [...rates(ratesOn(on)), none]);
+    const problem = rateProblem(g.rateBp, on);
+    if (problem) { g.rateBp = null; return this.ask('gst-rate', problem.message, [...rates(problem.choices), none]); }
+    if (g.inclusive === null) return this.ask('gst-mode', `Is GST inside ${money(d.amount)}, or added on top?`, [
+      { value: '__k:gst:inclusive', label: `GST included in ${money(d.amount)}` }, { value: '__k:gst:exclusive', label: `Add ${rateText(g.rateBp)} on top` }, none]);
+    if (g.hsn !== null && !hsnValid(g.hsn)) return this.ask('gst-hsn', 'An HSN code has 4, 6 or 8 digits. Say it again, or skip it.', [{ value: '__k:gst:hsn', label: 'Skip HSN' }, none]);
+    return null;
+  }
+  // The entry total and its tax record, once rate and inside-or-on-top are known. Unknown place of supply: same state.
+  tax() {
+    const d = this.d, g = d.gst;
+    if (!this.gstOn() || g.rateBp === null || g.inclusive === null || d.amount === null) return null;
+    const split = splitGst({ amount: d.amount, rateBp: g.rateBp, inclusive: g.inclusive, interState: g.interState === true });
+    const record = { rateBp: g.rateBp, inclusive: g.inclusive, taxable: split.taxable, cgst: split.cgst, sgst: split.sgst, igst: split.igst, treatment: g.interState ? 'inter_state' : 'intra_state' };
+    if (g.hsn && hsnValid(g.hsn)) record.hsn = g.hsn;
+    return { total: split.total, record };
+  }
+  gstText(tax) {
+    const t = tax.record, parts = t.treatment === 'inter_state' ? `IGST ${money(t.igst)}` : `CGST ${money(t.cgst)} + SGST ${money(t.sgst)}`;
+    return `${rateText(t.rateBp)} ${t.inclusive ? 'included' : 'added'} · taxable ${money(t.taxable)} · ${parts}${t.hsn ? ` · HSN ${t.hsn}` : ''}`;
   }
 
   // Answers to the open question, by tap (__k: values, only those offered) or by words.
@@ -305,6 +335,14 @@ export class KhataFlow {
       case 'settle':
         if (value === 'edit') { d.settle = null; d.amount = null; break; }
         d.settle = value; break;
+      case 'gst': {
+        const [what, rate] = value.split(':');
+        if (what === 'none') d.gst = null;
+        else if (what === 'rate') d.gst.rateBp = Number(rate);
+        else if (what === 'hsn') d.gst.hsn = null;
+        else d.gst.inclusive = what === 'inclusive';
+        break;
+      }
       case 'repeat':
         if (value === 'no') { this.reset('Not added again. Nothing was saved.'); return { cancel: true }; }
         d.repeatOk = true; break;
@@ -340,6 +378,14 @@ export class KhataFlow {
       d.dueOn = on; d.uncertain = d.uncertain.filter(f => f !== 'due'); return this.advance();
     }
     if (field === 'gave') { const intent = intentAnswer(text); return intent === 'credit_sale' || intent === 'expense' ? this.apply(`gave:${intent}`) : /expense|kharcha|service/iu.test(words) ? this.apply('gave:expense') : /dues|payment/iu.test(words) ? this.apply('gave:payment_made') : this.again(); }
+    if (field.startsWith('gst-') && /^(?:without gst|no gst|bina gst|gst nahi|gst nahin)$/iu.test(words.trim())) return this.apply('gst:none');
+    if (field === 'gst-rate') { const rate = rateAnswer(words); if (rate === null) return this.again('Say a rate like “18%”, or tap a choice.'); d.gst.rateBp = rate; return this.advance(); }
+    if (field === 'gst-mode') { const inclusive = inclusiveAnswer(words); return inclusive === null ? this.again('Say “GST milake” if it is inside the amount, or “plus GST” to add it.') : this.apply(`gst:${inclusive ? 'inclusive' : 'exclusive'}`); }
+    if (field === 'gst-hsn') {
+      const code = /^(?:hsn\s*)?(\d{4}|\d{6}|\d{8})$/iu.exec(words.trim())?.[1];
+      if (code) { d.gst.hsn = code; return this.advance(); }
+      return /^(?:skip|no|nahi|chhodo)$/iu.test(words.trim()) ? this.apply('gst:hsn') : this.again();
+    }
     if (field === 'repeat') return /^(?:yes|haan|add again|phir se)$/iu.test(words.trim()) ? this.apply('repeat:yes') : /^(?:no|nahi|cancel)$/iu.test(words.trim()) ? this.apply('repeat:no') : this.again();
     return null;
   }
@@ -354,7 +400,9 @@ export class KhataFlow {
       request.payouts.push({ id: `q-${this.requestId}`, partyId, amount: d.amount, requestedOn: this.today, createdAt, source: 'voice' });
       return request;
     }
-    const entry = { id: `k-${this.requestId}`, type: d.intent, partyId: d.intent === 'expense' && !party ? null : partyId, amount: d.amount, occurredOn, createdAt, source: 'voice' };
+    const tax = this.tax();
+    const entry = { id: `k-${this.requestId}`, type: d.intent, partyId: d.intent === 'expense' && !party ? null : partyId, amount: tax?.total ?? d.amount, occurredOn, createdAt, source: 'voice' };
+    if (tax) entry.tax = tax.record;
     if ((d.intent.startsWith('payment') || d.intent === 'expense') && d.method) entry.method = d.method;
     if ((d.intent === 'credit_sale' || d.intent === 'purchase_credit') && d.dueOn) entry.dueOn = d.dueOn < occurredOn ? occurredOn : d.dueOn;
     if (d.item) entry.item = d.item.slice(0, 60);
@@ -379,14 +427,18 @@ export class KhataFlow {
     const after = result.parties.find(p => p.id === party?.id);
     const advance = Object.values(result.advance ?? {}).reduce((a, b) => a + b, 0);
     const settled = result.allocations.reduce((sum, a) => request.entries.some(e => e.id === a.paymentId) ? sum + a.amount : sum, 0);
+    const amount = request.entries[0]?.amount ?? d.amount, tax = this.tax();
+    // GST said but not recorded is shown, so “plus GST” never quietly becomes a smaller entry.
+    const gst = tax ? this.gstText(tax) : !d.gst ? null : !GST_TYPES.includes(d.intent) ? 'Not recorded: GST goes on the sale or purchase, not the payment.' : 'Not recorded: GST is off. Add your GSTIN under GST settings.';
     this.preview = {
       request: { ...request, expectedVersions: result.expectedVersions }, label: d.intent === 'payout_request' ? ENTRY_LABELS.payout_request : ENTRY_LABELS[d.intent],
-      party: party ? `${party.displayName}${d.newParty ? ` · new ${party.kind}` : ''}` : null, amount: d.amount, amountText: money(d.amount), amountWords: amountWords(d.amount),
+      party: party ? `${party.displayName}${d.newParty ? ` · new ${party.kind}` : ''}` : null, amount, amountText: money(amount), amountWords: amountWords(amount),
       method: d.method ? METHOD_LABELS[d.method] : null, due: request.entries[0]?.dueOn ? shortDate(request.entries[0].dueOn) : null, item: d.item,
       date: request.entries[0]?.occurredOn && request.entries[0].occurredOn !== this.today ? shortDate(request.entries[0].occurredOn) : null,
       discount: d.settle === 'discount' ? money(request.entries[1].amount) : null, settled: settled ? money(settled) : null, advance: advance ? money(advance) : null,
       balance: after ? { before: after.before, after: after.after } : null,
       payout: d.intent === 'payout_request', payee: d.intent === 'payout_request' ? this.payeeText(party, d.amount) : null, words: d.words,
+      gst, placeOfSupply: tax && d.gst.interState === null ? 'Not known, so CGST + SGST. Add “IGST” to your words for another state.' : null,
     };
     this.phase = 'preview'; this.question = null; this.revision++;
     this.message = d.intent === 'payout_request' ? 'Check the payout request. It needs approval on the Payouts screen before any money moves.' : 'Check the entry, then tap Good to go.';

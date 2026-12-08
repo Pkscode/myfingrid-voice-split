@@ -7,6 +7,7 @@ import { outstanding } from './khata-domain.js';
 import { createCollectScreen } from './collect-ui.js';
 import { createPayoutsScreen } from './payouts-ui.js';
 import { PinStore } from './pin.js';
+import { createGstScreen } from './gst-ui.js';
 
 // The Business entry dialog: words in, one question at a time, a preview card, then Good to go.
 // app.js owns the microphone and routes Business speech here; this module owns the flow, the AI call and saving.
@@ -26,6 +27,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   }
   const collect = createCollectScreen({ doc, getStore, openDialog, today, origin, commit, onChange: refresh, toast });
   const payouts = createPayoutsScreen({ doc, getStore, openDialog, pins: new PinStore(storage), commit, onChange: refresh, toast });
+  const gst = createGstScreen({ doc, getStore, openDialog, today, commit, onChange: refresh });
   const runner = createAIRunner({
     client, currentFlow: () => flow, onAction: handle,
     onNotice: message => { $('khataAiStatus').textContent = message; },
@@ -35,7 +37,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   const busy = () => saving || runner.busy;
   const unclear = confidence => confidence === null || !Number.isFinite(confidence) || confidence < 0.65;
 
-  function renderHome() { renderKhataHome(doc, getStore(), today()); collect.renderInbox(); payouts.render(); }
+  function renderHome() { renderKhataHome(doc, getStore(), today()); collect.renderInbox(); payouts.render(); gst.render(); }
   // After any save: the home, an open ledger and an open collect screen all show the new balances.
   function refresh() { renderHome(); if (ledgerParty && $('khataLedgerDialog').open) showLedger(ledgerParty); collect.render(); }
   // A fresh flow, before the dialog opens (the page button captures first, then opens the dialog).
@@ -68,7 +70,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
       $('khataPreviewLabel').textContent = p.label.toUpperCase();
       $('khataPreviewAmount').textContent = p.amountText;
       $('khataPreviewWords').textContent = `· ${p.amountWords}`;
-      const facts = [['Party', p.party], ['Pay to', p.payee], ['Item', p.item], ['Method', p.method], ['Date', p.date], ['Due', p.due], ['Discount', p.discount], ['Settles', p.settled], ['Advance', p.advance],
+      const facts = [['Party', p.party], ['Pay to', p.payee], ['Item', p.item], ['GST', p.gst], ['Place of supply', p.placeOfSupply], ['Method', p.method], ['Date', p.date], ['Due', p.due], ['Discount', p.discount], ['Settles', p.settled], ['Advance', p.advance],
         ['Balance', p.balance && `${side(p.balance.before)} → ${side(p.balance.after)}`]].filter(([, value]) => value);
       $('khataPreviewFacts').replaceChildren(...facts.flatMap(([label, value]) => {
         const dt = doc.createElement('dt'), dd = doc.createElement('dd');

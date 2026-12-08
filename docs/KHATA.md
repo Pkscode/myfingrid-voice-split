@@ -189,3 +189,46 @@ A failed line never stops the others. A payout's payment can't be undone with "p
 **Demo console.** "The next payout fails at the bank" makes the next line fail. The demo shop's vendors come with saved details (ABC Distributors by bank, Raju Transport by UPI), added 30 days before the demo starts; older saved demo khatas gain them on load.
 
 Not in this build: a passkey instead of the PIN, owner roles and two-person approval above a limit (these need real merchant login), and a durable rail (the mock rail's memory resets on reload; the ledger's status checks still stop a second payment).
+
+## GST tagging (Phase 7)
+
+GST details are for the merchant's own books. The app does **not** make GST tax invoices or e-invoices (IRN), and checks a GSTIN offline only.
+
+**On only with a GSTIN.** Khata home → **GST settings & summary**. A GSTIN is saved only if its format, state code and mod-36 check character are right (`27AAPFU0939F1ZV` passes; change any one character and it fails). The demo shop can tap **Use demo GSTIN**: `27ZZZZZ9999Z1Z8`, made up (no real PAN starts with ZZZZZ), Maharashtra. **Turn off GST** removes the GSTIN; entries already saved keep their tax. With GST off, a sentence that mentions GST still saves the spoken amount, and the preview says "Not recorded: GST is off".
+
+**Which entries.** Udhaar diya (sales), Udhaar liya (purchases) and expenses. Payments carry no GST; "18% GST ke saath aaye" says "Not recorded: GST goes on the sale or purchase, not the payment."
+
+**Rates** come from the date-ranged table in `public/khata/gst.js` (configuration, not logic):
+
+| Rate | Valid for entries dated |
+|---|---|
+| 0%, 5%, 18% | from 1 Jul 2017 |
+| 40% | from 22 Sep 2025 |
+| 12%, 28% | 1 Jul 2017 – 21 Sep 2025 |
+| 3%, 0.25% (special) | from 1 Jul 2017 |
+
+**Words and questions.** The app reads GST from your words itself, also when the AI read the rest of the entry, and never counts a rate or an HSN code as the amount.
+
+| Said | Result |
+|---|---|
+| "plus 18% GST", "+GST", "GST alag", "GST extra" | Tax on top: the entry is the amount plus tax |
+| "GST milake", "GST included", "जीएसटी मिलाके" | Tax inside the amount |
+| GST without a rate | "Which GST rate?" 0% / 5% / 18% / 40% / Without GST |
+| 12% (or 28%) on a current entry | "12% was removed on 22 Sep 2025. 5% or 18%?" (28%: 18% or 40%) |
+| neither inside nor on top | "Is GST inside ₹10,000, or added on top?" |
+| "IGST", "inter-state", "doosre state" | IGST; otherwise CGST + SGST, and the preview says the place of supply was not known |
+| "HSN 1006" | Kept with the tax; a code that is not 4, 6 or 8 digits gets a question (or Skip HSN) |
+
+Every GST question also offers **Without GST**.
+
+**Paise maths.** Exclusive: tax = round-half-up(taxable × rate ÷ 10,000). Inclusive: taxable = round-half-up(total × 10,000 ÷ (10,000 + rate)), tax = total − taxable. CGST = floor(tax ÷ 2), SGST = the rest (the odd paisa); IGST = all of it. Taxable + CGST + SGST + IGST always equals the entry amount; the khata recomputes this on every save and every load and refuses an entry whose numbers differ, whose rate did not apply on its date, or (for new entries) when GST is off.
+
+| Example | Entry | Taxable | Tax |
+|---|---|---|---|
+| Sharma Traders ko 15,000 ka maal udhaar diya plus 18% GST | ₹17,700 | ₹15,000 | CGST ₹1,350 + SGST ₹1,350 |
+| … 11,800 … GST milake, 18% | ₹11,800 | ₹10,000 | CGST ₹900 + SGST ₹900 |
+| … 5,000 … GST 5% alag IGST | ₹5,250 | ₹5,000 | IGST ₹250 |
+
+The preview shows a **GST** line (rate, included or added, taxable, the split, HSN) and, when the state was not said, **Place of supply: Not known, so CGST + SGST**. The party ledger marks taxed entries "GST 18%". The GST screen shows this month's sales and purchases with GST, taxable value and CGST/SGST/IGST; reversed entries are left out. It does not work out what is payable to the government.
+
+Not in this build: customer or vendor GSTINs and states (so the place of supply comes only from the words), GST on discounts, credit notes for reversed taxed entries, HSN lookup, invoice numbering and GST returns.

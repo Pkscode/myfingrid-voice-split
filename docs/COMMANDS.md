@@ -193,3 +193,17 @@ Every simulated payment is a signed event with a UTR starting `SIM`. Nothing rea
 | Khata home → **Open Payouts** → **Approve & send** | Asks for the app PIN (set it the first time), then sends to the simulated bank; ABC goes from Dena ₹30,000 to ₹5,000 |
 | Payouts → tick **The next payout fails at the bank**, then approve | Failed · Beneficiary bank declined (simulated); the khata is unchanged |
 | Payouts → **Vendor bank and UPI details** | Add a UPI ID or bank account for a vendor; usable after 24 hours |
+
+### GST (records only)
+
+First turn GST on: Khata home → **GST settings & summary** → **Use demo GSTIN** → **Turn on GST**.
+
+| Say or type | Result on the demo shop |
+|---|---|
+| Sharma Traders ko 15,000 ka maal udhaar diya plus 18% GST | Preview ₹17,700 · GST 18% added · taxable ₹15,000 · CGST ₹1,350 + SGST ₹1,350 · place of supply not known |
+| Sharma Traders ko 11,800 ka maal udhaar diya GST milake | "Which GST rate?" → 18% → ₹11,800 with taxable ₹10,000, CGST ₹900 + SGST ₹900 |
+| ABC Distributors se 10,000 ka maal liya 12% GST | "12% was removed on 22 Sep 2025. 5% or 18%?" → 18% → "Is GST inside ₹10,000, or added on top?" |
+| Sharma Traders ko 5,000 udhaar GST 5% alag IGST | ₹5,250 · IGST ₹250 |
+| … HSN 12345 | "An HSN code has 4, 6 or 8 digits." Say 1006, or Skip HSN |
+| Ramesh se 4,500 UPI pe aaye 18% GST ke saath | Saves ₹4,500; GST not recorded on a payment |
+| any GST question → Without GST | Saves the spoken amount with no tax |

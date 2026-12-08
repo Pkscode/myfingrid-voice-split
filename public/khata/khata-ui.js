@@ -1,6 +1,7 @@
 import { money } from '../domain.js';
 import { khataTotals, partyRows, partyLedger, khataSummary, summarySentence } from './summary.js';
 import { ENTRY_LABELS, METHOD_LABELS } from './khata-words.js';
+import { rateText } from './gst.js';
 
 // Business screens: the Khata home (totals, Aaj Ka Hisaab, customers and vendors) and one party's ledger.
 const KIND = { customer: 'Customer', vendor: 'Vendor', both: 'Customer & vendor' };
@@ -70,7 +71,7 @@ export function renderPartyLedger(doc, state, partyId) {
   const rows = partyLedger(state, partyId);
   $('khataLedgerRows').replaceChildren(...(rows.length ? rows.map(entry => {
     const row = element('li', '', `khata-ledger-row${entry.status === 'void' ? ' void' : ''}`);
-    const what = [ENTRY_LABELS[entry.type], entry.item, entry.description, entry.method && METHOD_LABELS[entry.method]].filter(Boolean).join(' · ');
+    const what = [ENTRY_LABELS[entry.type], entry.item, entry.description, entry.method && METHOD_LABELS[entry.method], entry.tax && `GST ${rateText(entry.tax.rateBp)}`].filter(Boolean).join(' · ');
     const status = entry.status === 'settled' ? `Settled ${shortDate(entry.settledOn)}` : STATUS[entry.status] ? `${STATUS[entry.status]}${entry.open && entry.status !== 'void' ? ` · ${money(entry.open)} open` : ''}` : '';
     const due = entry.dueOn && entry.status !== 'settled' && entry.status !== 'void' ? ` · due ${shortDate(entry.dueOn)}` : '';
     const info = element('div', '');
