@@ -9,6 +9,8 @@ export const ENTRY_TYPES = ['credit_sale', 'payment_received', 'purchase_credit'
 export const METHODS = ['cash', 'upi', 'bank', 'cheque', 'card'];
 export const SOURCES = ['voice', 'manual', 'webhook', 'simulation'];
 export const PARTY_KINDS = ['customer', 'vendor', 'both'];
+// A payout is money the shop plans to send a vendor. It has no ledger effect until it is paid (Phase 6 adds approval).
+export const PAYOUT_STATUSES = ['pending_approval'];
 const DEBT = { receivable: 'credit_sale', payable: 'purchase_credit' };
 const SIDES = { credit_sale: 'receivable', payment_received: 'receivable', purchase_credit: 'payable', payment_made: 'payable' };
 const KINDS = { receivable: ['customer', 'both'], payable: ['vendor', 'both'] };
@@ -37,7 +39,7 @@ function cleanText(value, max, label) {
 }
 
 export function emptyKhata(merchant) {
-  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [] };
+  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [], payouts: [] };
 }
 function merchantInput(merchant) {
   if (!merchant || typeof merchant.id !== 'string' || !ID.test(merchant.id) || typeof merchant.isDemo !== 'boolean') fail('invalid', 'Invalid business details.');
@@ -107,9 +109,32 @@ function entryInput(draft) {
   return input;
 }
 
+function payoutInput(payout) {
+  if (!payout || typeof payout !== 'object' || typeof payout.id !== 'string' || !ID.test(payout.id)) fail('invalid', 'Invalid payout identifier.');
+  if (typeof payout.partyId !== 'string' || !ID.test(payout.partyId)) fail('party', 'Choose a saved vendor.');
+  if (!Number.isSafeInteger(payout.amount) || payout.amount < 1 || payout.amount > MAX_AMOUNT) fail('amount', 'Enter an amount from ₹0.01 to ₹1,00,00,000.');
+  if (!validDate(payout.requestedOn)) fail('invalid', 'Choose a valid date from 2000–2099.');
+  if (typeof payout.createdAt !== 'string' || !INSTANT.test(payout.createdAt) || !Number.isFinite(Date.parse(payout.createdAt))) fail('invalid', 'Invalid payout time.');
+  if (!SOURCES.includes(payout.source)) fail('invalid', 'Invalid payout source.');
+  const { id, partyId, amount, requestedOn, createdAt, source } = payout;
+  return { id, partyId, amount, requestedOn, createdAt, source };
+}
+// Bank or UPI details are never part of a payout request; they come from the vendor record when it is paid (Phase 6).
+function addPayout(L, payout, status = 'pending_approval') {
+  const input = payoutInput(payout);
+  if (!PAYOUT_STATUSES.includes(status)) fail('format', 'Invalid payout status.');
+  if (L.payouts.some(p => p.id === input.id) || L.at.has(input.id)) fail('invalid', 'This payout identifier already exists.');
+  const party = L.parties.get(input.partyId);
+  if (!party) fail('party', 'Choose a saved vendor.');
+  if (!KINDS.payable.includes(party.kind)) fail('party', 'Payouts go to vendors.');
+  const record = { ...input, status };
+  L.payouts.push(record);
+  return record;
+}
+
 // ---- Working ledger: a mutable copy used while applying entries in order.
-function working(parties, entries = [], allocations = []) {
-  const L = { parties: new Map(parties.map(p => [p.id, { ...p, aliases: [...p.aliases], roleTags: [...p.roleTags] }])), entries: [], at: new Map(), allocations: allocations.map(a => ({ ...a })) };
+function working(parties, entries = [], allocations = [], payouts = []) {
+  const L = { parties: new Map(parties.map(p => [p.id, { ...p, aliases: [...p.aliases], roleTags: [...p.roleTags] }])), entries: [], at: new Map(), allocations: allocations.map(a => ({ ...a })), payouts: payouts.map(p => ({ ...p })) };
   for (const e of entries) { L.at.set(e.id, L.entries.length); L.entries.push({ ...e, ...(e.targets ? { targets: [...e.targets] } : {}) }); }
   return L;
 }
@@ -223,37 +248,39 @@ function addParty(L, input, version = 1) {
   L.parties.set(input.id, { ...input, balance: 0, version });
 }
 
-// One save: 0–5 new customers/vendors plus 1–5 entries, applied atomically in order.
+// One save: 0–5 new customers/vendors, then up to 5 entries and 5 queued payouts, applied atomically in order.
 function run(state, request, checkVersions) {
   if (!request || typeof request.requestId !== 'string' || !ID.test(request.requestId)) fail('expired', 'This preview expired. Please start again.');
-  const drafts = request.entries ?? [], newParties = request.newParties ?? [];
-  if (!Array.isArray(drafts) || !Array.isArray(newParties) || drafts.length > 5 || newParties.length > 5 || !drafts.length && !newParties.length) fail('invalid', 'A khata save has 1–5 entries.');
+  const drafts = request.entries ?? [], newParties = request.newParties ?? [], payouts = request.payouts ?? [];
+  if (![drafts, newParties, payouts].every(list => Array.isArray(list) && list.length <= 5) || !drafts.length && !newParties.length && !payouts.length) fail('invalid', 'A khata save has 1–5 entries.');
   if (!Number.isSafeInteger(state.revision + 1)) fail('limit', 'Khata revision limit reached. Export your data.');
-  const L = working(state.parties, state.entries, state.allocations);
+  const L = working(state.parties, state.entries, state.allocations, state.payouts);
   const before = new Map(state.parties.map(p => [p.id, p]));
   for (const party of newParties) addParty(L, partyInput(party));
   const touched = [...new Set(drafts.map(d => d?.partyId).filter(id => before.has(id)))];
   const expectedVersions = Object.fromEntries(touched.map(id => [id, before.get(id).version]));
   if (checkVersions) for (const id of touched) if (request.expectedVersions?.[id] !== before.get(id).version) fail('conflict', 'Balance changed since preview. Review again.');
   const created = drafts.map(draft => applyEntry(L, draft));
+  const queued = payouts.map(payout => addPayout(L, payout));
   for (const id of touched) L.parties.get(id).version += 1;
-  return { L, created, touched, expectedVersions, before };
+  return { L, created, queued, touched, expectedVersions, before };
 }
 
 export function commitKhata(state, request) {
   if (Array.isArray(state.applied) && state.applied.includes(request?.requestId)) return state; // a retried save does not post twice
   const { L } = run(state, request, true);
-  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations };
+  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts };
 }
 
 // What a save would do, without saving: the entries as they would be stored, their settlements, balances before
 // and after, unapplied money (an advance), and the versions the save must still match.
 export function previewKhata(state, request) {
-  const { L, created, touched, expectedVersions, before } = run(state, request, false);
+  const { L, created, queued, touched, expectedVersions, before } = run(state, request, false);
   const ids = new Set(created.map(e => e.id));
-  const partyIds = [...touched, ...(request.newParties ?? []).map(p => p.id)];
+  const partyIds = [...new Set([...touched, ...(request.newParties ?? []).map(p => p.id), ...queued.map(p => p.partyId)])];
   return {
     entries: created.map(e => entryOf(L, e.id)),
+    payouts: queued,
     allocations: L.allocations.filter(a => ids.has(a.paymentId) || ids.has(a.targetId)),
     advance: Object.fromEntries(created.filter(isSource).map(e => [e.id, unappliedOf(L, entryOf(L, e.id))])),
     parties: partyIds.map(id => ({ id, displayName: L.parties.get(id).displayName, before: before.get(id)?.balance ?? 0, after: L.parties.get(id).balance })),
@@ -263,10 +290,10 @@ export function previewKhata(state, request) {
 
 // Saved values must be reproducible: replay every entry from zero and compare with what was stored.
 export function validateKhataState(state) {
-  const keys = ['allocations', 'applied', 'entries', 'merchant', 'parties', 'revision', 'schema'];
+  const keys = ['allocations', 'applied', 'entries', 'merchant', 'parties', 'payouts', 'revision', 'schema'];
   if (!state || typeof state !== 'object' || canonicalJson(Object.keys(state).sort()) !== canonicalJson(keys) || state.schema !== KHATA_SCHEMA || !Number.isSafeInteger(state.revision) || state.revision < 0
     || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && ID.test(id)) || new Set(state.applied).size !== state.applied.length
-    || !Array.isArray(state.parties) || state.parties.length > 1000 || !Array.isArray(state.entries) || state.entries.length > 20000 || !Array.isArray(state.allocations)) fail('format', 'Saved khata has an unsupported format.');
+    || !Array.isArray(state.parties) || state.parties.length > 1000 || !Array.isArray(state.entries) || state.entries.length > 20000 || !Array.isArray(state.allocations) || !Array.isArray(state.payouts) || state.payouts.length > 5000) fail('format', 'Saved khata has an unsupported format.');
   if (canonicalJson(merchantInput(state.merchant)) !== canonicalJson(state.merchant)) fail('format', 'Saved business details are invalid.');
   const L = working([]);
   for (const party of state.parties) {
@@ -275,7 +302,8 @@ export function validateKhataState(state) {
     addParty(L, input, party.version);
   }
   for (const entry of state.entries) applyEntry(L, entry);
-  if (canonicalJson(L.entries) !== canonicalJson(state.entries) || canonicalJson(L.allocations) !== canonicalJson(state.allocations)) fail('format', 'Saved khata entries do not match their amounts.');
+  for (const payout of state.payouts) addPayout(L, payout, payout?.status);
+  if (canonicalJson(L.entries) !== canonicalJson(state.entries) || canonicalJson(L.allocations) !== canonicalJson(state.allocations) || canonicalJson(L.payouts) !== canonicalJson(state.payouts)) fail('format', 'Saved khata entries do not match their amounts.');
   for (const party of state.parties) if (L.parties.get(party.id).balance !== party.balance) fail('format', 'Saved balances do not match the entries.');
   return state;
 }

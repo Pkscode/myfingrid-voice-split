@@ -90,3 +90,35 @@ All in India time. The app works out the date; the AI only quotes the phrase (`d
 | Pooja Stores | ₹4,500 lena hai | today's udhaar and UPI payment, for Aaj Ka Hisaab |
 | ABC Distributors (distributor) | ₹30,000 dena hai, due in 5 days | covers "Distributor ko 25,000 settle karna hai" |
 | Raju Transport (transport) | settled | "Transport wale ko 1,200 cash diya" is an expense |
+
+## Voice and typed entries (Phase 4)
+
+One sentence becomes one proposed entry. The rule parser (khata-parse.js) runs first; Groq is asked only when the rules can't produce a complete entry and AI is configured. Both paths give the same draft, so the same questions and checks apply.
+
+Tense decides the intent:
+
+| Words | Entry |
+|---|---|
+| "X ko … udhaar diya", "maal diya", "gave on credit" | Udhaar diya (credit sale) |
+| "X se … aaye / mile / jama", "X ne … diye", "received from" | Jama (payment received) |
+| "X se … maal liya", "bought on credit" | Udhaar liya (purchase on credit) |
+| "X ko … diya" with no "udhaar" | Customer: udhaar diya. Vendor: paid against dues if you owe them at least that much; an expense if you owe them nothing; otherwise the app asks |
+| "kiraya", "bijli", "chai-paani", "salary" with an amount | Expense |
+| "X ko … dena hai / karna hai / bhej do", "need to pay" | Payout request (queued for approval; no ledger change, vendors only) |
+| A name and an amount, no verb | The app asks: diya, liya, aaya ya dena hai? |
+
+Who it is for, in this order: exact name or alias (honorifics such as ji or bhai removed), a vendor role tag ("transport wale", "distributor"), sound-alike suggestions you must tap, then **New customer: X** or **New vendor: X**.
+
+Questions the app may ask before the preview:
+
+- **Hisaab clear mismatch:** "purana hisaab clear" when the amount is less than what's due offers Discount ₹X, Keep ₹X due or Edit amount. A discount is saved as a separate adjustment entry. More than what's due offers keeping the extra as an advance.
+- **Due date:** festivals ("Diwali tak") and unreadable phrases ask for a date (7 days, 15 days, end of month, or no due date).
+- **One amount at a time:** two amounts in one sentence ask which one this entry is.
+- **Repeat:** the same party, amount and type within 10 minutes asks "Add again?".
+- **AI doubt:** a field the model marked uncertain is asked about, never assumed.
+
+The preview shows the amount in figures and Hinglish words ("₹15,000 · pandrah hazaar"), the party, method, due date, discount, what it settles, any advance, and the balance before and after. Entries of ₹1 lakh or more need an extra tick. Unclear speech gives a tentative preview whose button reads **Words are correct · Good to go**; a spoken "good to go" can't accept unclear words. If the balance changed in another tab, the preview is rebuilt with "Balance changed since preview. Review again."
+
+"Pichli entry galat thi" previews a reversal of the latest voice or manual entry; saving marks the original void and undoes its settlements. QR codes, payment links and reminders reply that they come in the next update.
+
+What the AI receives in Business mode: the words and today's India date only. No customer names, balances or merchant details are sent. The model's due date, amount and method are not trusted: the app reads them again from the words (K error codes in docs/COMMANDS.md).

@@ -15,7 +15,7 @@ import { addMemberNames } from './member-entry.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
 import { LocalKhataStore } from './khata/khata-store.js';
-import { renderKhataHome } from './khata/khata-ui.js';
+import { createKhataScreen } from './khata/khata-screen.js';
 
 const $ = id => document.getElementById(id);
 const storage = { removeItem: key => window.localStorage.removeItem(key), getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) };
@@ -187,20 +187,14 @@ function receiveWords(text,confidence,ticket,captureNotice=''){
   flow.captureNotice=captureNotice;flow.wordsChanged=false;text=prepareTranscript(text,true);$('transcript').value=text;const captured=flow;void aiRunner.run(captured,text,ticket,{uncertain:!Number.isFinite(confidence)||confidence===null||confidence<.65,fallback:()=>handle(captured.receiveSpeech(text,confidence,ticket))});
 }
 function speechError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
-// Phase 1: in Business mode the voice core only understands mode commands; Khata entries arrive in Phase 4.
-function businessWords(result){
-  flow?.close();flow=null;
-  const status=$('pageVoiceStatus');status.hidden=false;
-  if(result.error){status.textContent=result.error;return;}
-  const words=prepareWords(result.text,{spoken:true,fallback:language}).text,target=modeCommand(result.text)||modeCommand(words);
-  if(target){setMode(target);return;}
-  status.textContent=`Heard “${words}”. Business voice entries are not available yet, so nothing was saved. Say “personal mode” or use the switch above.`;
-}
+// Business words are shown like Personal ones: Hindi in Latin letters, numeric amounts. The session language follows them.
+const khataWords=text=>{const words=prepareWords(text,{spoken:true,fallback:language});language=words.language;return words.text;};
 const pageCapture=createCaptureReview({
   show(result){
     resetPageVoice();$('pageVoiceStatus').hidden=true;
+    // Business words go to the Khata dialog, which checks its own listening ticket.
+    if(appMode==='khata'){if(result.error)khata.error(result.error);else khata.hear(khataWords(result.text),null,result.ticket,result.captureNotice);return;}
     if(!flow||result.ticket&&result.ticket.generation!==flow.generation)return;
-    if(appMode==='khata'){businessWords(result);return;}
     openDialog($('expenseDialog'));
     if(result.error)speechError(result.error);else receiveWords(result.text,null,result.ticket,result.captureNotice);
     $('transcriptDetails').open=true;
@@ -208,11 +202,11 @@ const pageCapture=createCaptureReview({
   waiting(result){
     $('pageVoiceStatus').textContent=(result?.captureNotice?result.captureNotice+' ':'')+'Capture finished. Release to review.';$('pageVoiceLabel').textContent='Release to review';
   },
-  cancel(){speech.stop();flow?.close();flow=null;resetPageVoice();$('pageVoiceStatus').textContent='Voice entry cancelled. Hold to try again.';}
+  cancel(){speech.stop();flow?.close();flow=null;khata.discard();resetPageVoice();$('pageVoiceStatus').textContent='Voice entry cancelled. Hold to try again.';}
 });
 const speech=createSpeech(window,{
-  onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(!pageCapture.receive({text,confidence,ticket,captureNotice}))receiveWords(text,confidence,ticket,captureNotice);},
-  onPreview(text,ticket){if(flow&&ticket?.generation===flow.generation)$('transcript').value=prepareWords(text,{spoken:true,fallback:language}).text;},
+  onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)khata.hear(khataWords(text),confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
+  onPreview(text,ticket){if(khata.isOpen){khata.interim(prepareWords(text,{spoken:true,fallback:language}).text,ticket);return;}if(flow&&ticket?.generation===flow.generation)$('transcript').value=prepareWords(text,{spoken:true,fallback:language}).text;},
   onState(status){
     const active=['starting','listening','speech','ended','restarting'].includes(status);
     const messages={restarting:'The browser paused speech. Resuming… keep holding and wait for Speak now.',starting:'Starting… keep holding. Allow access if asked.',listening:'Speak now. Release when finished.',speech:'Hearing speech… release when finished.',ended:'Microphone stopped. Release to review captured words.',processing:'Processing your words…',idle:'Hold, wait for “Speak now”, then speak and release.'};
@@ -221,12 +215,13 @@ const speech=createSpeech(window,{
       $('addExpenseButton').disabled=status==='processing';$('addExpenseButton').setAttribute('aria-pressed',String(active));
       $('pageVoiceLabel').textContent=['starting','restarting'].includes(status)?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
     }
+    if(khata.isOpen){khata.status(messages[status]||messages.idle);$('khataVoice').setAttribute('aria-pressed',String(active));$('khataVoiceLabel').textContent=['starting','restarting'].includes(status)?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';$('khataWords').readOnly=active||status==='processing';}
     $('voiceStatus').textContent=messages[status] || messages.idle;$('voiceStatus').dataset.state=status;
     $('startVoice').hidden=false;$('startVoice').disabled=status==='processing'||saving||aiRunner.busy;
     $('startVoice').setAttribute('aria-pressed',String(active));$('holdVoiceLabel').textContent=['starting','restarting'].includes(status)?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
     $('transcript').readOnly=active||status==='processing';$('useTranscript').disabled=active||status==='processing'||saving;
   },
-  onError(message){if(!pageCapture.receive({error:message}))speechError(message);}
+  onError(message){if(pageCapture.receive({error:message}))return;if(khata.isOpen)khata.error(message);else speechError(message);}
 });
 function prepareTranscript(text,spoken=false){
   const words=prepareWords(text,{spoken,fallback:language});
@@ -329,7 +324,8 @@ function startEntry(event, expense=null,showDialog=true) {
   $('voiceStatus').textContent=speech.supported?'Hold, wait for “Speak now”, then speak and release.':'Browser speech unavailable. Type or use device dictation.';
   if(showDialog)openDialog($('expenseDialog'),event);
 }
-$('typeCommand').onclick=event=>{startEntry(event);$('transcript').focus();};
+$('typeCommand').onclick=event=>{if(appMode==='khata'){khata.open(event);$('khataWords').focus();return;}startEntry(event);$('transcript').focus();};
+$('khataType').onclick=event=>{khata.open(event);$('khataWords').focus();};
 function switchMember(){
   flow.mode='expense';speech.stop();flow.invalidate();
   if(flow.dirty || manualDirty || flow.pending){flow.message=prompt('finish',language);showFlow();return;}
@@ -347,12 +343,18 @@ $('entryGroup').addEventListener('change',()=>{
   if(flow.dirty || manualDirty || flow.pending){$('entryGroup').value=flow.groupId;flow.message=prompt('finish',language);showFlow();return;}
   flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:true,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language});syncForm();showFlow();
 });
-bindHoldToSpeak([$('addExpenseButton'),$('startVoice')],{
+bindHoldToSpeak([$('addExpenseButton'),$('startVoice'),$('khataVoice')],{
   begin(source){
-    if(saving||aiRunner.busy)return false;
+    if(saving||aiRunner.busy||khata.busy)return false;
+    // Business: the page button captures first and opens the Khata dialog after release; the dialog button listens in place.
+    if(source===$('khataVoice')){if(!khata.flow||!speech.supported){khata.status('Browser speech is unavailable here. Type your entry instead.');return false;}micConsent=true;speech.start(language,khata.flow.ticket(),{hold:true});return true;}
+    if(source===$('addExpenseButton')&&appMode==='khata'){
+      if(pageCapture.active)return false;
+      if(!speech.supported){$('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent='Browser speech is unavailable here. Use “type an entry” below.';return false;}
+      micConsent=true;const ticket=khata.prepare().ticket();pageCapture.begin();speech.start(language,ticket,{hold:true});return true;
+    }
     if(source===$('addExpenseButton')){
       if(pageCapture.active)return false;
-      if(appMode==='khata'&&!speech.supported){$('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent='Browser speech is unavailable here. Use the Personal | Business switch above.';return false;}
       const ready=speech.supported;if(ready)micConsent=true;startEntry(undefined,null,!ready);
       if(ready)pageCapture.begin();
     }
@@ -465,11 +467,10 @@ $('backToGroups').addEventListener('click',()=>{showGroups();$('groupsTab').focu
 $('activityTab').addEventListener('click',()=>showView('activity'));
 // The Business khata lives in its own device store and is loaded the first time Business mode is shown.
 let khataStore=null;
+const khataStoreLoaded=()=>{if(!khataStore){khataStore=new LocalKhataStore(storage);khataStore.load();}return khataStore;};
+const khata=createKhataScreen({doc:document,getStore:khataStoreLoaded,client:aiClient,openDialog,today,onMode:mode=>setMode(mode),stopSpeech:()=>speech.stop()});
 function showKhata(){
-  try{
-    if(!khataStore){khataStore=new LocalKhataStore(storage);khataStore.load();}
-    renderKhataHome(document,khataStore,today());
-  }catch{$('khataStatus').hidden=false;$('khataStatus').textContent='The khata could not be shown. Personal mode still works.';}
+  try{khata.renderHome();}catch{$('khataStatus').hidden=false;$('khataStatus').textContent='The khata could not be shown. Personal mode still works.';}
 }
 function applyMode(){
   document.body.dataset.mode=appMode;
@@ -662,7 +663,7 @@ async function saveWorkspace(operation){
   }catch(error){submittedFlow.failed(error.message);}
   finally{saving=false;if(flow)showFlow();}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){aiRunner.cancel();pageCapture.cancel();speech.dispose();flow?.invalidate();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){aiRunner.cancel();pageCapture.cancel();speech.dispose();flow?.invalidate();khata.invalidate();}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&pageCapture.active){event.preventDefault();pageCapture.cancel();}});
 window.addEventListener('blur',()=>pageCapture.cancel());
 

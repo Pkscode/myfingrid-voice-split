@@ -37,10 +37,16 @@
       <section id="khataPanel" class="khata-panel" aria-label="Business khata">
         <p id="khataMerchant" class="khata-merchant"></p>
         <div class="khata-totals"><div class="khata-total receivable"><span>Lena hai</span><strong id="khataReceivable">₹0</strong><small>Customers owe you</small></div><div class="khata-total payable"><span>Dena hai</span><strong id="khataPayable">₹0</strong><small>You owe suppliers</small></div></div>
+        <section id="khataToday" class="khata-today" aria-labelledby="khataTodayHeading">
+          <div class="section-heading"><h3 id="khataTodayHeading">Aaj Ka Hisaab</h3><button id="speakSummary" class="text-button" type="button">Speak summary</button></div>
+          <p id="khataTodaySentence" class="khata-today-sentence"></p>
+          <dl class="khata-today-figures"><div><dt>Udhaar diya</dt><dd id="todayGiven">₹0</dd></div><div><dt>Wapas aaye</dt><dd id="todayReceived">₹0</dd></div><div><dt>Settle hua</dt><dd id="todaySettled">₹0</dd></div><div><dt>Kharcha</dt><dd id="todayExpenses">₹0</dd></div></dl>
+          <p class="field-hint">Speak summary reads this card aloud on this device, only when you tap it.</p>
+        </section>
         <div class="section-heading"><h3>Customers &amp; vendors</h3><span id="khataPartyCount">0 parties</span></div>
         <div id="khataParties" class="khata-parties" role="list" aria-label="Customers and vendors"></div>
         <p id="khataStatus" class="list-note" role="status" hidden></p>
-        <p class="list-note">Business voice entries such as “Sharma Traders ko 15,000 ka maal udhaar diya” come in the next update. Say “personal mode” or use the switch above to go back.</p>
+        <p class="list-note">Hold to speak or <button id="khataType" class="text-button" type="button">type an entry</button>, for example “Ramesh se 4,500 UPI pe aaye”. Say “personal mode” or use the switch above to go back.</p>
       </section>
       <section id="groupPanel" class="group-panel" aria-labelledby="groupHeading">
         <p class="identity-bar"><span id="actorLabel">Who’s adding this expense?</span> <button id="switchIdentity" class="text-button">Choose member</button></p><div class="group-heading"><span id="groupInitial" class="group-icon" aria-hidden="true"></span><div><h2 id="groupHeading"></h2><p id="groupMeta"></p></div><span id="groupType" class="group-type"></span></div>
@@ -107,6 +113,41 @@
       <button id="cancelEntry" type="button" class="text-button">Cancel entry</button>
       <button id="startVoice" type="button" class="button primary" aria-describedby="voiceHint voiceStatus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="holdVoiceLabel">Hold to speak</span></button>
     </div>
+  </dialog>
+  <dialog id="khataDialog" aria-labelledby="khataDialogHeading" aria-describedby="khataSafety">
+    <div class="voice-dialog-body">
+    <div class="dialog-heading"><div><p class="eyebrow">BUSINESS · KHATA</p><h2 id="khataDialogHeading">Khata entry</h2></div><button id="closeKhataButton" class="icon-button" aria-label="Close khata entry">×</button></div>
+    <p id="khataSafety" class="field-hint">Fictional demo shop · Saved only on this device. Voice can queue a payout, never approve or send money.</p>
+    <p id="khataCaptureNotice" class="composer-notice" role="status" hidden></p>
+    <p id="khataAiStatus" class="field-hint" role="status"></p>
+    <p id="khataMessage" class="composer-notice" role="status" aria-live="polite"></p>
+    <p id="khataDetail" class="field-hint" role="alert"></p>
+    <div id="khataChoices" class="choices"></div>
+    <section id="khataPreview" class="khata-preview" aria-label="Review entry" hidden>
+      <p class="eyebrow" id="khataPreviewLabel"></p>
+      <p class="khata-preview-amount"><strong id="khataPreviewAmount"></strong> <span id="khataPreviewWords"></span></p>
+      <dl id="khataPreviewFacts" class="khata-facts"></dl>
+      <p id="khataPayoutNote" class="field-hint" hidden>Queued for approval only. Approval needs your PIN on the Payouts screen, and bank details come from the saved vendor record.</p>
+      <label id="khataLargeRow" class="khata-large" hidden><input type="checkbox" id="khataLargeOk"> <span id="khataLargeText"></span></label>
+      <button id="khataConfirm" class="button primary full" type="button">Good to go</button>
+    </section>
+    <form id="khataForm">
+      <label for="khataWords">Your words</label><textarea id="khataWords" rows="2" maxlength="800" placeholder="Sharma Traders ko 15,000 ka maal udhaar diya, 15 din baad due"></textarea>
+      <button id="khataContinue" class="button full" type="submit">Continue</button>
+    </form>
+    <p class="field-hint">Groq, when enabled, receives only your words and today’s date, never customer names or balances.</p>
+    </div>
+    <div class="voice-actions">
+      <p id="khataVoiceStatus" class="field-hint" role="status" aria-live="polite"></p>
+      <button id="khataCancel" type="button" class="text-button">Cancel entry</button>
+      <button id="khataVoice" type="button" class="button primary" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="khataVoiceLabel">Hold to speak</span></button>
+    </div>
+  </dialog>
+  <dialog id="khataLedgerDialog" aria-labelledby="khataLedgerHeading">
+    <div class="dialog-heading"><div><p class="eyebrow" id="khataLedgerKind">LEDGER</p><h2 id="khataLedgerHeading"></h2></div><button id="closeKhataLedger" class="icon-button" aria-label="Close ledger">×</button></div>
+    <p id="khataLedgerBalance" class="dialog-intro"></p>
+    <ol id="khataLedgerRows" class="khata-ledger"></ol>
+    <p class="field-hint">Newest first. Settled udhaar shows the date it was cleared.</p>
   </dialog>
   <dialog id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-heading"><div><p class="eyebrow">EXPENSE</p><h2 id="detailHeading"></h2></div><button id="closeDetailButton" class="icon-button" aria-label="Close expense details">×</button></div><p id="detailMeta" class="dialog-intro"></p><strong id="detailAmount" class="detail-amount"></strong><h3>Split equally</h3><div id="detailShares"></div><p class="field-hint">Any remainder paise go to the payer if participating, otherwise the first participant.</p><button id="editExpense" class="button primary full">Correct expense</button></dialog>
   <dialog id="aboutDialog" aria-labelledby="aboutHeading"><div class="dialog-heading"><h2 id="aboutHeading">About this preview</h2><button id="closeAboutButton" class="icon-button" aria-label="Close about">×</button></div><p>This independent myFinGrid Voice Split prototype uses fictional groups. Confirmed entries are saved in this browser, with an optional private guest cloud backup. Unsaved drafts stay in memory. There is no sharing or account-based multi-device access.</p><p>Language follows your words without a selector. Spoken Hindi and Hinglish use Latin letters and numeric amounts; typed Hindi keeps Devanagari. Review the words before accepting. Browser speech recognition may use external services and require internet access; real recognition quality varies. Typing and external dictation remain available. The app does not record audio. Selected demo members are unverified identities, not authenticated accounts.</p><p>No login screen, shared group access, bank access or connection to myFinGrid’s private systems. Recording a split does not move money.</p><p>Optional private guest backup stores confirmed ledger snapshots in Supabase Mumbai. There is no login screen or sharing. Clearing browser data or using another browser loses this guest’s access. The demo member selector is attribution, not authentication.</p><p id="aiAvailability" role="status">Checking optional AI interpretation…</p><p id="cloudStatus" role="status"></p><button id="retryCloud" class="button" hidden>Retry cloud backup</button><button id="restoreCloud" class="text-button" hidden>Review cloud restore</button><div id="cloudRestoreReview" hidden><p>Replace this browser’s ledger with the cloud copy? Export your local JSON first to keep both versions. An open draft will need to be reopened.</p><button id="confirmCloudRestore" class="button">Replace local with cloud</button><button id="cancelCloudRestore" class="text-button">Cancel restore</button></div><p>Local storage has limited capacity and is not a transactional multi-user database. Export a backup before reset. Another tab’s changes are checked before saving.</p><button id="exportLedger" class="button">Export local JSON</button><p id="exportStatus" role="status"></p><button id="resetLedger" class="text-button">Reset this app’s ledger</button><div id="resetReview" hidden><p>This replaces Voice Split data on this device and, if connected, its private cloud backup with fictional samples. Export unreadable data for recovery first.</p><button id="confirmReset" class="button">Confirm reset</button><button id="cancelReset" class="text-button">Cancel reset</button><p id="resetStatus" role="status"></p></div><p>MIT licensed. <a href="https://github.com/priyanshty19/myfingrid-voice-split" target="_blank" rel="noopener noreferrer">View source on GitHub</a></p></dialog>

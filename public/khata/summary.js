@@ -1,3 +1,4 @@
+import { money } from '../domain.js';
 import { openAmounts, sideOf, isDebt } from './khata-domain.js';
 import { addDays, dueState } from './due-dates.js';
 
@@ -19,17 +20,27 @@ export function khataTotals(state) {
   return { receivable, payable };
 }
 
-export function khataSummary(state, day) {
+// The days a spoken period covers, ending on `day`: today, yesterday, this week (from Monday) or this month.
+export function periodRange(period, day) {
+  if (period === 'yesterday') { const y = addDays(day, -1); return { from: y, to: y }; }
+  if (period === 'this_week') { const weekday = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7; return { from: addDays(day, -weekday), to: day }; }
+  if (period === 'this_month') return { from: `${day.slice(0, 8)}01`, to: day };
+  return { from: day, to: day };
+}
+
+// Activity between `from` and `day` (inclusive); balances, overdue and due-soon figures are as of `day`.
+export function khataSummary(state, day, { from = day, period = 'today' } = {}) {
   const live = state.entries.filter(e => e.status !== 'void' && e.type !== 'reversal');
-  const on = type => live.filter(e => e.type === type && e.occurredOn === day);
+  const inRange = date => date >= from && date <= day;
+  const on = type => live.filter(e => e.type === type && inRange(e.occurredOn));
   const sales = on('credit_sale'), received = on('payment_received'), paid = on('payment_made'), expenses = on('expense');
   const byId = new Map(state.entries.map(e => [e.id, e]));
-  // Settled today: money dated today (payments and discounts) applied to customers’ udhaar, and the udhaar entries it finished.
+  // Settled: money dated in the period (payments and discounts) applied to customers’ udhaar, and the udhaar entries it finished.
   const settledAmount = state.allocations.reduce((sum, a) => {
     const source = byId.get(a.paymentId);
-    return source.occurredOn === day && sideOf(source) === 'receivable' ? sum + a.amount : sum;
+    return inRange(source.occurredOn) && sideOf(source) === 'receivable' ? sum + a.amount : sum;
   }, 0);
-  const settledCount = state.entries.filter(e => e.type === 'credit_sale' && e.status === 'settled' && e.settledOn === day).length;
+  const settledCount = state.entries.filter(e => e.type === 'credit_sale' && e.status === 'settled' && e.settledOn && inRange(e.settledOn)).length;
   const open = openAmounts(state), week = addDays(day, 7);
   const due = (type, test) => {
     const list = state.entries.filter(e => e.type === type && e.dueOn && (open.get(e.id) ?? 0) > 0 && test(e.dueOn));
@@ -37,7 +48,7 @@ export function khataSummary(state, day) {
   };
   const cash = list => total(list.filter(e => e.method === 'cash'));
   return {
-    day,
+    day, from, period,
     udhaarGiven: tally(sales),
     received: { ...tally(received), byMethod: byMethod(received) },
     settled: { amount: settledAmount, count: settledCount },
@@ -49,7 +60,22 @@ export function khataSummary(state, day) {
     overdue: due('credit_sale', date => date < day),
     dueNext7: due('credit_sale', date => date >= day && date <= week),
     overduePayable: due('purchase_credit', date => date < day),
+    payoutsPending: tally(state.payouts.filter(p => p.status === 'pending_approval')),
   };
+}
+
+const METHOD_WORDS = { cash: 'cash', upi: 'UPI', bank: 'bank', cheque: 'cheque', card: 'card', other: 'other' };
+const WHEN = { today: ['Aaj', 'Today'], yesterday: ['Kal', 'Yesterday'], this_week: ['Is hafte', 'This week'], this_month: ['Is mahine', 'This month'] };
+// A fixed template filled only from the summary numbers; no AI writes this sentence.
+export function summarySentence(summary, language = 'hinglish') {
+  const english = language === 'en', [hi, en] = WHEN[summary.period] ?? WHEN.today;
+  const methods = Object.keys(summary.received.byMethod).map(m => METHOD_WORDS[m] ?? m).join(', ');
+  const via = methods ? ` (${methods})` : '';
+  const overdue = summary.overdue.count;
+  if (english) return `${en}: ${money(summary.udhaarGiven.amount)} given on credit, ${money(summary.received.amount)} received${via}. ${money(summary.settled.amount)} settled.`
+    + `${summary.expenses.amount ? ` Expenses ${money(summary.expenses.amount)}.` : ''} Total to collect ${money(summary.receivable)}; ${overdue} ${overdue === 1 ? 'payment' : 'payments'} overdue.`;
+  return `${hi} ${money(summary.udhaarGiven.amount)} udhaar diya, ${money(summary.received.amount)} wapas aaye${via}. ${money(summary.settled.amount)} settle hua.`
+    + `${summary.expenses.amount ? ` Kharcha ${money(summary.expenses.amount)}.` : ''} Kul baaki ${money(summary.receivable)}; ${overdue} payment overdue.`;
 }
 
 // Khata home list: overdue first (oldest due date first), then due within a week, then the largest balances.
@@ -71,4 +97,10 @@ export function partyRows(state, day) {
     || (a.rank < 2 ? a.nextDue.dueOn.localeCompare(b.nextDue.dueOn) : 0)
     || Math.abs(b.balance) - Math.abs(a.balance)
     || a.displayName.localeCompare(b.displayName, 'en-IN'));
+}
+
+// One party’s timeline, newest first, with the running balance after each entry and what is still open.
+export function partyLedger(state, partyId) {
+  const open = openAmounts(state);
+  return state.entries.filter(e => e.partyId === partyId).map(e => ({ ...e, open: open.get(e.id) ?? 0 })).reverse();
 }

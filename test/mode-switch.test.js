@@ -38,13 +38,14 @@ test('AI requests carry a mode; the server registry only accepts known modes and
   const context={...interpretationContext(fixture()),transcript:'Rahul Sharma paid 900 rupees for dinner. Split equally between Priya and Rahul Sharma.'};
   assert.equal(context.mode,'personal');
   assert.equal(validateRequest({...context,mode:undefined}).mode,'personal');
-  assert.throws(()=>validateRequest({...context,mode:'khata'}),error=>error.status===400);
+  assert.throws(()=>validateRequest({...context,mode:'gst'}),error=>error.status===400);
+  assert.deepEqual(validateRequest({...context,mode:'khata'}),{mode:'khata',transcript:context.transcript,today:context.today},'Business sends only the words and the date');
   assert.throws(()=>validateRequest({...context,mode:'__proto__'}),error=>error.status===400);
   let sent;
   await interpretWithGroq(context,{apiKey:'test',fetcher:async(_url,options)=>{sent=JSON.parse(options.body);return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({kind:'unknown',groupName:null,memberNames:[],speakerText:null,expenses:[]})}}]});}}).catch(()=>{});
   assert.equal(sent.response_format.json_schema.name,'voice_command');
   assert.equal(JSON.parse(sent.messages[1].content).mode,undefined,'the mode id is routing data, not model input');
   const env={GROQ_API_KEY:'server-key'};
-  const response=await handleInterpretation(new Request('http://localhost/api/interpret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,mode:'khata'})}),{env,fetcher:async()=>{throw Error('no provider call expected');},logger:()=>{}});
+  const response=await handleInterpretation(new Request('http://localhost/api/interpret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...context,mode:'gst'})}),{env,fetcher:async()=>{throw Error('no provider call expected');},logger:()=>{}});
   assert.equal(response.status,400);
 });

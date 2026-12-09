@@ -325,7 +325,9 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
 .khata-total.receivable { color:#315a37; }
 .khata-total.payable { color:#965021; }
 .khata-merchant { margin:0 0 14px; color:var(--muted); font-size:13px; }
-.khata-party { display:grid; grid-template-columns:32px minmax(0,1fr) auto auto; align-items:center; gap:12px; padding:14px 0; border-top:1px solid var(--line); }
+.khata-party { display:grid; grid-template-columns:32px minmax(0,1fr) auto auto; align-items:center; gap:12px; width:100%; padding:14px 0; border:0; border-top:1px solid var(--line); background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.khata-party:hover .khata-party-info strong { text-decoration:underline; }
+.khata-party:focus-visible { outline:2px solid var(--ink, #1f3324); outline-offset:2px; border-radius:8px; }
 .khata-party-info strong { display:block; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
 .khata-party-info small, .khata-party-balance small { display:block; margin-top:4px; color:var(--muted); font-size:11px; }
 .khata-party-balance { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -335,6 +337,26 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
 .due-chip { padding:4px 9px; border:1px solid var(--line); border-radius:20px; color:var(--muted); font-size:11px; white-space:nowrap; }
 .due-chip.overdue { color:#9b2c1f; border-color:#e9b8ae; background:#fdf0ec; }
 .due-chip.today, .due-chip.soon { color:#7a5a12; border-color:#e7d39a; background:#fbf6e6; }
+.khata-today { margin-bottom:26px; padding:18px 20px; border:1px solid var(--line); border-radius:17px; background:#ffffffb0; }
+.khata-today .section-heading { margin-bottom:6px; }
+.khata-today-sentence { margin:0 0 12px; font-size:14px; line-height:1.5; }
+.khata-today-figures { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0 0 8px; }
+.khata-today-figures dt { color:var(--muted); font-size:11px; }
+.khata-today-figures dd { margin:2px 0 0; font-size:16px; font-weight:550; font-variant-numeric:tabular-nums; }
+.khata-preview { margin:12px 0; padding:16px; border:1px solid var(--line); border-radius:16px; background:#ffffffc7; }
+.khata-preview-amount { margin:4px 0 10px; }
+.khata-preview-amount strong { font-size:28px; font-weight:550; font-variant-numeric:tabular-nums; }
+.khata-preview-amount span { color:var(--muted); font-size:14px; }
+.khata-facts { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:0 0 12px; font-size:14px; }
+.khata-facts dt { color:var(--muted); }
+.khata-facts dd { margin:0; overflow-wrap:anywhere; }
+.khata-large { display:flex; gap:8px; align-items:flex-start; margin:0 0 12px; padding:10px 12px; border:1px solid #e7d39a; border-radius:12px; background:#fbf6e6; color:#7a5a12; font-size:13px; }
+.khata-ledger { margin:0; padding:0; list-style:none; }
+.khata-ledger-row { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+.khata-ledger-row strong { display:block; font-size:14px; font-weight:600; }
+.khata-ledger-row small { display:block; margin-top:3px; color:var(--muted); font-size:12px; }
+.khata-ledger-row.void strong { text-decoration:line-through; color:var(--muted); }
+.khata-ledger-amount { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
 @media (max-width:700px) {
   .demo-badge { display:none; }
   .mode-switch button { padding:8px 12px; }
@@ -344,4 +366,5 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
   .khata-total strong { font-size:24px; }
   .khata-party { grid-template-columns:32px minmax(0,1fr) auto; row-gap:6px; }
   .khata-party .due-chip { grid-column:2; grid-row:2; justify-self:start; }
+  .khata-today-figures { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
