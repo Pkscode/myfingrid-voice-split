@@ -16,7 +16,8 @@
     "test:cloud": "node scripts/verify-cloud.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.119.2"
+    "@supabase/supabase-js": "2.119.2",
+    "qrcode-generator": "2.0.4"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

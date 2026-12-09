@@ -3,12 +3,17 @@ import { createAIRunner } from '../ai-runner.js';
 import { KhataFlow } from './khata-flow.js';
 import { renderKhataHome, renderPartyLedger } from './khata-ui.js';
 import { KHATA_KEY } from './khata-store.js';
+import { outstanding } from './khata-domain.js';
+import { createCollectScreen } from './collect-ui.js';
 
 // The Business entry dialog: words in, one question at a time, a preview card, then Good to go.
 // app.js owns the microphone and routes Business speech here; this module owns the flow, the AI call and saving.
-export function createKhataScreen({ doc, getStore, client, openDialog, today, onMode, stopSpeech, locks = globalThis.navigator?.locks }) {
+export function createKhataScreen({ doc, getStore, client, openDialog, today, onMode, stopSpeech, locks = globalThis.navigator?.locks, origin = globalThis.location?.origin ?? '' }) {
   const $ = id => doc.getElementById(id);
-  let flow = null, saving = false;
+  let flow = null, saving = false, ledgerParty = null;
+  // Tabs share one khata; Web Locks keep two saves from interleaving where the browser supports them.
+  const commit = request => locks ? locks.request(KHATA_KEY, () => getStore().commit(request)) : Promise.resolve().then(() => getStore().commit(request));
+  const collect = createCollectScreen({ doc, getStore, openDialog, today, origin, commit, onChange: refresh });
   const runner = createAIRunner({
     client, currentFlow: () => flow, onAction: handle,
     onNotice: message => { $('khataAiStatus').textContent = message; },
@@ -18,7 +23,9 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   const busy = () => saving || runner.busy;
   const unclear = confidence => confidence === null || !Number.isFinite(confidence) || confidence < 0.65;
 
-  function renderHome() { renderKhataHome(doc, getStore(), today()); }
+  function renderHome() { renderKhataHome(doc, getStore(), today()); collect.renderInbox(); }
+  // After any save: the home, an open ledger and an open collect screen all show the new balances.
+  function refresh() { renderHome(); if (ledgerParty && $('khataLedgerDialog').open) showLedger(ledgerParty); collect.render(); }
   // A fresh flow, before the dialog opens (the page button captures first, then opens the dialog).
   function prepare() {
     runner.cancel(); flow?.close();
@@ -74,6 +81,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
     if (action.navigate === 'mode') { close(); onMode(action.mode); return; }
     if (action.save) { void save(action.request); return; }
     if (action.partyBalance && !action.quiet) showLedger(action.partyBalance);
+    if (action.collect) { close(); collect.open(action.collect); return; }
     if (action.preview) $('khataConfirm').focus({ preventScroll: true });
     render();
   }
@@ -96,18 +104,23 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   }
   async function save(request) {
     if (saving || !flow || flow.phase !== 'saving') return;
-    const f = flow, store = getStore();
+    const f = flow;
     saving = true; stopSpeech(); f.invalidate(); render();
     try {
       // Tabs share one khata; Web Locks keep two saves from interleaving where the browser supports them.
-      await (locks ? locks.request(KHATA_KEY, () => store.commit(request)) : Promise.resolve().then(() => store.commit(request)));
-      f.saved(); $('khataWords').value = ''; renderHome();
+      await commit(request);
+      f.saved(); $('khataWords').value = ''; refresh();
     } catch (error) { f.failed(error); }
     finally { saving = false; if (flow === f) render(); }
   }
   function close() { if (isOpen() && !saving) $('khataDialog').close(); }
   function showLedger(partyId) {
-    if (!renderPartyLedger(doc, getStore().state, partyId)) return;
+    const state = getStore().state, party = state.parties.find(p => p.id === partyId);
+    if (!renderPartyLedger(doc, state, partyId)) return;
+    ledgerParty = partyId;
+    const due = ['customer', 'both'].includes(party.kind) ? outstanding(state, partyId, 'receivable') : 0;
+    $('ledgerCollect').hidden = !due;
+    $('ledgerCollect').textContent = `Collect ${money(due)}`;
     if (!$('khataLedgerDialog').open) openDialog($('khataLedgerDialog'));
   }
   function speakSummary() {
@@ -135,11 +148,12 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   $('khataDialog').addEventListener('close', () => { runner.cancel(); stopSpeech(); flow?.close(); flow = null; });
   $('khataParties').addEventListener('click', event => { const row = event.target.closest('[data-party]'); if (row) showLedger(row.dataset.party); });
   $('closeKhataLedger').addEventListener('click', () => $('khataLedgerDialog').close());
+  $('ledgerCollect').addEventListener('click', () => { const id = ledgerParty; $('khataLedgerDialog').close(); collect.open(id); });
   $('speakSummary').addEventListener('click', speakSummary);
 
   return {
     get flow() { return flow; }, get busy() { return busy(); }, get isOpen() { return isOpen(); },
-    prepare, open, hear, render, renderHome, cancelAI: () => runner.cancel(),
+    prepare, open, hear, render, renderHome, refresh, cancelAI: () => runner.cancel(),
     interim(text, ticket) { if (flow && ticket?.generation === flow.generation) $('khataWords').value = text; },
     status(message) { $('khataVoiceStatus').textContent = message; },
     error(message) { if (!flow) return; flow.message = message; if (!isOpen()) open(); render(); },

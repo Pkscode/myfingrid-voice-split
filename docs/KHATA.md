@@ -119,6 +119,41 @@ Questions the app may ask before the preview:
 
 The preview shows the amount in figures and Hinglish words ("₹15,000 · pandrah hazaar"), the party, method, due date, discount, what it settles, any advance, and the balance before and after. Entries of ₹1 lakh or more need an extra tick. Unclear speech gives a tentative preview whose button reads **Words are correct · Good to go**; a spoken "good to go" can't accept unclear words. If the balance changed in another tab, the preview is rebuilt with "Balance changed since preview. Review again."
 
-"Pichli entry galat thi" previews a reversal of the latest voice or manual entry; saving marks the original void and undoes its settlements. QR codes, payment links and reminders reply that they come in the next update.
+"Pichli entry galat thi" previews a reversal of the latest voice or manual entry; saving marks the original void and undoes its settlements. "Sharma ka QR banao" and "Ramesh ko reminder bhejo" open that customer's Collect screen (next section); vendors and unknown names are refused.
 
 What the AI receives in Business mode: the words and today's India date only. No customer names, balances or merchant details are sent. The model's due date, amount and method are not trusted: the app reads them again from the words (K error codes in docs/COMMANDS.md).
+
+## Collections and auto-settlement (Phase 5)
+
+Everything here is simulated. The only payment rail that runs is the mock rail (public/khata/mock-rail.js); Razorpay, Cashfree and Setu are disabled stubs in lib/payments/rail.js. The app never holds or routes money.
+
+**Payment link.** Collect ₹X (from a customer's ledger, or by voice) creates one link for that customer's open udhaar, oldest due first (up to 20 entries). It has a reference `KH` + 10 characters, a 32-character token and expires after 7 days (India date). Asking again for the same udhaar reuses the open link instead of creating a second reference for the same money. The link status is worked out from the khata, never stored:
+
+| Status | When |
+|---|---|
+| Paid in full | Money tagged with the reference covers the link amount |
+| Partly paid | Some money arrived; the rest is still due |
+| Cleared | Nothing on the link is still open (for example, settled in cash) |
+| Expired | Past the expiry date with money still due |
+| Open | Nothing paid yet |
+
+**QR and pay page.** The QR encodes the link `/pay/?t=<token>`, drawn on the device from the bundled qrcode-generator library (MIT, licence in vendor/licenses). The pay page is a simulated checkout labelled SIMULATED; until the server-backed khata (Phase 9) it works only in the browser that created the link. A real UPI deep link (`upi://pay?pa=…&am=…&tr=…`, public/khata/upi.js) is used only once a merchant saves a UPI ID; the demo shop has none. A UPI app gives no confirmation back to the app, which is why the demo uses the mock rail.
+
+**Reminders.** WhatsApp and SMS buttons open the merchant's own app with a prefilled message ("Namaste Sharma Traders ji, Demo Kirana Store ka ₹47,000 baaki hai…"). The merchant sends it; the app never sends a message itself.
+
+**Webhook check.** Every payment event is signed with HMAC-SHA256 over `timestamp.body` in the `x-mock-signature: t=…,v1=…` header and accepted only within 5 minutes. An unsigned, stale or altered event is refused before anything is matched. Simulated UTRs start with `SIM` so they can never pass for real ones. The offline demo signs with a fixed demo value that is not a credential; the server webhook (Phase 9) uses `MOCK_WEBHOOK_SECRET`.
+
+**Matching (reconcile.js), first match wins:**
+
+| Tier | Match | Result |
+|---|---|---|
+| Repeat | Same event id seen before | Nothing saved |
+| T1 | Event carries a known link reference | Applied: a Jama (UPI) entry settles that link's udhaar, oldest first |
+| T2 | UTR already on an entry or event | Recorded as a duplicate; balance unchanged |
+| T3 | A spoken or typed Jama of the same amount for that customer, within 48 hours, with no UTR yet | Attached: the UTR goes on the spoken entry; no second entry |
+| T4 | Exactly one customer's balance equals the amount | Suggested in Unidentified receipts; you tap to apply |
+| T5 | Anything else | Waits in Unidentified receipts: Assign to a customer, or Ignore |
+
+Only T1 (an exact reference) settles automatically. A failed or refunded payment whose UTR was applied saves a reversal, so the udhaar comes back; one with an unknown UTR is recorded and ignored. Every event is saved with the khata and checked again on load: unique event ids, known statuses and types, applied events pointing at a real entry with the same UTR.
+
+**Demo console** (Collect screen, marked SIMULATED): Full payment, Partial payment (half, to the rupee), Duplicate webhook (the last event again) and Unknown payer (₹777, no reference). An udhaar row on the Collect screen that turns Settled flashes green once; reduced-motion turns the flash off. A save that meets a change from another tab is retried once on fresh data; other tabs update through the browser storage event.

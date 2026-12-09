@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve, sep, extname } from 'node:path';
 
 const root = fileURLToPath(new URL(process.env.SERVE_DIST === '1' ? './dist/' : './public/', import.meta.url));
+const qrLibrary = fileURLToPath(new URL('./node_modules/qrcode-generator/dist/qrcode.mjs', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 export const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -21,8 +22,10 @@ export const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (pathname.split('/').some(part => part.startsWith('.'))) { res.writeHead(404); return res.end(); }
+    // Development serves the QR library straight from node_modules; the build copies it into dist/vendor.
+    if (pathname === '/vendor/qrcode.js') { try { const data = await readFile(qrLibrary); res.writeHead(200, { 'Content-Type': types['.js'], 'Cache-Control': 'no-cache' }); return res.end(req.method === 'HEAD' ? undefined : data); } catch {} }
     if (pathname === '/health') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(req.method === 'HEAD' ? undefined : '{"ok":true}'); }
-    const path = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+    const path = resolve(root, '.' + (pathname.endsWith('/') ? `${pathname}index.html` : pathname));
     if (!path.startsWith(root.endsWith(sep) ? root : root + sep) || !types[extname(path)]) { res.writeHead(404); return res.end(req.method === 'HEAD' ? undefined : 'Not found'); }
     const canonical = await realpath(path);
     if (!canonical.startsWith(root.endsWith(sep) ? root : root + sep)) { res.writeHead(404); return res.end(); }

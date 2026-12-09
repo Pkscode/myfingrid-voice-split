@@ -166,3 +166,19 @@ English ("Received 2,000 from Pooja Stores on UPI", "Need to pay ABC Distributor
 Tap any customer or vendor on the Khata home for their ledger, newest first. **Speak summary** on the Aaj Ka Hisaab card reads it aloud only when tapped.
 
 AI error codes in Business mode: K1 unreadable result, K2 the entry's words weren't an unchanged part of what you said, K3 a name or role wasn't in your words, K4 the amount, K5 the payment method, K6 the due phrase, K7 the item or reference, K8 the date. Any of these falls back to the rules with your words kept.
+
+### Collect money (simulated)
+
+| Say, type or tap | Result on the demo shop |
+|---|---|
+| Sharma ka QR banao | Opens Collect for Sharma Traders; Create pay link shows the QR, reference and expiry |
+| Ramesh ko reminder bhejo | Opens Collect for Ramesh with WhatsApp and SMS buttons; you send the message yourself |
+| ABC ka QR banao | Refused: links and reminders are for customers |
+| A customer's ledger → **Collect ₹X** | Same Collect screen |
+| Demo console → **Partial payment** | Half the link is settled (oldest udhaar first); the rest stays due and the link shows Partly paid |
+| Demo console → **Duplicate webhook** | "Duplicate webhook ignored. Nothing changed." |
+| Demo console → **Full payment** | Balance goes to ₹0; settled rows flash once; the link shows Paid in full |
+| Demo console → **Unknown payer** | ₹777 waits in Unidentified receipts on the Khata home: Assign to a customer or Ignore |
+| Open the pay link in another tab → **Pay (simulated)** | Same as Full payment; the first tab updates by itself |
+
+Every simulated payment is a signed event with a UTR starting `SIM`. Nothing reaches a bank or UPI app.

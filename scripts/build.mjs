@@ -1,4 +1,4 @@
-import { mkdir, cp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, cp, rm, writeFile, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 const output = new URL('../dist/', import.meta.url);
@@ -13,6 +13,10 @@ for(const name of ['@supabase/supabase-js','@supabase/auth-js','@supabase/functi
     catch(error){if(error.code!=='ENOENT')throw error;}
   }
 }
+// QR codes for pay links: qrcode-generator (MIT, Kazuhiko Arase). Its licence header stays in the copied file.
+const qr=new URL('../node_modules/qrcode-generator/dist/qrcode.mjs',import.meta.url);
+await cp(qr,new URL('vendor/qrcode.js',output));
+await writeFile(new URL('vendor/licenses/qrcode-generator.txt',output),(await readFile(qr,'utf8')).split('\n').slice(0,17).join('\n')+'\n');
 const url=process.env.SUPABASE_URL, publishableKey=process.env.SUPABASE_PUBLISHABLE_KEY;
 if(url || publishableKey){
   if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url || '') || !/^sb_publishable_[\w-]+$/.test(publishableKey || ''))throw Error('Use a Supabase project URL and public publishable key. Secret/service-role keys are forbidden.');

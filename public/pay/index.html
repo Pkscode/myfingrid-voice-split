@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#284b32">
+  <meta name="robots" content="noindex">
+  <title>Simulated payment · myFinGrid</title>
+  <link rel="icon" href="/assets/brand/myfingrid-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/pay/pay.js"></script>
+</head>
+<body class="pay-page">
+  <main id="main" class="pay-card">
+    <p class="eyebrow">PAY LINK · <span class="sim-badge">SIMULATED</span></p>
+    <h1 id="payMerchant">Simulated payment</h1>
+    <p id="payParty" class="field-hint"></p>
+    <p class="khata-preview-amount"><strong id="payAmount"></strong> <span id="payWords"></span></p>
+    <p id="payStatus" class="composer-notice" role="status" aria-live="polite">Loading…</p>
+    <button id="payButton" class="button primary full" type="button" hidden>Pay (simulated)</button>
+    <p class="field-hint">Demo only. No real money moves and no UPI app opens. The payment is signed and reconciled like a real webhook, and its UTR starts with SIM.</p>
+  </main>
+</body>
+</html>
