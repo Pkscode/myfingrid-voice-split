@@ -675,9 +675,10 @@ $('groupDialog').addEventListener('close',()=>{groupRequest=null;});
 // Recurring expenses (recurring.js): the open group's waiting drafts and its templates. A waiting draft is worked out
 // from the template each time and never saved, so it can't touch balances; “Add who paid” opens the usual entry with
 // name, people, split and date filled in, and only the confirmed expense is saved.
+// render() runs before this part of the module on load, so its helpers are hoisted function declarations.
 let recurringRequest=null,recurringEditing=null;
-const shortDate=date=>new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(date+'T00:00:00Z'));
-const peopleIn=(group,ids)=>ids.map(id=>memberName(group.members.find(m=>m.id===id))).join(', ');
+function shortDate(date){return new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(date+'T00:00:00Z'));}
+function peopleIn(group,ids){return ids.map(id=>memberName(group.members.find(m=>m.id===id))).join(', ');}
 function recurringButton(label,onclick){const button=element('button',label,'text-button');button.type='button';button.onclick=onclick;return button;}
 function renderRecurring(group){
   const due=dueOccurrences(state).filter(item=>item.groupId===group.id);
