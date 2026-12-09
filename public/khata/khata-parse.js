@@ -76,6 +76,9 @@ export function khataAmounts(input) {
   text = mask(text, parseDue(text)?.phraseText);
   text = text.replace(/(?<![\p{L}\p{N}])(?:utr|ref(?:erence)?|invoice|bill)\s*(?:no\.?|number|#)?\s*[a-z0-9-]{4,}/giu, m => ' '.repeat(m.length));
   text = text.replace(/(?<![\p{N}])(?:20\d\d-\d\d-\d\d|\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?)(?![\p{N}])/gu, m => ' '.repeat(m.length));
+  // Rates (“18% GST”, “5 percent”) and HSN codes are never amounts.
+  text = text.replace(/(?<![\p{L}\p{N}])hsn\s*(?:code|no\.?|number)?\s*[:#-]?\s*\d+/giu, m => ' '.repeat(m.length));
+  text = text.replace(/(?<![\p{N}.,])\d{1,3}(?:\.\d{1,2})?\s*(?:%|percent(?!\p{L})|per\s+cent(?!\p{L})|pratishat(?!\p{L}))/giu, m => ' '.repeat(m.length));
   const found = [];
   for (const m of text.matchAll(new RegExp(`${B}(${RUN})${E}`, 'giu'))) {
     const raw = m[1].replace(/[,\s]+$/u, ''), rest = text.slice(m.index + m[0].length), lead = text.slice(0, m.index);

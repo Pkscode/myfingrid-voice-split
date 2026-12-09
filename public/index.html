@@ -53,6 +53,11 @@
           <button id="openPayouts" class="button full" type="button">Open Payouts</button>
           <p class="field-hint">Voice can queue a vendor payout. Approving it needs your app PIN here.</p>
         </section>
+        <section id="khataGstCard" class="khata-inbox" aria-labelledby="khataGstHeading">
+          <div class="section-heading"><h3 id="khataGstHeading">GST</h3><span id="khataGstState">Off</span></div>
+          <button id="openGst" class="button full" type="button">GST settings &amp; summary</button>
+          <p class="field-hint">With GST on, say “plus 18% GST” or “GST milake” in an entry to record its tax. For your records only, not a tax invoice.</p>
+        </section>
         <div class="section-heading"><h3>Customers &amp; vendors</h3><span id="khataPartyCount">0 parties</span></div>
         <div id="khataParties" class="khata-parties" role="list" aria-label="Customers and vendors"></div>
         <p id="khataStatus" class="list-note" role="status" hidden></p>
@@ -215,6 +220,20 @@
       <label><input type="checkbox" id="failNextPayout"> The next payout fails at the bank</label>
       <p class="field-hint">After approval the simulated bank answers in about a second. A paid payout records “Paid against dues” on the vendor’s ledger; a failed one changes nothing.</p>
     </section>
+  </dialog>
+  <dialog id="khataGstDialog" aria-labelledby="gstHeading">
+    <div class="dialog-heading"><div><p class="eyebrow">GST · RECORDS ONLY</p><h2 id="gstHeading">GST</h2></div><button id="closeGst" class="icon-button" aria-label="Close GST">×</button></div>
+    <p class="field-hint">GST details are for your own records. This app does not make GST tax invoices or e-invoices, and checks a GSTIN offline only (format, state code and check character).</p>
+    <p id="gstStatus" class="composer-notice" role="status" aria-live="polite" hidden></p>
+    <form id="gstForm" class="pin-form" novalidate>
+      <label for="gstinInput">Your GSTIN</label><input id="gstinInput" autocomplete="off" spellcheck="false" maxlength="20" placeholder="15 characters, e.g. 27ABCDE1234F1Z5">
+      <p id="gstinError" class="field-hint" role="alert"></p>
+      <div class="pin-actions"><button class="button primary" type="submit">Turn on GST</button><button id="useDemoGstin" class="text-button" type="button">Use demo GSTIN</button></div>
+    </form>
+    <div id="gstOn" hidden><p id="gstOnText"></p><button id="gstOff" class="text-button" type="button">Turn off GST</button></div>
+    <h3>This month</h3>
+    <dl id="gstSummary" class="khata-facts"></dl>
+    <p class="field-hint">Rates: 0, 5, 18 and 40% from 22 Sep 2025; 12% and 28% only for older entries. CGST + SGST within your state, IGST across states; if the other side’s state is not said, CGST + SGST is assumed and shown. HSN codes are checked for length only.</p>
   </dialog>
   <p id="khataToast" class="khata-toast" role="status" aria-live="polite" popover="manual" hidden></p>
   <dialog id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-heading"><div><p class="eyebrow">EXPENSE</p><h2 id="detailHeading"></h2></div><button id="closeDetailButton" class="icon-button" aria-label="Close expense details">×</button></div><p id="detailMeta" class="dialog-intro"></p><strong id="detailAmount" class="detail-amount"></strong><h3>Split equally</h3><div id="detailShares"></div><p class="field-hint">Any remainder paise go to the payer if participating, otherwise the first participant.</p><button id="editExpense" class="button primary full">Correct expense</button></dialog>

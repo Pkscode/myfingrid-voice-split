@@ -1,4 +1,5 @@
 import { MAX_AMOUNT, canonicalJson, validDate, money } from '../domain.js';
+import { GST_TYPES, gstinProblem, hsnValid, rateValid, splitGst } from './gst.js';
 
 // Business Khata ledger (plan section 5.6): pure functions over a JSON snapshot. Amounts are integer paise.
 // Sign convention: a party's balance > 0 means they owe the merchant (Lena hai); < 0 means the merchant owes them (Dena hai).
@@ -82,7 +83,14 @@ function merchantInput(merchant) {
   if (!merchant || typeof merchant.id !== 'string' || !ID.test(merchant.id) || typeof merchant.isDemo !== 'boolean') fail('invalid', 'Invalid business details.');
   const name = cleanText(merchant.name, 80, 'Business name');
   if (!name) fail('invalid', 'Name the business (1–80 characters).');
-  return { id: merchant.id, name, isDemo: merchant.isDemo };
+  const input = { id: merchant.id, name, isDemo: merchant.isDemo };
+  // GST is on only while a valid GSTIN is saved (plan section 5.5).
+  if (merchant.gstin != null) {
+    const problem = gstinProblem(merchant.gstin);
+    if (problem) fail('gstin', problem);
+    input.gstin = merchant.gstin;
+  }
+  return input;
 }
 
 function partyInput(party) {
@@ -143,7 +151,22 @@ function entryInput(draft) {
     if (!paymentLike || !Array.isArray(t) || !t.length || t.length > 20 || new Set(t).size !== t.length || !t.every(x => typeof x === 'string' && ID.test(x))) fail('targets', 'A payment can name 1–20 udhaar entries to settle.');
     input.targets = [...t];
   }
+  if (draft.tax != null) input.tax = taxInput(draft.tax, input);
   return input;
+}
+// GST on a sale, purchase or expense: a rate valid on the entry's date, split exactly as gst.js splits it, adding
+// back to the entry amount. An exclusive entry's amount is its taxable value plus the tax.
+const TAX_KEYS = ['cgst', 'hsn', 'igst', 'inclusive', 'rateBp', 'sgst', 'taxable', 'treatment'];
+function taxInput(tax, entry) {
+  if (!GST_TYPES.includes(entry.type)) fail('gst', 'GST is recorded on sales, purchases and expenses, not on payments.');
+  if (typeof tax !== 'object' || Array.isArray(tax) || Object.keys(tax).some(key => !TAX_KEYS.includes(key))) fail('gst', 'Invalid GST details.');
+  const { rateBp, inclusive, taxable, cgst, sgst, igst, treatment, hsn } = tax;
+  if (!Number.isSafeInteger(rateBp) || !rateValid(rateBp, entry.occurredOn)) fail('gst-rate', 'This GST rate does not apply on the entry’s date.');
+  if (typeof inclusive !== 'boolean' || !['intra_state', 'inter_state'].includes(treatment) || !Number.isSafeInteger(taxable) || taxable < 0) fail('gst', 'Invalid GST details.');
+  if (hsn !== undefined && !hsnValid(hsn)) fail('gst', 'An HSN code has 4, 6 or 8 digits.');
+  const split = splitGst({ amount: inclusive ? entry.amount : taxable, rateBp, inclusive, interState: treatment === 'inter_state' });
+  if (split.total !== entry.amount || split.taxable !== taxable || split.cgst !== cgst || split.sgst !== sgst || split.igst !== igst) fail('gst', 'GST must add back to the entry amount.');
+  return { rateBp, inclusive, taxable, cgst, sgst, igst, treatment, ...(hsn === undefined ? {} : { hsn }) };
 }
 
 function payoutInput(payout) {
@@ -415,17 +438,25 @@ function addParty(L, input, version = 1) {
   L.parties.set(input.id, { ...input, balance: 0, version });
 }
 
-// One save: 0–5 new customers/vendors, then up to 5 entries, payouts, payees, payment requests, events, event updates
-// and payout updates, applied atomically in that order.
+// One save: an optional GSTIN change, 0–5 new customers/vendors, then up to 5 entries, payouts, payees, payment
+// requests, events, event updates and payout updates, applied atomically in that order.
 function run(state, request, checkVersions) {
   if (!request || typeof request.requestId !== 'string' || !ID.test(request.requestId)) fail('expired', 'This preview expired. Please start again.');
   const drafts = request.entries ?? [], newParties = request.newParties ?? [], payouts = request.payouts ?? [];
   const asks = request.paymentRequests ?? [], events = request.events ?? [], updates = request.eventUpdates ?? [];
   const payees = request.payees ?? [], moves = request.payoutUpdates ?? [];
   const lists = [drafts, newParties, payouts, asks, events, updates, payees, moves];
-  if (!lists.every(list => Array.isArray(list) && list.length <= 5) || lists.every(list => !list.length)) fail('invalid', 'A khata save has 1–5 entries.');
+  if (!lists.every(list => Array.isArray(list) && list.length <= 5) || (lists.every(list => !list.length) && request.merchant === undefined)) fail('invalid', 'A khata save has 1–5 entries.');
   if (!Number.isSafeInteger(state.revision + 1)) fail('limit', 'Khata revision limit reached. Export your data.');
   const L = working(state.parties, state.entries, state.allocations, state.payouts, state.paymentRequests ?? [], state.paymentEvents ?? [], state.payees ?? []);
+  // Turning GST on saves a GSTIN; null turns it off. Entries already saved keep their tax.
+  let merchant = state.merchant;
+  if (request.merchant !== undefined) {
+    const change = request.merchant;
+    if (!change || typeof change !== 'object' || canonicalJson(Object.keys(change)) !== '["gstin"]') fail('invalid', 'Only the GSTIN can be changed here.');
+    const { gstin: _old, ...rest } = state.merchant;
+    merchant = merchantInput(change.gstin === null ? rest : { ...rest, gstin: change.gstin });
+  }
   const before = new Map(state.parties.map(p => [p.id, p]));
   for (const party of newParties) addParty(L, partyInput(party));
   const touched = [...new Set(drafts.map(d => d?.partyId).filter(id => before.has(id)))];
@@ -440,14 +471,15 @@ function run(state, request, checkVersions) {
   for (const move of moves) updatePayout(L, move);
   // A payout's payment is undone only by the bank's reversal notice, which updates the payout in the same save.
   for (const entry of created) if (entry.type === 'reversal' && L.payouts.some(p => p.entryId === entry.reversesId && p.status !== 'reversed')) fail('reversal', 'This payment came from a payout. Only the bank’s reversal notice can undo it.');
+  if (created.some(e => e.tax) && !merchant.gstin) fail('gst-off', 'GST is off. Add your GSTIN under GST settings first.');
   for (const id of touched) L.parties.get(id).version += 1;
-  return { L, created, queued, touched, expectedVersions, before };
+  return { L, merchant, created, queued, touched, expectedVersions, before };
 }
 
 export function commitKhata(state, request) {
   if (Array.isArray(state.applied) && state.applied.includes(request?.requestId)) return state; // a retried save does not post twice
-  const { L } = run(state, request, true);
-  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts, payees: L.payees, paymentRequests: L.requests, paymentEvents: L.events };
+  const { L, merchant } = run(state, request, true);
+  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], merchant, parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts, payees: L.payees, paymentRequests: L.requests, paymentEvents: L.events };
 }
 
 // What a save would do, without saving: the entries as they would be stored, their settlements, balances before
