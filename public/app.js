@@ -4,6 +4,7 @@ import {commitExpenseBatch,validateBatchDraft} from './expense-batch.js';
 import { WorkspaceFlow, commitWorkspaceExpense } from './workspace-voice.js';
 import { memberName, prompt, previewText, splitLabel } from './language.js';
 import { createSpeech } from './speech.js';
+import { bestHearing, nameVariants } from './best-hearing.js';
 import { bindHoldToSpeak } from './hold-to-speak.js';
 import { createCaptureReview } from './capture-review.js';
 import {createInterpreter} from './ai-client.js';
@@ -206,7 +207,10 @@ const pageCapture=createCaptureReview({
   },
   cancel(){speech.stop();flow?.close();flow=null;khata.discard();resetPageVoice();$('pageVoiceStatus').textContent='Voice entry cancelled. Hold to try again.';}
 });
+// Known people for the best-of-three pick: khata customers and vendors in Business mode, group members otherwise.
+const hearingNames=()=>appMode==='khata'||khata.isOpen?(khataStore?.state?.parties??[]).map(p=>nameVariants(p.displayName,p.aliases)):state.groups.flatMap(g=>g.members.filter(m=>m.id!=='you').map(m=>nameVariants(m.name)));
 const speech=createSpeech(window,{
+  choose:candidates=>bestHearing(candidates,hearingNames()),
   onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)khata.hear(khataWords(text),confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
   onPreview(text,ticket){if(khata.isOpen){khata.interim(prepareWords(text,{spoken:true,fallback:language}).text,ticket);return;}if(flow&&ticket?.generation===flow.generation)$('transcript').value=prepareWords(text,{spoken:true,fallback:language}).text;},
   onState(status){
@@ -355,6 +359,7 @@ $('entryGroup').addEventListener('change',()=>{
 bindHoldToSpeak([$('addExpenseButton'),$('startVoice'),$('khataVoice')],{
   begin(source){
     if(saving||aiRunner.busy||khata.busy)return false;
+    aiClient.warm();
     // Business: the page button captures first and opens the Khata dialog after release; the dialog button listens in place.
     if(source===$('khataVoice')){if(!khata.flow||!speech.supported){khata.status('Browser speech is unavailable here. Type your entry instead.');return false;}micConsent=true;speech.start(language,khata.flow.ticket(),{hold:true});return true;}
     if(source===$('addExpenseButton')&&appMode==='khata'){

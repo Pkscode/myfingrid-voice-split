@@ -1,5 +1,9 @@
 import { locales } from './language.js';
-export function createSpeech(host, { onText, onState, onError, onPreview=()=>{} }) {
+// Best of three: each piece of speech keeps the browser's top three hearings. `choose(candidates, context)` may pick a
+// later one (best-hearing.js); that pick always goes to word review with a notice, never straight to a preview.
+const ALTERNATIVE='The browser’s other hearing matched your names better, so it was used. Check the words.';
+const hearings=result=>{const list=[];for(let i=0;i<Math.min(result?.length||0,3);i++)list.push(result[i]?.transcript?.trim()||'');return list;};
+export function createSpeech(host, { onText, onState, onError, onPreview=()=>{}, choose=()=>0 }) {
   const Recognition=host.SpeechRecognition || host.webkitSpeechRecognition;
   let recognition=null,generation=0,timer=null,startupTimer=null,finalTimer=null,restartTimer=null,finishTurn=null;
   const clearStartup=()=>{if(startupTimer!==null)host.clearTimeout(startupTimer);startupTimer=null;};
@@ -20,8 +24,11 @@ export function createSpeech(host, { onText, onState, onError, onPreview=()=>{} 
     const words=()=>[...completed,...segments].map(segment=>segment.text).filter(Boolean).join(' ').trim();
     function complete(forceReview=false,message=''){
       if(ticket!==generation||delivered)return;
-      const transcript=words(),all=[...completed,...segments],uncertain=forceReview||interrupted||all.some(s=>!s.final||!Number.isFinite(s.confidence)||s.confidence<=0);
-      const confidence=uncertain?null:all.reduce((minimum,s)=>Math.min(minimum,s.confidence),1),captureNotice=message||notice;
+      const all=[...completed,...segments],hearing=i=>all.map(s=>s.alternatives?.[i]||s.text).filter(Boolean).join(' ').trim();
+      const candidates=[...new Set([0,1,2].map(hearing))].filter(Boolean);let picked=0;
+      if(candidates.length>1)try{const index=choose(candidates,context);if(Number.isInteger(index)&&index>0&&index<candidates.length)picked=index;}catch{/* Keep the browser's first hearing. */}
+      const transcript=picked?candidates[picked]:words(),uncertain=picked>0||forceReview||interrupted||all.some(s=>!s.final||!Number.isFinite(s.confidence)||s.confidence<=0);
+      const confidence=uncertain?null:all.reduce((minimum,s)=>Math.min(minimum,s.confidence),1),captureNotice=[message||notice,picked?ALTERNATIVE:''].filter(Boolean).join(' ');
       delivered=true;stop();
       if(!transcript)onError('No speech was recognized. Hold until “Speak now” appears, speak, then release. You can also use keyboard dictation.');
       else if(captureNotice)onText(transcript,Number.isFinite(confidence)?confidence:null,context,{notice:captureNotice});
@@ -32,14 +39,14 @@ export function createSpeech(host, { onText, onState, onError, onPreview=()=>{} 
       try{
         const current=new Recognition();recognition=current;let cycleCaptured=false;
         const fresh=()=>ticket===generation&&recognition===current&&!delivered;
-        current.lang=locales[language]||locales.en;current.continuous=hold;current.interimResults=hold;current.maxAlternatives=1;
+        current.lang=locales[language]||locales.en;current.continuous=hold;current.interimResults=hold;current.maxAlternatives=3;
         current.onaudiostart=()=>{if(!fresh()||finishing)return;cycleCaptured=captured=true;clearStartup();onState('listening');};
         current.onspeechstart=()=>{if(!fresh()||finishing)return;cycleCaptured=heardSpeech=true;clearStartup();onState('speech');};
         current.onaudioend=()=>{if(fresh())onState(hold&&!finishing?'ended':'processing');};
         current.onresult=event=>{
           if(!fresh())return;
-          if(!hold){const result=event.results[event.resultIndex||0];if(result?.isFinal===false)return;segments=[{text:result?.[0]?.transcript?.trim()||'',confidence:result?.[0]?.confidence,final:true}];}
-          else segments=Array.from(event.results,result=>({text:result?.[0]?.transcript?.trim()||'',confidence:result?.[0]?.confidence,final:result?.isFinal!==false}));
+          if(!hold){const result=event.results[event.resultIndex||0];if(result?.isFinal===false)return;segments=[{text:result?.[0]?.transcript?.trim()||'',confidence:result?.[0]?.confidence,final:true,alternatives:hearings(result)}];}
+          else segments=Array.from(event.results,result=>({text:result?.[0]?.transcript?.trim()||'',confidence:result?.[0]?.confidence,final:result?.isFinal!==false,alternatives:hearings(result)}));
           if(words().length>800){const kept=words().slice(0,800).replace(/\s+\S*$/u,'');completed=[];segments=[{text:kept,confidence:null,final:false}];complete(true,'The command reached the 800-character limit. Captured details are kept; check for an unfinished expense before saving.');return;}
           if(!hold){complete();return;}onPreview(words(),context);
         };

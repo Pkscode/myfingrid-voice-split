@@ -227,7 +227,11 @@ test('app PIN: stored only as a salted hash, wrong tries counted, locked after f
   await assert.rejects(pins.set('2580', '2581'), /different/);
   await pins.set('2580', '2580');
   await assert.rejects(pins.set('3690', '3690'), /already set/);
-  assert.equal(storage.getItem(PIN_KEY).includes('2580'), false);
+  // Only the salted hash and counters are stored. (A substring check flaked: random hex can contain "2580".)
+  const record = JSON.parse(storage.getItem(PIN_KEY));
+  assert.deepEqual(Object.keys(record).sort(), ['failures', 'hash', 'iterations', 'lockedUntil', 'salt']);
+  assert.match(record.hash, /^[0-9a-f]{64}$/u);
+  assert.equal(Object.values(record).some(value => String(value) === '2580'), false);
   assert.equal(await pins.verify('2580'), true);
   for (let left = 4; left >= 1; left--) await assert.rejects(pins.verify('0000'), new RegExp(`${left} tr(?:y|ies) left`));
   await assert.rejects(pins.verify('0000'), e => e.code === 'pin-locked');

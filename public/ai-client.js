@@ -1,7 +1,11 @@
 export function createInterpreter({fetcher=fetch,getToken=async()=>null}={}){
-  let configuration;
+  let configuration,warmedAt=-Infinity;
   async function enabled(){try{configuration??=fetcher('/api/interpret',{cache:'no-store'}).then(r=>r.ok?r.json():{enabled:false});return Boolean((await configuration).enabled);}catch{return false;}}
-  return {enabled,async interpret(context,signal){
+  return {enabled,
+    // Wake the server function while the person is still speaking (Phase 10), so release doesn't wait for a cold start.
+    // At most once a minute, only when AI is on (the first check is itself the wake-up); failures are ignored.
+    warm(now=Date.now()){if(now-warmedAt<60000)return;warmedAt=now;const first=configuration===undefined;void enabled().then(on=>on&&!first?fetcher('/api/interpret',{cache:'no-store'}):null).catch(()=>{});},
+    async interpret(context,signal){
     if(!await enabled())return {disabled:true};
     const token=await getToken();
     if(signal?.aborted)throw Error('AI request cancelled.');

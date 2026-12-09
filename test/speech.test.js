@@ -115,3 +115,33 @@ test('service restarts are bounded and an empty restarted session cannot loop or
 test('a failed or stalled resumed capture preserves the earlier words and never retries permission errors',()=>{
  for(const cause of ['denied','stalled']){const f=fixture(),r=beginHold(f);r.onresult(segments(['known dinner expense',true]));r.onend();fireDuration(f,250);const resumed=f.instances[1];if(cause==='denied')resumed.onerror({error:'not-allowed'});else fireDuration(f,12000);assert.equal(f.texts.length,1);assert.equal(f.texts[0][0],'known dinner expense');assert.ok(f.texts[0][3].notice);assert.equal(f.instances.length,2);assert.equal(f.timers.size,0);}
 });
+
+// Best of three (Phase 10): the browser's top hearings, a pick other than the first goes to word review.
+const heard=(alternatives,final=true)=>Object.assign(alternatives.map(([transcript,confidence=0])=>({transcript,confidence})),{isFinal:final});
+function chooser(choose){
+  const instances=[],texts=[];class Recognition{constructor(){instances.push(this);}start(){}stop(){}abort(){}}
+  const host={SpeechRecognition:Recognition,setTimeout:()=>0,clearTimeout(){}};
+  const seen=[];const speech=createSpeech(host,{onText:(...args)=>texts.push(args),onState(){},onError(){},choose:(candidates,context)=>{seen.push([candidates,context]);return choose(candidates);}});
+  return {speech,instances,texts,seen};
+}
+test('best of three: the browser offers three hearings and a better one goes to word review with a notice',()=>{
+  const f=chooser(()=>1);f.speech.start('en','ticket');const r=f.instances[0];assert.equal(r.maxAlternatives,3);
+  r.onresult({resultIndex:0,results:[heard([['near paid 600 for dinner',.92],['Neha paid 600 for dinner'],['near paid 600 for dinner'],['ignored fourth']])]});
+  assert.deepEqual(f.seen,[[['near paid 600 for dinner','Neha paid 600 for dinner'],'ticket']],'duplicates and a fourth hearing are dropped');
+  assert.deepEqual(f.texts,[['Neha paid 600 for dinner',null,'ticket',{notice:'The browser’s other hearing matched your names better, so it was used. Check the words.'}]]);
+});
+test('best of three: the first hearing stays, unchanged, when the chooser keeps it, fails or answers out of range',()=>{
+  for(const choose of [()=>0,()=>{throw Error('boom');},()=>7,()=>-1,()=>'1']){
+    const f=chooser(choose);f.speech.start('en','ticket');
+    f.instances[0].onresult({resultIndex:0,results:[heard([['Neha paid 600',.95],['near paid 600']])]});
+    assert.deepEqual(f.texts,[['Neha paid 600',.95,'ticket']]);
+  }
+  const single=chooser(()=>1);single.speech.start();single.instances[0].onresult({resultIndex:0,results:[heard([['only one',.9]])]});
+  assert.deepEqual(single.seen,[],'one hearing needs no choice');assert.deepEqual(single.texts,[['only one',.9,null]]);
+});
+test('best of three while holding: each piece keeps its hearings and pieces without one fall back to their first',()=>{
+  const f=chooser(candidates=>candidates.findIndex(c=>c.includes('Neha')));f.speech.start('en','hold-ticket',{hold:true});const r=f.instances[0];r.onaudiostart();
+  r.onresult({resultIndex:0,results:[heard([['Dinner 600',.9]]),heard([['near paid',.8],['Neha paid']])]});f.speech.finish();r.onend();
+  assert.deepEqual(f.seen[0][0],['Dinner 600 near paid','Dinner 600 Neha paid']);
+  assert.equal(f.texts[0][0],'Dinner 600 Neha paid');assert.equal(f.texts[0][1],null);assert.match(f.texts[0][3].notice,/other hearing/);
+});
