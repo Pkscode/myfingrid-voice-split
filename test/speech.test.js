@@ -86,7 +86,7 @@ test('Safari ending while a button is held preserves captured words for review o
   const f=fixture(),r=beginHold(f);r.onresult(segments(['create a group',true]));r.onend();assert.equal(f.texts.length,0);assert.equal(f.states.at(-1),'restarting');f.speech.finish();assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
 });
 test('silence and finalization failures stop within bounded deadlines',()=>{
-  const f=fixture(),r=beginHold(f);f.speech.finish();f.timers.values().next().value();assert.equal(f.texts.length,0);assert.match(f.errors[0],/after release/);assert.equal(f.timers.size,0);
+  const f=fixture(),r=beginHold(f);f.speech.finish();f.timers.values().next().value();assert.equal(f.texts.length,0);assert.match(f.errors[0],/after you stopped/);assert.equal(f.timers.size,0);
   const g=fixture(),s=beginHold(g);s.onresult(segments(['a long held command',true]));g.timers.values().next().value();assert.equal(s.aborted,true);assert.equal(g.texts[0][1],null);assert.equal(g.texts.length,1);assert.equal(g.timers.size,0);
 });
 test('an interrupted recognition service preserves partial words behind the review gate',()=>{

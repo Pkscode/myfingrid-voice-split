@@ -27,7 +27,7 @@ The core of the work is a new split calculator, a new saved-data version, and a 
 
 ### How voice and splitting work today
 
-1. **Capture:** [hold-to-speak.js](../public/hold-to-speak.js) drives [speech.js](../public/speech.js), which uses the browser's built-in speech recognition. It listens in `en-IN` or `hi-IN`, shows words as they arrive while you hold, and allows up to 90 seconds with 5 automatic restarts. A recognition confidence below 0.65 marks the words as uncertain.
+1. **Capture:** [tap-to-speak.js](../public/tap-to-speak.js) drives [speech.js](../public/speech.js), which uses the browser's built-in speech recognition. It listens in `en-IN` or `hi-IN`, shows words as they arrive until you tap again, and allows up to 90 seconds with 5 automatic restarts. A recognition confidence below 0.65 marks the words as uncertain.
 2. **Normalise:** [auto-language.js](../public/auto-language.js) works out English, Hindi or Hinglish from the words, writes Hindi in Latin letters, and turns number words into digits.
 3. **Interpret:** [ai-runner.js](../public/ai-runner.js) calls `/api/interpret`. In production that checks the guest login, reserves a quota slot in Supabase, then calls Groq. [ai-fields.js](../public/ai-fields.js) then checks that every name, description and amount the model returned actually appears in the words. Any failure falls back to the rule-based parser in [conversation.js](../public/conversation.js).
 4. **Clarify:** `advance()` asks for one missing detail at a time, in this order: group, who's speaking, amount, description, payer, participants, split method, date.

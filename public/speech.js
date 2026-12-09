@@ -30,7 +30,7 @@ export function createSpeech(host, { onText, onState, onError, onPreview=()=>{},
       const transcript=picked?candidates[picked]:words(),uncertain=picked>0||forceReview||interrupted||all.some(s=>!s.final||!Number.isFinite(s.confidence)||s.confidence<=0);
       const confidence=uncertain?null:all.reduce((minimum,s)=>Math.min(minimum,s.confidence),1),captureNotice=[message||notice,picked?ALTERNATIVE:''].filter(Boolean).join(' ');
       delivered=true;stop();
-      if(!transcript)onError('No speech was recognized. Hold until “Speak now” appears, speak, then release. You can also use keyboard dictation.');
+      if(!transcript)onError('No speech was recognized. Tap, wait for “Speak now”, speak, then tap again. You can also use keyboard dictation.');
       else if(captureNotice)onText(transcript,Number.isFinite(confidence)?confidence:null,context,{notice:captureNotice});
       else onText(transcript,Number.isFinite(confidence)?confidence:null,context);
     }
@@ -53,21 +53,21 @@ export function createSpeech(host, { onText, onState, onError, onPreview=()=>{},
         current.onerror=event=>{
           if(!fresh())return;
           if(hold&&words()){complete(true,'The browser stopped voice capture early. Captured details are kept; an unfinished expense needs its missing fields before saving.');return;}
-          const messages={'not-allowed':'Microphone permission was denied. Allow microphone access in this site’s browser settings, or type.','service-not-allowed':'The browser’s speech service is unavailable. On Safari, check that Siri is enabled, or use keyboard dictation.','language-not-supported':'The browser could not recognize the requested language. Use keyboard dictation or type your words.','audio-capture':'The browser could not capture microphone audio. Check microphone access and retry, or use keyboard dictation.',network:'Speech recognition needs a connection. Retry or type.','no-speech':'No speech was heard. Hold until “Speak now”, speak, then release. Retry or use keyboard dictation.'};
+          const messages={'not-allowed':'Microphone permission was denied. Allow microphone access in this site’s browser settings, or type.','service-not-allowed':'The browser’s speech service is unavailable. On Safari, check that Siri is enabled, or use keyboard dictation.','language-not-supported':'The browser could not recognize the requested language. Use keyboard dictation or type your words.','audio-capture':'The browser could not capture microphone audio. Check microphone access and retry, or use keyboard dictation.',network:'Speech recognition needs a connection. Retry or type.','no-speech':'No speech was heard. Tap, wait for “Speak now”, speak, then tap again. Retry or use keyboard dictation.'};
           stop();onError(messages[event.error]||'Voice input stopped. Retry or type.');
         };
         current.onend=()=>{
           if(!fresh())return;
           if(!hold||finishing){complete();return;}
-          if(!words()){stop();onError('No speech was recognized. Hold until “Speak now”, speak, then release. Retry or use keyboard dictation.');return;}
+          if(!words()){stop();onError('No speech was recognized. Tap, wait for “Speak now”, speak, then tap again. Retry or use keyboard dictation.');return;}
           clearStartup();interrupted=true;
           if(segments.some(s=>s.text)&&restarts<5){
             completed.push(...segments);segments=[];restarts++;detach(current);recognition=null;
             notice='The browser briefly paused recognition. Review that every expense is included.';onState('restarting');
-            // Resume only within this still-held gesture; the turn deadline is never reset.
+            // Resume only within this still-running recording; the turn deadline is never reset.
             restartTimer=host.setTimeout(()=>{if(ticket!==generation)return;restartTimer=null;listen();},250);return;
           }
-          detach(current);recognition=null;ended=true;notice='The browser stopped voice capture early. Captured details may be incomplete; release to review.';onState('ended');
+          detach(current);recognition=null;ended=true;notice='The browser stopped voice capture early. Captured details may be incomplete; tap to review.';onState('ended');
         };
         onState(restarts?'restarting':'starting');current.start();
         if(fresh()&&!cycleCaptured)startupTimer=host.setTimeout(()=>{
@@ -81,9 +81,9 @@ export function createSpeech(host, { onText, onState, onError, onPreview=()=>{},
       if(ticket!==generation||finishing)return;finishing=true;clearStartup();clearRestart();
       if(!hold){onState('processing');try{recognition?.stop();}catch{stop();}return;}
       if(ended||!recognition){complete(interrupted);return;}
-      if(!captured&&!heardSpeech&&!words()){stop();onError('Microphone was not ready. Hold until “Speak now” appears, then speak and release.');return;}
+      if(!captured&&!heardSpeech&&!words()){stop();onError('Microphone was not ready. Tap, wait for “Speak now”, speak, then tap again.');return;}
       if(timer!==null)host.clearTimeout(timer);timer=null;onState('processing');
-      finalTimer=host.setTimeout(()=>{if(words())complete(true);else{stop();onError('No words came back after release. Retry or use keyboard dictation. Your draft is kept.');}},5000);
+      finalTimer=host.setTimeout(()=>{if(words())complete(true);else{stop();onError('No words came back after you stopped. Retry or use keyboard dictation. Your draft is kept.');}},5000);
       try{recognition.stop();}catch{complete(true);}
     };
     listen();

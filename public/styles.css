@@ -285,8 +285,8 @@ body[data-view=activity] #createGroupButton { display:none; }
 #voiceDock #voiceStatus { grid-column:1 / -1; margin:0; text-align:right; font-size:12px; }
 #voiceDock #cancelEntry { justify-self:start; }
 #voiceDock #startVoice { min-width:166px; min-height:56px; justify-self:end; padding:14px 20px; }
-#addExpenseButton, #startVoice { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
-#addExpenseButton[data-held=true], #startVoice[data-held=true] { background:#1d3c27; box-shadow:0 0 0 4px #d7c39280; transform:none; }
+#addExpenseButton, #startVoice { touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#addExpenseButton[aria-pressed=true], #startVoice[aria-pressed=true], #khataVoice[aria-pressed=true] { background:#1d3c27; box-shadow:0 0 0 4px #d7c39280; transform:none; }
 #voiceStatus:is([data-state=listening],[data-state=speech]) { color:var(--moss); font-weight:650; }
 @media(max-width:700px) {
   .voice-dialog-body { padding:21px; }
@@ -420,3 +420,15 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
 .preview-words mark { padding:1px 3px; border-radius:4px; color:inherit; background:#eef2ea; border-bottom:2px solid; }
 .preview-words .w-amount { border-color:#2f6f43; } .preview-words .w-payer { border-color:#9a6b00; background:#fff3cf; }
 .preview-words .w-person { border-color:#3c5f8f; } .preview-words .w-rest { border-color:#7a4f9a; } .preview-words .w-what { border-color:#8a8a8a; }
+
+/* First-visit coach marks (coach-marks.js): a full-screen transparent dialog; the spot’s shadow dims everything else. */
+dialog.coach { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; overflow:hidden; backdrop-filter:none; -webkit-backdrop-filter:none; }
+dialog.coach::backdrop { background:transparent; }
+.coach-spot { position:fixed; border-radius:16px; box-shadow:0 0 0 9999px #142b24b8, 0 0 0 3px #d7c392; pointer-events:none; }
+.coach-card { position:fixed; width:min(340px, calc(100vw - 24px)); padding:18px 18px 12px; border-radius:18px; background:#fbfdf8; color:var(--ink); box-shadow:0 24px 60px #0f1f1950; }
+.coach-card h2 { margin:4px 0 6px; font-size:19px; }
+.coach-card p { margin:0; }
+.coach-card .coach-count { color:var(--moss); font-size:12px; font-weight:650; letter-spacing:.04em; }
+.coach-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; }
+.coach-actions span { display:flex; gap:8px; }
+@media (prefers-reduced-motion:no-preference) { .coach-spot, .coach-card { transition:top .2s ease, left .2s ease, width .2s ease, height .2s ease; } }
