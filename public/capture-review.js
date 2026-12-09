@@ -1,17 +1,11 @@
-// Keep page capture in place until release, including early service completion/errors.
-export function createCaptureReview({show,waiting,cancel}){
-  let turn=null;
-  const reveal=()=>{const result=turn.result;turn=null;show(result);};
+// A recording started from the page button stays on the page; its words (or error) open the review as soon as they
+// arrive. Nothing is held any more, so nothing waits for a release. Cancelling drops a late result.
+export function createCaptureReview({show,cancel}){
+  let active=false;
   return {
-    get active(){return turn!==null;},
-    begin(){turn={held:true,result:null};},
-    receive(result){
-      if(!turn)return false;
-      turn.result=result;
-      if(turn.held)waiting(result);else reveal();
-      return true;
-    },
-    finish(){if(!turn)return;turn.held=false;if(turn.result)reveal();},
-    cancel(){if(!turn)return false;turn=null;cancel();return true;}
+    get active(){return active;},
+    begin(){active=true;},
+    receive(result){if(!active)return false;active=false;show(result);return true;},
+    cancel(){if(!active)return false;active=false;cancel();return true;}
   };
 }

@@ -5,7 +5,7 @@ import { WorkspaceFlow, commitWorkspaceExpense } from './workspace-voice.js';
 import { memberName, prompt, previewText, splitLabel } from './language.js';
 import { createSpeech } from './speech.js';
 import { bestHearing, nameVariants } from './best-hearing.js';
-import { bindHoldToSpeak } from './hold-to-speak.js';
+import { bindTapToSpeak } from './tap-to-speak.js';
 import { createCaptureReview } from './capture-review.js';
 import {createInterpreter} from './ai-client.js';
 import {createAIRunner} from './ai-runner.js';
@@ -19,6 +19,7 @@ import { load, persist, reset, STORAGE_KEY } from './storage.js';
 import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
 import { LocalKhataStore, CloudKhataStore, KHATA_KEY } from './khata/khata-store.js';
 import { createKhataScreen } from './khata/khata-screen.js';
+import { coachDone, startCoachTour } from './coach-marks.js';
 
 const $ = id => document.getElementById(id);
 const storage = { removeItem: key => window.localStorage.removeItem(key), getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) };
@@ -177,7 +178,7 @@ function syncForm(value) {
   $('expenseDate').value=value?.date || today();fillMembers(value);
 }
 function resetPageVoice(){
-  $('pageVoiceLabel').textContent='Hold to speak';$('addExpenseButton').disabled=false;$('addExpenseButton').setAttribute('aria-pressed','false');
+  $('pageVoiceLabel').textContent='Tap to speak';$('addExpenseButton').disabled=false;$('addExpenseButton').setAttribute('aria-pressed','false');
 }
 const aiClient=createInterpreter({getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
 const aiRunner=createAIRunner({client:aiClient,currentFlow:()=>flow,onAction:handle,
@@ -202,11 +203,11 @@ const pageCapture=createCaptureReview({
     if(result.error)speechError(result.error);else receiveWords(result.text,null,result.ticket,result.captureNotice);
     $('transcriptDetails').open=true;
   },
-  waiting(result){
-    $('pageVoiceStatus').textContent=(result?.captureNotice?result.captureNotice+' ':'')+'Capture finished. Release to review.';$('pageVoiceLabel').textContent='Release to review';
-  },
-  cancel(){speech.stop();flow?.close();flow=null;khata.discard();resetPageVoice();$('pageVoiceStatus').textContent='Voice entry cancelled. Hold to try again.';}
+  cancel(){speech.stop();flow?.close();flow=null;khata.discard();resetPageVoice();$('pageVoiceStatus').textContent='Voice entry cancelled. Tap to try again.';}
 });
+// The microphone's state, as speech.js last reported it: tap-to-speak reads it to know whether a tap starts or stops.
+const RECORDING=['starting','listening','speech','ended','restarting'];let voiceState='idle';
+const voiceLabel=status=>['starting','restarting'].includes(status)?'Starting…':status==='processing'?'Processing…':status==='ended'?'Tap to review':RECORDING.includes(status)?'Tap to stop':'Tap to speak';
 // Known people for the best-of-three pick: khata customers and vendors in Business mode, group members otherwise.
 const hearingNames=()=>appMode==='khata'||khata.isOpen?(khataStore?.state?.parties??[]).map(p=>nameVariants(p.displayName,p.aliases)):state.groups.flatMap(g=>g.members.filter(m=>m.id!=='you').map(m=>nameVariants(m.name)));
 const speech=createSpeech(window,{
@@ -214,17 +215,17 @@ const speech=createSpeech(window,{
   onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)khata.hear(khataWords(text),confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
   onPreview(text,ticket){if(khata.isOpen){khata.interim(prepareWords(text,{spoken:true,fallback:language}).text,ticket);return;}if(flow&&ticket?.generation===flow.generation)$('transcript').value=prepareWords(text,{spoken:true,fallback:language}).text;},
   onState(status){
-    const active=['starting','listening','speech','ended','restarting'].includes(status);
-    const messages={restarting:'The browser paused speech. Resuming… keep holding and wait for Speak now.',starting:'Starting… keep holding. Allow access if asked.',listening:'Speak now. Release when finished.',speech:'Hearing speech… release when finished.',ended:'Microphone stopped. Release to review captured words.',processing:'Processing your words…',idle:'Hold, wait for “Speak now”, then speak and release.'};
+    voiceState=status;const active=RECORDING.includes(status);
+    const messages={restarting:'The browser paused speech. Resuming… wait for Speak now.',starting:'Starting… Allow access if asked.',listening:'Speak now. Tap again when finished.',speech:'Hearing speech… tap again when finished.',ended:'Microphone stopped. Tap to review captured words.',processing:'Processing your words…',idle:'Tap, wait for “Speak now”, speak, then tap again.'};
     if(pageCapture.active){
       $('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent=messages[status]||messages.idle;
       $('addExpenseButton').disabled=status==='processing';$('addExpenseButton').setAttribute('aria-pressed',String(active));
-      $('pageVoiceLabel').textContent=['starting','restarting'].includes(status)?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
+      $('pageVoiceLabel').textContent=voiceLabel(status);
     }
-    if(khata.isOpen){khata.status(messages[status]||messages.idle);$('khataVoice').setAttribute('aria-pressed',String(active));$('khataVoiceLabel').textContent=['starting','restarting'].includes(status)?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';$('khataWords').readOnly=active||status==='processing';}
+    if(khata.isOpen){khata.status(messages[status]||messages.idle);$('khataVoice').setAttribute('aria-pressed',String(active));$('khataVoiceLabel').textContent=voiceLabel(status);$('khataWords').readOnly=active||status==='processing';}
     $('voiceStatus').textContent=messages[status] || messages.idle;$('voiceStatus').dataset.state=status;
     $('startVoice').hidden=false;$('startVoice').disabled=status==='processing'||saving||aiRunner.busy;
-    $('startVoice').setAttribute('aria-pressed',String(active));$('holdVoiceLabel').textContent=['starting','restarting'].includes(status)?'Keep holding…':status==='processing'?'Processing…':status==='ended'?'Release to review':active?'Release to stop':'Hold to speak';
+    $('startVoice').setAttribute('aria-pressed',String(active));$('holdVoiceLabel').textContent=voiceLabel(status);
     $('transcript').readOnly=active||status==='processing';$('useTranscript').disabled=active||status==='processing'||saving;
   },
   onError(message){if(pageCapture.receive({error:message}))return;if(khata.isOpen)khata.error(message);else speechError(message);}
@@ -334,7 +335,7 @@ function startEntry(event, expense=null,showDialog=true) {
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
   $('transcript').value='';$('voiceMemberInput').value='';$('micPrivacy').hidden=true;
   $('manualDetails').open=false;$('commandForm').hidden=false;syncForm(expense);showFlow();
-  $('voiceStatus').textContent=speech.supported?'Hold, wait for “Speak now”, then speak and release.':'Browser speech unavailable. Type or use device dictation.';
+  $('voiceStatus').textContent=speech.supported?'Tap, wait for “Speak now”, speak, then tap again.':'Browser speech unavailable. Type or use device dictation.';
   if(showDialog)openDialog($('expenseDialog'),event);
 }
 $('typeCommand').onclick=event=>{if(appMode==='khata'){khata.open(event);$('khataWords').focus();return;}startEntry(event);$('transcript').focus();};
@@ -356,11 +357,12 @@ $('entryGroup').addEventListener('change',()=>{
   if(flow.dirty || manualDirty || flow.pending){$('entryGroup').value=flow.groupId;flow.message=prompt('finish',language);showFlow();return;}
   flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:true,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language});syncForm();showFlow();
 });
-bindHoldToSpeak([$('addExpenseButton'),$('startVoice'),$('khataVoice')],{
+bindTapToSpeak([$('addExpenseButton'),$('startVoice'),$('khataVoice')],{
+  recording:()=>RECORDING.includes(voiceState),
   begin(source){
-    if(saving||aiRunner.busy||khata.busy)return false;
+    if(saving||aiRunner.busy||khata.busy||voiceState==='processing')return false;
     aiClient.warm();
-    // Business: the page button captures first and opens the Khata dialog after release; the dialog button listens in place.
+    // Business: the page button captures first and opens the Khata dialog after the second tap; the dialog button listens in place.
     if(source===$('khataVoice')){if(!khata.flow||!speech.supported){khata.status('Browser speech is unavailable here. Type your entry instead.');return false;}micConsent=true;speech.start(language,khata.flow.ticket(),{hold:true});return true;}
     if(source===$('addExpenseButton')&&appMode==='khata'){
       if(pageCapture.active)return false;
@@ -374,7 +376,7 @@ bindHoldToSpeak([$('addExpenseButton'),$('startVoice'),$('khataVoice')],{
     }
     return startMicrophone();
   },
-  finish(){pageCapture.finish();speech.finish();},cancel(){if(!pageCapture.cancel())speech.stop();}
+  finish(){speech.finish();}
 });
 $('editExpense').addEventListener('click',event=>{$('detailDialog').close();startEntry(event,selectedExpense);});
 $('transcriptForm').onsubmit=event=>{
@@ -402,7 +404,7 @@ function startMicrophone(){
   }
   speech.start(language,flow.ticket(),{hold:true});return speech.supported;
 }
-$('allowMicrophone').onclick=()=>{micConsent=true;$('micPrivacy').hidden=true;$('startVoice').focus();$('voiceStatus').textContent='Ready. Hold the microphone button, wait for “Speak now”, then speak and release.';};
+$('allowMicrophone').onclick=()=>{micConsent=true;$('micPrivacy').hidden=true;$('startVoice').focus();$('voiceStatus').textContent='Ready. Tap the microphone button, wait for “Speak now”, speak, then tap again.';};
 $('keepTyping').onclick=()=>{$('micPrivacy').hidden=true;$('transcript').focus();};
 $('cancelEntry').onclick=()=>{if(!saving)$('expenseDialog').close();};
 $('commandForm').oninput=()=>{
@@ -512,6 +514,10 @@ function setMode(mode){
 for(const button of document.querySelectorAll('[data-mode-option]'))button.addEventListener('click',()=>setMode(button.dataset.modeOption));
 applyMode();
 refresh();showGroups();
+// First visit: a short tour of the main controls once the page has laid out (coach-marks.js). About replays it.
+const tour=()=>startCoachTour(document,{storage});
+if(!coachDone(storage)){if(document.readyState==='complete')tour();else window.addEventListener('load',tour,{once:true});}
+$('replayTour').onclick=()=>{$('aboutDialog').close();tour();};
 
 for (const id of ['expenseDialog','aboutDialog','groupDialog']) $(id).addEventListener('cancel',event=>{if(saving)event.preventDefault();});
 
@@ -696,6 +702,5 @@ async function saveWorkspace(operation){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){aiRunner.cancel();pageCapture.cancel();speech.dispose();flow?.invalidate();khata.invalidate();}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&pageCapture.active){event.preventDefault();pageCapture.cancel();}});
-window.addEventListener('blur',()=>pageCapture.cancel());
 
 $('manualExpense').onclick=()=>{if(!flow||saving||flow.dirty||flow.pending)return;speech.stop();flow.invalidate();flow.mode='expense';flow.phase='entry';manualDirty=true;flow.message=prompt('entry',language);showFlow();$('manualDetails').open=true;$('description').focus();};
