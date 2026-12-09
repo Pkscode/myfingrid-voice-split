@@ -102,6 +102,8 @@ summary { min-height: 44px; padding: 13px 0; color: var(--moss); font-size: 13px
 .payment-row, .share-row { display: flex; justify-content: space-between; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.6; }
 .payment-row span { overflow-wrap: anywhere; }
 .payment-row strong, .share-row strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.share-note, .share-badge { margin-left: 8px; font-size: 11px; color: var(--muted); }
+.share-badge { padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px; }
 footer { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 18px 2px; color: var(--muted); font-size: 11px; line-height: 1.7; }
 footer p { margin: 0; }
 .preview-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #798b6c; margin-right: 5px; }

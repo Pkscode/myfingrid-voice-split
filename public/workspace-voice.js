@@ -63,7 +63,12 @@ export class WorkspaceFlow extends VoiceFlow {
   get dirty(){return Boolean(this.batch||this.operation)||super.dirty;}
   get choices(){return this.mode==='expense'?super.choices:this.actionChoices;}
   get workspaceAction(){return this.operation;}
-  canInterpret(text=''){return !this.pending&&!this.expense&&!this.session&&!this.operation&&!['preview','saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!isBalanceQuery(text)&&!['groups','activity','about','open','simplify','correction','mode'].includes(workspaceIntent(text).kind);}
+  canInterpret(text=''){return !this.pending&&!this.expense&&!this.session&&!this.operation&&!['preview','saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!isBalanceQuery(text)&&!['groups','activity','about','open','simplify','correction','mode'].includes(workspaceIntent(text).kind)&&!(text&&this.ruleSplit(text));}
+  // Rule parser first for spoken splits (plan decision 3): split phrases are read locally, with no AI call.
+  ruleSplit(text){
+    try{const candidate=Object.assign(Object.create(Object.getPrototypeOf(this)),structuredClone({...this}));candidate.submit(text);return Boolean(candidate.draft?._split);}
+    catch{return false;}
+  }
   receiveInterpretation(value,text,ticket,uncertain=false){
     if(ticket?.generation!==this.generation||!this.canInterpret())return {};
     const proposal=validateInterpretation(value,text),before=structuredClone({...this});
@@ -101,9 +106,9 @@ export class WorkspaceFlow extends VoiceFlow {
     const compound=this.operation?.kind==='group';
     const sourcePayer=source._payer&&matchMember(source._payer,this.group,this.actorId),modelPayer=value.payerText&&matchMember(value.payerText,this.group,this.actorId);
     if(sourcePayer?.length===1&&modelPayer?.length===1&&sourcePayer[0].id!==modelPayer[0].id)throw Error('Payer disagrees with the explicit words.');
-    const draft={groupId:this.groupId,requestId:this.requestId,actorId:this.actorId||undefined,amount:value.amountText?parseMoney(value.amountText):source.amount,description:value.description||source.description||(compound?'Shared expense':''),paidById:null,participants:null,_payer:isSelfReference(source._payer||'')?source._payer:value.payerText||source._payer,_names:sourceSession?.detail==='A participant was repeated.'?[]:participantNames(source._names,this.group,this.actorId,value.participantTexts)||(compound&&!partialBatch?['everyone']:null),method:value.splitMethod||source.method||(compound&&!partialBatch?'equal':null),date:source.date,needsDate:source.needsDate||Boolean(value.dateText&&!/^20\d\d-\d\d-\d\d$/.test(value.dateText))};
+    const draft={groupId:this.groupId,requestId:this.requestId,actorId:this.actorId||undefined,amount:value.amountText?parseMoney(value.amountText):source.amount,description:value.description||source.description||(compound?'Shared expense':''),paidById:null,participants:null,_payer:isSelfReference(source._payer||'')?source._payer:value.payerText||source._payer,_names:sourceSession?.detail==='A participant was repeated.'?[]:source._split?source._names:participantNames(source._names,this.group,this.actorId,value.participantTexts)||(compound&&!partialBatch?['everyone']:null),method:source._split?null:value.splitMethod||source.method||(compound&&!partialBatch?'equal':null),...(source._split?{_split:source._split}:{}),...(source._tip?{_tip:source._tip,_base:source._base}:{}),date:source.date,needsDate:source.needsDate||Boolean(value.dateText&&!/^20\d\d-\d\d-\d\d$/.test(value.dateText))};
     if(value.dateText&&/^20\d\d-\d\d-\d\d$/.test(value.dateText)){if(!this.aiManual&&!text.includes(value.dateText))draft.needsDate=true;else draft.date=value.dateText;}
-    this.session=value.splitMethod==='unsupported'?{draft:{...draft,method:null},ready:false,field:'method',choices:[],prompt:prompt('unsupported',this.language),detail:'Only equal splits are supported.'}:advance(draft,this.groups,this.language);
+    this.session=value.splitMethod==='unsupported'?{draft:{...draft,method:null},ready:false,field:'method',choices:[],prompt:prompt('unsupported',this.language),detail:''}:advance(draft,this.groups,this.language);
     this.mode='expense';this.phase=this.session.ready?'preview':this.session.field==='identity'?'identity':'clarification';this.message=this.session.prompt;this.detail=this.session.detail;this.revision++;
     return this.session.ready?{preview:true}:{};
   }

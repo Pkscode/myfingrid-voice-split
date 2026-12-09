@@ -26,8 +26,8 @@ test('unattributed previews stay editable and preserve absent attribution throug
  const next=commitWorkspaceExpense(f.ledger,f.operation,f.confirmPreview('').draft),expense=next.expenses.at(-1);const corrected=commitDraft(next,{...expense,actorId:undefined,requestId:'correction',editId:expense.id,baseVersion:1,amount:1500});assert.equal(corrected.expenses.at(-1).createdById,undefined);assert.equal(corrected.expenses.at(-1).updatedById,undefined);validateState(corrected);
 });
 test('compound defaults never replace explicit subset, unsupported split, unknown name or date',()=>{
- for(const [text,field] of [[screenshot.replace('Priyansh worth','Rohan worth'),'payer'],[screenshot+' split unequally','method'],[screenshot+' split equally among everyone except Shivam','participants'],[screenshot+' yesterday','date']]){const f=fixture();f.submit(text);assert.equal(f.session.field,field,text);assert.notEqual(f.phase,'preview');}
- for(const suffix of [' split equally between Priyansh and Shivam',' between Priyansh and Shivam']){const f=fixture();f.submit(screenshot+suffix);assert.equal(f.phase,'preview',f.detail);assert.equal(f.draft.participants.length,2);assert.deepEqual(validateDraft(f.draft,f.groups).map(s=>s.amount),[45000,45000]);}
+ for(const [text,field] of [[screenshot.replace('Priyansh worth','Rohan worth'),'payer'],[screenshot+' split unequally','method'],[screenshot+' yesterday','date']]){const f=fixture();f.submit(text);assert.equal(f.session.field,field,text);assert.notEqual(f.phase,'preview');}
+ for(const suffix of [' split equally between Priyansh and Shivam',' between Priyansh and Shivam',' split equally among everyone except Piyush']){const f=fixture();f.submit(screenshot+suffix);assert.equal(f.phase,'preview',f.detail);assert.equal(f.draft.participants.length,2);assert.deepEqual(validateDraft(f.draft,f.groups).map(s=>s.amount),[45000,45000]);}
 });
 
 test('a later pronoun asks once and retains the complete unattributed draft',()=>{

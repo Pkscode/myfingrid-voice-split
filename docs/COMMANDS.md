@@ -31,21 +31,44 @@ With Priya selected, these examples now open a complete preview:
 - `राहुल शर्मा ने रात के खाने का बिल ९०० रुपये दिया। राहुल शर्मा, राहुल सिंह और मेरे बीच बराबर बाँट दो।` Rahul Sharma paid; three ₹300 shares.
 - `चाय के लिए मैंने डेढ़ सौ रुपये दिए। राहुल शर्मा और मेरे बीच बराबर बांट दो।` Priya paid ₹150; two ₹75 shares.
 
-The explicit phrase **split/share/divide equally with** includes the selected speaker unless already named. **Between/among** uses exactly the listed people. A companion mentioned without split intent does not establish a complete split. Missing participants or equal-split intent still require clarification. Unknown names and ambiguous Rahuls still ask for a choice. Exclusions such as everyone except Rahul and negative split instructions require explicit participant/manual repair rather than silently choosing people. Multiple totals, including amounts without currency labels, are rejected.
+The explicit phrase **split/share/divide equally with** includes the selected speaker unless already named. **Between/among** uses exactly the listed people. A companion mentioned without split intent does not establish a complete split. Missing participants or equal-split intent still require clarification. Unknown names and ambiguous Rahuls still ask for a choice. “Everyone except Rahul Singh” splits equally among the other members. “Split unequally” or “don’t split equally” without amounts still asks how to split. Multiple totals, including amounts without currency labels, are rejected.
 
 ### Edit before confirming
 
 From any complete preview, choose **Edit details**. The form retains description, amount, date, payer and participant selections. Change any of them, then choose **Update preview** to recalculate exact shares. The previous confirmation is invalidated. Only **Confirm and save** (or a fresh exact confirmation phrase) saves the revised preview. Invalid values leave the editor open; corrected values clear old validation errors.
+
+## Smart split
+
+With a group of Priya, Rahul, Amit and Neha, adding as Priya, these open a complete preview without AI:
+
+| Say or type | Result |
+| --- | --- |
+| `Split 850 for Uber, I paid, Amit owes 500 and Neha owes the rest` | Amit ₹500, Neha ₹350 (the rest). Priya paid and owes nothing. |
+| `Maine Uber ke liye 850 rupaye diye, Amit 500 dega, baaki Neha degi` | The same, in Hinglish. |
+| `I paid 850 for Uber. Amit owes 500.` | Amit ₹500; Priya keeps the other ₹350, marked **Assumed**. |
+| `I paid 1200 for dinner. Amit and Neha owe 300 each, the rest is on me.` | Amit ₹300, Neha ₹300, Priya ₹600. |
+| `I paid 1000 for dinner. Amit owes 500 and the rest is split equally between Neha and me.` | Amit ₹500, Neha ₹250, Priya ₹250. |
+| `I paid 1000 for dinner. Amit pays 60% and Neha 40%.` | Split by percentage: ₹600 and ₹400. “Neha pays the rest” works too. |
+| `I paid 900 for dinner, split in the ratio 2:1 between Amit and Neha` / `Amit gets 2 shares and Neha 1 share` | Split by shares: ₹600 and ₹300. |
+| `I paid 1000 for dinner plus 10% tip. Amit owes 600 and Neha owes 400.` | Total ₹1,100; the tip is spread in proportion: ₹660 and ₹440. |
+| `I paid 900 for pizza. Split equally among everyone except Rahul.` / `Rahul ko chhodkar sab mein barabar baanto` | Equal split among the other three. |
+| `I paid 600 for cab, split fifty-fifty with Amit.` | Equal split, ₹300 each. |
+
+- People listed in a “between” list without their own amount share “the rest” and are marked **Assumed** in the preview.
+- When the amounts don’t add up, one question offers a fix to tap: “Amit pays the other ₹150”, “Use ₹900 as the total”, or “Give the other 10% to Neha”. You can also say the amounts again. If you give every amount but no total, the app offers “Use ₹850 as the total”.
+- Unknown names still ask for a member. “Kabir ke saath” means “with Kabir”, so it is never read as an amount.
+- Corrections keep the saved split. **Edit details** saves an equal split; the split editor comes later (engineering plan Phase 8).
+- Out of scope: per-dish splits, more than one payer, other currencies.
 
 ## Focused answers
 
 - Amount: `150`, `₹१,२००.५०`, `one hundred and twenty`, `नौ सौ`, `dedh sau` (150), `dhai hazaar` (2500), `saadhe teen sau` (350), `सवा सौ` (125), `paune teen sau` (275).
 - Payer/member: a full member name or a displayed choice. `me`, `maine`, `मैंने` resolve to the speaker, not the current payer.
 - Participants: `Rahul Sharma and me`, `राहुल शर्मा और मैं`, or explicitly `everyone`, `sabhi`, `सभी` / the Everyone button. Missing participants never default to the group.
-- Split method: `equally`, `barabar`, `बराबर`, or Split equally. A yes/haan answer to this specific question accepts equal splitting, but **never saves**.
+- Split method: `equally`, `barabar`, `बराबर`, Split equally, or who owes what (`Amit owes 500, Neha the rest`). A yes/haan answer to this specific question accepts equal splitting, but **never saves**.
 - Date: `2026-11-27`, Devanagari equivalent, or the manual date field. Today defaults to the IST date. `kal`, `कल`, weekdays and other detected non-today expressions ask for an exact date.
 
-Amounts must be positive, at most ₹1 crore, and exact to two decimal places. Ambiguous choices, repeated scales, extra precision and multiple currency amounts in a single expense require clarification. Number-word aliases are explicit (common Hindi/Roman spellings), not arbitrary transliteration. Unsupported spellings ask for digits. Percentage, weighted and unequal splits are unsupported; use equal shares or cancel. Spoken “200 rupees and 50 paise” is deliberately rejected: enter `200.50`.
+Amounts must be positive, at most ₹1 crore, and exact to two decimal places. Ambiguous choices, repeated scales, extra precision and multiple currency amounts in a single expense require clarification. Number-word aliases are explicit (common Hindi/Roman spellings), not arbitrary transliteration. Unsupported spellings ask for digits. Exact, percentage and share splits are described under Smart split below. Spoken “200 rupees and 50 paise” is deliberately rejected: enter `200.50`.
 
 ## Review, save, cancel and repair
 

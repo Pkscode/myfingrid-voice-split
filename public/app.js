@@ -2,7 +2,7 @@ import { balances, simplifyBalances, money, today, validateDraft, commitDraft, c
 import { balanceText } from './conversation.js';
 import {commitExpenseBatch,validateBatchDraft} from './expense-batch.js';
 import { WorkspaceFlow, commitWorkspaceExpense } from './workspace-voice.js';
-import { memberName, prompt, previewText } from './language.js';
+import { memberName, prompt, previewText, splitLabel } from './language.js';
 import { createSpeech } from './speech.js';
 import { bindHoldToSpeak } from './hold-to-speak.js';
 import { createCaptureReview } from './capture-review.js';
@@ -33,19 +33,24 @@ function openDialog(dialog, event) {
   dialog.showModal();
   if (event?.detail && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(.22,1,.36,1)'});
 }
-function sharesIn(container, shares, group) {
+// A non-equal split notes what each person was given (“60%”, “2 shares”, “the rest”); assumed parts are flagged.
+function sharesIn(container, shares, group, split = null, assumed = []) {
   container.replaceChildren(...shares.map(share => {
-    const row = element('div', '', 'share-row');
-    row.append(element('span', memberName(group.members.find(m=>m.id===share.memberId))), element('strong', money(share.amount)));
+    const row = element('div', '', 'share-row'), who = element('span', memberName(group.members.find(m=>m.id===share.memberId)));
+    const entry = split?.entries.find(e => e.memberId === share.memberId);
+    const said = !entry ? '' : entry.rest ? 'the rest' : entry.basisPoints ? `${entry.basisPoints / 100}%` : entry.weight ? `${entry.weight} share${entry.weight === 1 ? '' : 's'}` : '';
+    if (said) who.append(element('small', said, 'share-note'));
+    if (assumed?.includes(share.memberId)) who.append(element('small', 'Assumed', 'share-badge'));
+    row.append(who, element('strong', money(share.amount)));
     return row;
   }));
 }
 function showExpense(expense, group, event) {
   selectedExpense = expense;
   $('detailHeading').textContent = expense.description;
-  $('detailMeta').textContent = `${memberName(group.members.find(m=>m.id===expense.paidById))} paid · ${expense.date} · ${group.name} · ${attribution(expense,group)}`;
+  $('detailMeta').textContent = `${memberName(group.members.find(m=>m.id===expense.paidById))} paid · ${splitLabel(expense.split?.method || 'equal')} · ${expense.date} · ${group.name} · ${attribution(expense,group)}`;
   $('detailAmount').textContent = money(expense.amount);
-  sharesIn($('detailShares'),expense.shares,group);
+  sharesIn($('detailShares'),expense.shares,group,expense.split);
   openDialog($('detailDialog'),event);
 }
 function render(group) {
@@ -89,12 +94,12 @@ function render(group) {
     row.type = 'button';
     const info = element('div', '', 'expense-info');
     const payer = memberName(group.members.find(member => member.id === expense.paidById));
-    info.append(element('strong', expense.description), element('p', `${payer} paid · Split equally`));
+    info.append(element('strong', expense.description), element('p', `${payer} paid · ${splitLabel(expense.split?.method || 'equal')}`));
     const date = element('span', new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(expense.date + 'T00:00:00Z')), 'expense-date');
     date.append(element('strong', String(Number(expense.date.slice(-2)))));
     const amount = element('span', money(expense.amount), 'expense-amount');
     const myShare = expense.shares.find(share => share.memberId === actor)?.amount || 0;
-    amount.append(element('small', actor?`Your share ${money(myShare)}`:'Equal split'));
+    amount.append(element('small', actor?`Your share ${money(myShare)}`:splitLabel(expense.split?.method || 'equal')));
     row.append(date, info, amount);
     row.addEventListener('click', event => showExpense(expense, group, event));
     return row;
@@ -239,7 +244,7 @@ function showFlow() {
   $('composerHeading').textContent=workspace?(flow.mode==='group'?'Create group':flow.mode==='members'?'Add members':'Voice'):flow.expense?'Correct expense':flow.workspaceAction?'Create group & split':'Add expense';
   if(review)$('composerHeading').textContent=flow.workspaceAction?(workspace?'Review group':'Review group & split'):'Review expense';
   if(flow.batch)$('composerHeading').textContent=flow.workspaceAction?'Review group & expenses':'Review expenses';
-  $('composerGroup').textContent=workspace?'VOICE SPLIT':'INR · Equal split';
+  $('composerGroup').textContent=workspace?'VOICE SPLIT':'INR · Smart split';
   document.querySelector('.entry-context').hidden=workspace;document.querySelector('.entry-identity').hidden=workspace||(!flow.actorId&&flow.phase!=='identity'&&!flow.batch?.needsIdentity);
   $('workspacePreview').hidden=!flow.workspaceAction;
   $('manualExpense').hidden=!workspace||Boolean(flow.workspaceAction);
@@ -277,7 +282,8 @@ function showFlow() {
     draft=flow.draft;
     const summary=previewText(draft,flow.groups,language);
     $('previewSummary').textContent=summary+(flow.expense?` ${attribution(flow.expense,flow.group)} · Correcting as ${name}`:'');
-    sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group);
+    sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group,draft.split,draft._assumed);
+    $('roundingNote').textContent=draft.split?'Any leftover paise go to the largest remainders, payer first.':'Any leftover paise go to the payer if included, otherwise the first participant.';
   }
 
 }
@@ -313,7 +319,7 @@ function startEntry(event, expense=null,showDialog=true) {
   flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:document.body.dataset.view==='groups'&&document.body.dataset.groupOpen==='true',groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language});
   delete $('expenseDialog').dataset.previousPhase;
   $('composerSafety').textContent=cloudEnabled?'Fictional members · Saved here with private cloud backup.':'Fictional members · Saved only on this device.';
-  $('composerHeading').textContent=expense?'Correct expense':'What would you like to do?';$('composerGroup').textContent='INR · Equal split';
+  $('composerHeading').textContent=expense?'Correct expense':'What would you like to do?';$('composerGroup').textContent='INR · Smart split';
   $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
   $('transcript').value='';$('voiceMemberInput').value='';$('micPrivacy').hidden=true;
@@ -397,6 +403,8 @@ $('backToEntry').onclick=()=>{
   if(flow?.pending?.previewed)flow.acceptTranscript($('transcript').value);
   const value=flow?.editPreview();if(!value)return;
   speech.dispose();syncForm(value);draft=null;manualDirty=true;editingPreview=true;
+  // shortcut: the form edits equal splits only; the split editor arrives in Phase 8.
+  if(value.split)flow.detail='This form saves an equal split. To keep amounts per person, say or type them again instead.';
   $('manualDetails').open=true;showFlow();$('description').focus();
 };
 // Web Locks coordinate this app's tabs where supported; local storage alone is not transactional.
@@ -567,11 +575,11 @@ function renderBatchReview(){
     const date=field('Date','date','date',values?.date??(draft.needsDate?'':draft.date),dateField);date.min='2000-01-01';date.max='2099-12-31';
     const label=element('label','Paid by'),payer=document.createElement('select');payer.name='paidById';payer.id=`batch-${index}-payer`;label.htmlFor=payer.id;
     const empty=element('option','Choose payer');empty.value='';payer.append(empty,...group.members.map(member=>{const option=element('option',memberName(member));option.value=member.id;return option;}));payer.value=values?.paidById??draft.paidById??'';card.append(label,payer);
-    const people=element('fieldset','','batch-participants');people.append(element('legend','Split equally between'));
+    const people=element('fieldset','','batch-participants');people.append(element('legend',draft.split?`${splitLabel(draft.method)} · shared by`:'Split equally between'));
     people.append(...group.members.map(member=>{const label=element('label',''),input=document.createElement('input');input.type='checkbox';input.name='participants';input.value=member.id;input.checked=Boolean((values?.participants??draft.participants)?.includes(member.id));label.append(input,document.createTextNode(memberName(member)));return label;}));card.append(people);
     const method=element('label','','batch-equal'),checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.name='equal';checkbox.checked=values?.equal??draft.method==='equal';method.append(checkbox,document.createTextNode('Equal split'));method.hidden=draft.method==='equal';card.append(method);
     const shares=element('div','','batch-shares');shares.hidden=batch.dirty;
-    try{sharesIn(shares,validateBatchDraft(draft,flow.groups),group);}catch{/* Missing fields are shown beside their expense. */}
+    try{sharesIn(shares,validateBatchDraft(draft,flow.groups),group,draft.split,draft._assumed);}catch{/* Missing fields are shown beside their expense. */}
     card.append(shares,element('p',batch.errors[index]||'','batch-expense-error'));return card;
   }));
   $('batchError').textContent=batch.groupError||'';

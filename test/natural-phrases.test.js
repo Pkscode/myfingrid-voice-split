@@ -34,11 +34,16 @@ test('natural phrases still clarify unknown/duplicate names, omitted participant
   ['I spent ₹900 on dinner. Split equally between Rohan and me.','member'],
   ['I spent ₹900 on dinner. Split it evenly.','participants'],
   ['I spent ₹900 on dinner with Rahul Sharma and me.','method'],
-  ['I spent ₹900 on dinner. Split equally among everyone except Rahul Singh.','participants'],
+  ['I spent ₹900 on dinner. Split equally among everyone except Rohan.','member'],
   ['I spent ₹900 on dinner. Do not split equally between Rahul Sharma and me.','method'],
   ['Maine dinner pe 900 rupaye diye. Rahul Sharma aur mere beech barabar mat baanto.','method'],
   ['I paid 300 for lunch and paid 600 for dinner. Split equally between Rahul Sharma and me.','amount'],
  ]){const f=make();f.submit(text);assert.equal(f.session?.field,field,text);assert.notEqual(f.phase,'preview',text);assert.equal(f.submit('confirm expense').save,undefined);}
+});
+test('everyone except a named member is an equal split among the rest (Phase 2)',()=>{
+ const f=make();f.submit('I spent ₹900 on dinner. Split equally among everyone except Rahul Singh.');assert.equal(f.phase,'preview',f.detail);
+ assert.deepEqual(f.draft.participants,['you','rahul-s','priya']);assert.equal(f.draft.method,'equal');assert.equal(f.draft.split,undefined);
+ assert.deepEqual(validateDraft(f.draft,groups).map(s=>s.amount),[30000,30000,30000]);
 });
 test('editing a parsed preview invalidates confirmation and recalculates through the same ledger path',()=>{
  const state=seedState(),f=make();f.submit(cases[0][0]);const old=f.ticket();
