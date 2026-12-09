@@ -906,3 +906,28 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
     - changing it re-opened the difference and turned saving off;
     - restoring it handed the expected exact draft to the preview.
 - **Not checked:** a real Groq vision call or real-photo accuracy. No key is set here, and model accuracy on real bills can't be claimed until it is tried.
+
+## Drinks and veg settings, and spoken corrections on a bill (receipt plan S3) — 10 December 2026
+
+- **New public/meal-preferences.js:**
+  - `preferencesFor(state, group)` fills every member, defaulting to no drinks and non-veg.
+  - `rememberPreferences` keeps only members whose setting differs from the default; an all-default group stores nothing, and no change returns the same state.
+  - `validatePreferences` (called from `validateState`) checks the shape and that each group and member exists.
+- **Saving:** a bill confirmed with “Remember drinks and veg settings for <group>” ticked (on by default) carries its settings to `saveExpense`. They are written in the same lock, snapshot and history block as the bill. `ledger-chain` covers them as `p:<groupId>`, and `restartChain` clears them. The expense itself never stores them. Schema stays 3; the cloud check only requires its five keys, so the extra key is allowed.
+- **New public/receipt-words.js (rules, no AI):**
+  - Drinks: “Alcohol/daaru sirf X aur Y piyenge” (only those drink), “X aur Y piyenge”, “X doesn’t drink / nahi peeta”, “koi nahi piyega”.
+  - Diet: “X veg hai”, “X non-veg”.
+  - Absence: “X nahi aaya / wasn’t there”.
+  - One line: “Prawn curry sirf Asha aur main ne khaya”, by the line's full name or a distinctive word of it.
+  - “baaki sab mein equal” is acknowledged as the default (read before names, since “me” there means “in”).
+  - Spoken Devanagari goes through the existing `prepareWords` first.
+  - Names use `matchMember`; “main/I” is Adding as. An unknown or two-way name, a missing Adding as, or words it can't use give one question and change nothing (one bad clause stops the whole sentence).
+- **Review:** a “Say or type who had what” field with Apply and 🎤. The mic has its own recognizer with the same tap-to-start, tap-to-stop binding; it stops when the dialog closes and never reads aloud. Words change only the open review, and the status line says what changed.
+- **Tests:** new test/receipt-words.test.js (6): Hinglish, Devanagari and English drinks; diet, absence and lines; questions for unknown, two-way and missing people; applying to the review model and the resulting split; remembered settings and load checks; the bill and settings sealed in one history block, with tampering detected.
+- `npm run check` passed; `npm test` passed (432); `npm run build` passed.
+- **Checked in the browser:**
+  - Goa weekend bill with Adding as set to the guest member: “Alcohol sirf main aur Asha piyenge, Kabir veg hai, baaki sab mein equal” set the chips, then “Prawn curry sirf Asha ne khaya” set that line.
+  - Shares ₹285 / ₹831 / ₹105 matched ₹1,221; Good to go saved the bill and `preferences.trip` in one block (`e:…`, `p:trip`).
+  - After a reload, the history check reported verified (10 blocks), and a new bill started from the remembered settings.
+  - Before Adding as was set, “main” asked who's adding; “Tyagi veg hai” asked who Tyagi is; neither changed anything.
+- **Not checked:** the 🎤 with a real microphone (the recognizer and tap binding are the ones already used elsewhere).
