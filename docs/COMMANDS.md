@@ -54,6 +54,7 @@ With a group of Priya, Rahul, Amit and Neha, adding as Priya, these open a compl
 | `I paid 900 for pizza. Split equally among everyone except Rahul.` / `Rahul ko chhodkar sab mein barabar baanto` | Equal split among the other three. |
 | `I paid 600 for cab, split fifty-fifty with Amit.` | Equal split, ₹300 each. |
 
+- When the words don't say how to split, the app asks “Should this be split equally?” with four buttons: **Split equally**, **Unequal amounts**, **By percentage** and **By shares** (in Hindi and Hinglish too: Alag-alag rakam, Percentage se, Hisson se). An unequal choice asks for the numbers with an example using that expense's people, and takes short replies: `Tyagi 200, Piyush 300`, `Tyagi 150, Neha 100, Piyush baaki`, `Piyush 50, Tyagi 30, Neha 20` (percent) or `Tyagi 2, Neha 1, Piyush 1` (shares). Amounts that don't add up get the usual “who pays the other ₹…?” buttons.
 - People listed in a “between” list without their own amount share “the rest” and are marked **Assumed** in the preview.
 - When the amounts don’t add up, one question offers a fix to tap: “Amit pays the other ₹150”, “Use ₹900 as the total”, or “Give the other 10% to Neha”. You can also say the amounts again. If you give every amount but no total, the app offers “Use ₹850 as the total”.
 - Unknown names still ask for a member. “Kabir ke saath” means “with Kabir”, so it is never read as an amount.

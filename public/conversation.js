@@ -209,6 +209,43 @@ function parseFields(text,draft,group) {
   return next;
 }
 function question(draft,field,language,choices=[],detail='') {return {draft,field,ready:false,choices,prompt:prompt(field,language),detail};}
+// The split question offers every way to split. An unequal one then asks for the numbers, with an example built
+// from this expense's people (the payer last, taking the rest), and reads short replies like “Tyagi 200, Piyush 300”.
+const UNEQUAL=['exact','percent','shares'];
+const METHOD_LABELS={equal:['Split equally','बराबर बांटो','Barabar baanto'],exact:['Unequal amounts','अलग-अलग रकम','Alag-alag rakam'],percent:['By percentage','प्रतिशत से','Percentage se'],shares:['By shares','हिस्सों से','Hisson se']};
+const inLanguage=(list,language)=>list[language==='hi'?1:language==='hinglish'?2:0];
+const methodChoices=(language,except=null)=>['equal',...UNEQUAL].filter(k=>k!==except).map(k=>({label:inLanguage(METHOD_LABELS[k],language),value:k==='equal'?'equally':`__method:${k}`}));
+function unequalExample(draft,group,kind,language){
+  const ids=[...(draft.participants||[])];
+  if(ids.length<2)return '';
+  if(ids.includes(draft.paidById))ids.push(...ids.splice(ids.indexOf(draft.paidById),1));
+  const names=ids.map(id=>memberName(group.members.find(m=>m.id===id))),shown=names.length>4?[...names.slice(0,3),names.at(-1)]:names,more=names.length>4?'…, ':'';
+  let parts;
+  if(kind==='exact'){
+    const part=i=>Math.max(100,Math.floor((draft.amount||0)*(names.length===2?0.4:i===0?0.3:0.1)/1000)*1000);
+    parts=shown.map((n,i)=>i===shown.length-1?`${more}${n} ${inLanguage(['the rest','baaki','baaki'],language)}`:`${n} ${money(part(i))}`);
+  }else if(kind==='percent'){
+    const first=names.length===2?60:names.length===3?50:40,other=Math.floor((100-first)/(names.length-1)),last=100-first-other*(names.length-2);
+    parts=shown.map((n,i)=>`${i===shown.length-1?more:''}${n} ${i===0?first:i===shown.length-1?last:other}%`);
+  }else parts=shown.map((n,i)=>`${i===shown.length-1?more:''}${n} ${i===0?2:1}`);
+  return `${inLanguage(['For example','जैसे','Jaise'],language)} “${parts.join(', ')}”.`;
+}
+function unequalQuestion(draft,group,kind,language,detail=''){
+  return {...question(draft,'unequal',language,methodChoices(language,kind),detail||unequalExample(draft,group,kind,language)),prompt:prompt(`unequal_${kind}`,language),splitKind:kind};
+}
+// Short replies to that question become the worded split the parser reads: “Tyagi 200” → “Tyagi owes 200”, and for
+// percentages and shares the unit is added. A part that is already worded (“Piyush the rest”, “Tyagi owes 200”) stays.
+const WORDED=/\b(?:owes?|pays?|paid|will|has|have|should|must|needs?|share|gets?|takes?|covers?|dega|degi|denge|dena|deni|diye|diya|rest|baaki|baki|remaining)\b/iu;
+function unequalWords(kind,text){
+  return text.split(/(\s*(?:,(?!\d{2,3}(?!\d))|;|\band\b|\baur\b|और)\s*)/iu).map(part=>{
+    const m=/^(\p{L}[\p{L}\p{M}.' ]*?)\s*[:=–-]?\s*((?:₹|rs\.?|inr)\s*)?(\d[\d,]*(?:\.\d{1,2})?k?)\s*(%|percent|rupees?|rupaye|rs\.?|shares?|parts?|hisse|hissa)?$/iu.exec(part.trim());
+    if(!m||WORDED.test(m[1]))return part;
+    const who=m[1].replace(/\s+(?:ka|ke|ki|ko|का|के|की|को)$/iu,''),unit=m[4]||'';
+    if(kind==='percent')return /%|percent/iu.test(unit)?part:`${who} ${m[3]}%`;
+    if(kind==='shares')return /share|part|hiss/iu.test(unit)?part:`${who} ${m[3]} shares`;
+    return /%|share|part|hiss/iu.test(unit)?part:`${who} owes ${m[2]||''}${m[3]}`;
+  }).join('');
+}
 const choicesFor = members => members.map(m=>({label:memberName(m),value:m.id}));
 // An unknown name: sound-alike members first as “Did you mean …?” taps (never applied silently), then everyone else.
 export function memberChoices(name,group,candidates=[]){
@@ -321,7 +358,7 @@ export function advance(draft,groups,language='en') {
     }
   }
   if(draft._split){const built=buildSplit(draft,group,language);if(built.question)return built.question;draft=built.draft;}
-  if(!draft.method)return question(draft,'method',language,[{label:'Split equally',value:'equally'}]);
+  if(!draft.method)return question(draft,'method',language,methodChoices(language));
   if(draft.needsDate)return question(draft,'date',language);
   try{validateDraft(draft,groups);}catch(error){return question(draft,'repair',language,[],error.message);}
   return {draft,field:null,ready:true,choices:[],prompt:prompt('preview',language),detail:''};
@@ -340,7 +377,11 @@ export function answer(session,text,groups,language='en') {
     const [kind,id,value]=fix[2].split(':');
     return advance({...draft,participants:null,_split:{...draft._split,clauses:[...draft._split.clauses,{id,kind,value:Number(value)}]}},groups,language);
   }
-  if(text.startsWith('__split:'))return {...session};
+  // An unequal way to split, from the offered buttons only, asks for the numbers.
+  const way=session.choices?.some(c=>c.value===text)&&/^__method:(exact|percent|shares)$/u.exec(text);
+  if(way)return unequalQuestion(draft,group,way[1],language);
+  if(text.startsWith('__split:')||text.startsWith('__method:'))return {...session};
+  if(session.field==='unequal')text=unequalWords(session.splitKind,text);
   try{
     // Read every supplied field before asking the next question; a reply may be a complete expense.
     draft=parseFields(text,draft,group);
@@ -357,7 +398,8 @@ export function answer(session,text,groups,language='en') {
         break;
       }
       case 'participants':if(draft._names!==session.draft._names)break;draft._names=namesIn(text,group,draft.actorId) || text.split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu);draft.participants=null;if(draft._split)draft._split=null;break;
-      case 'method':if(draft.method||draft._split!==session.draft._split)break;if(!/^(?:yes|haan|han|हाँ|हां)$/u.test(clean(text)))return question(draft,'method',language,[{label:'Split equally',value:'equally'}],METHOD_HELP);draft.method='equal';break;
+      case 'method':if(draft.method||draft._split!==session.draft._split)break;if(!/^(?:yes|haan|han|हाँ|हां)$/u.test(clean(text)))return question(draft,'method',language,methodChoices(language),METHOD_HELP);draft.method='equal';break;
+      case 'unequal':if(draft.method||draft._split!==session.draft._split)break;return unequalQuestion(session.draft,group,session.splitKind,language,`${inLanguage(['Say each name with their part.','हर नाम के साथ उसका हिस्सा बोलें।','Har naam ke saath uska hissa boliye.'],language)} ${unequalExample(session.draft,group,session.splitKind,language)}`);
       case 'split':if(JSON.stringify(draft)===JSON.stringify(session.draft))return {...session};break;
       case 'date':draft.date=digits(text).trim();draft.needsDate=false;break;
       default:if(JSON.stringify(draft)===JSON.stringify(session.draft))return {...session,prompt:prompt(session.ready?'preview':'repair',language),detail:prompt('repair',language)};
@@ -400,7 +442,7 @@ export class VoiceFlow {
   choose(value){
     if(this.phase==='identity')return this.selectIdentity(value,true);
     const choice=this.choices.find(c=>c.value===value);if(!choice)return {};
-    if(value.startsWith('__split:'))return this.phase==='clarification'?this.parse(value):{};
+    if(value.startsWith('__split:')||value.startsWith('__method:'))return this.phase==='clarification'?this.parse(value):{};
     // A “Did you mean …?” tap answers with that member's name.
     const member=this.group?.members.find(m=>m.id===value);
     const text=['payer','member'].includes(this.session?.field)?(member?memberName(member):choice.label):value;
