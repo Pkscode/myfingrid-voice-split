@@ -522,3 +522,11 @@ dialog.coach::backdrop { background:transparent; }
 .receipt-remember { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 13px; }
 .shop-choices { display: grid; gap: 8px; }
 .shop-empty label { display: block; margin: 4px 0; font-size: 13px; }
+/* Staff on a shop (plan B3): what only the owner changes is hidden, with a note; the server refuses it anyway. */
+.shop-team { margin-top: 10px; }
+.shop-team summary { cursor: pointer; font-weight: 600; }
+.team-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.staff-note { display: none; }
+body[data-shop-role="staff"] .staff-note { display: block; }
+body[data-shop-role="staff"] #autopay[hidden] + .staff-note { display: none; }
+body[data-shop-role="staff"] #payeeForm, body[data-shop-role="staff"] #gstForm, body[data-shop-role="staff"] #gstOff, body[data-shop-role="staff"] #autopay { display: none !important; }

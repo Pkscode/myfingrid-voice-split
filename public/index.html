@@ -42,12 +42,22 @@
           <div class="section-heading"><h3 id="shopHeading">Your shop on this account</h3></div>
           <p id="shopText" class="field-hint" role="status" aria-live="polite"></p>
           <div id="shopChoices" class="shop-choices" hidden>
+            <div id="shopInvites" class="shop-choices" hidden></div>
             <button id="shopMove" class="button" type="button">Move this device’s khata here</button>
             <button id="shopDemo" class="button" type="button">Start with demo data</button>
             <form id="shopEmptyForm" class="shop-empty"><label for="shopName">Or start empty, with your shop’s name</label><div class="receipt-words"><input id="shopName" maxlength="80" autocomplete="off" placeholder="Fictional shop name" required><button class="button" type="submit">Start empty</button></div></form>
           </div>
           <button id="shopRetry" class="text-button" type="button" hidden>Try again</button>
           <p id="shopError" class="field-hint" role="alert"></p>
+          <p id="shopNotice" class="field-hint" role="status" hidden></p>
+          <details id="shopTeam" class="shop-team" hidden>
+            <summary>Team</summary>
+            <p id="teamText" class="field-hint"></p>
+            <ul id="teamList" class="khata-ledger team-list"></ul>
+            <form id="teamInviteForm" class="shop-empty" hidden><label for="teamEmail">Invite staff by email</label><div class="receipt-words"><input id="teamEmail" type="email" maxlength="254" autocomplete="off" spellcheck="false" placeholder="name@example.com" required><button class="button" type="submit">Invite</button></div></form>
+            <button id="teamLeave" class="text-button" type="button" hidden>Leave this shop</button>
+            <p id="teamError" class="field-hint" role="alert"></p>
+          </details>
         </section>
         <div class="khata-totals"><div class="khata-total receivable"><span>लेना है</span><strong id="khataReceivable">₹0</strong><small>Customers owe you</small></div><div class="khata-total payable"><span>देना है</span><strong id="khataPayable">₹0</strong><small>You owe suppliers</small></div></div>
         <section id="khataToday" class="khata-today" aria-labelledby="khataTodayHeading">
@@ -309,6 +319,7 @@
       </div>
       <p class="field-hint">For a monthly supply contract or rent. Each debit gets a notice at least 24 hours before it runs. Up to ₹15,000 a debit runs without the customer’s PIN; above that, a pay link goes out instead. No money moves.</p>
     </section>
+    <p class="field-hint staff-note">Only the shop owner sets up or changes AutoPay.</p>
   </dialog>
   <dialog id="khataPayoutsDialog" aria-labelledby="payoutsHeading">
     <div class="dialog-heading"><div><p class="eyebrow">PAYOUTS · <span class="sim-badge">SIMULATED</span></p><h2 id="payoutsHeading">Payouts</h2></div><button id="closePayouts" class="icon-button" aria-label="Close payouts">×</button></div>
@@ -333,6 +344,7 @@
     <ul id="payoutsDone" class="khata-ledger"></ul>
     <details id="payeesDetails"><summary>Vendor bank and UPI details</summary>
       <ul id="payeesList" class="khata-ledger"></ul>
+      <p class="field-hint staff-note">Only the shop owner adds vendor bank and UPI details.</p>
       <form id="payeeForm">
         <label for="payeeParty">Vendor</label><select id="payeeParty"></select>
         <fieldset><legend>Pay by</legend><label><input type="radio" name="payeeKind" value="upi" checked> UPI ID</label> <label><input type="radio" name="payeeKind" value="bank"> Bank account</label></fieldset>
@@ -358,6 +370,7 @@
       <div class="pin-actions"><button class="button primary" type="submit">Turn on GST</button><button id="useDemoGstin" class="text-button" type="button">Use demo GSTIN</button></div>
     </form>
     <div id="gstOn" hidden><p id="gstOnText"></p><button id="gstOff" class="text-button" type="button">Turn off GST</button></div>
+    <p class="field-hint staff-note">Only the shop owner turns GST on or off.</p>
     <h3>This month</h3>
     <dl id="gstSummary" class="khata-facts"></dl>
     <p class="field-hint">Rates: 0, 5, 18 and 40% from 22 Sep 2025; 12% and 28% only for older entries. CGST + SGST within your state, IGST across states; if the other side’s state is not said, CGST + SGST is assumed and shown. HSN codes are checked for length only.</p>

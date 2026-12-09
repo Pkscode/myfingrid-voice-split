@@ -293,6 +293,13 @@ Signed in with Clerk, Business opens the account's own shop. Signed out, nothing
 
 Fictional data only. Logs hold only a request id, status, stage and time.
 
+### Staff (plan B3)
+
+- **Inviting.** The owner opens **Team** and invites an email address. The app sends no email: the owner tells the person.
+- **Joining.** That person signs in with Clerk and sees **Join <shop> as staff**. The server matches the invitation only against the account's verified addresses, which it reads from Clerk. The invitation is then used up. A person already in a shop must leave it first.
+- **What staff can do.** Record entries and queue payouts. The server refuses a staff save that changes the business (GSTIN included), vendor bank and UPI details or AutoPay; those screens are hidden for staff with a short note. Only the owner approves payouts.
+- **Removing and leaving.** The owner removes staff or withdraws an invitation. Staff can leave. Within half a minute, a removed person's device drops the shop's copy and says so. The owner can't be removed and can't leave.
+
 ## AutoPay and reminders (Phase 11)
 
 Both are stretch features and both are simulated: no mandate reaches a bank or UPI app, and the app never sends a message.

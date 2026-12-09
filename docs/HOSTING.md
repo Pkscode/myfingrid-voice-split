@@ -108,7 +108,7 @@ Order, each step only with the owner's explicit go-ahead:
    - Email address is the identifier.
    - Email verification code is turned on for sign-up and sign-in, with no password required.
    - Add the site's origins (the Vercel domain and `http://localhost:8080` for development).
-2. Apply `supabase/migrations/20261210120000_profiles.sql`, then `20261210130000_profile_upi.sql`, then `20261210150000_merchant_accounts.sql` (after the server khata migrations). Run `supabase/tests/profiles.sql`, `supabase/tests/profile_upi.sql` and `supabase/tests/merchant_accounts.sql`; each must finish without an error, and each rolls back.
+2. Apply `supabase/migrations/20261210120000_profiles.sql`, then `20261210130000_profile_upi.sql`, then `20261210150000_merchant_accounts.sql` (after the server khata migrations), then `20261210170000_merchant_staff.sql`. Run `supabase/tests/profiles.sql`, `supabase/tests/profile_upi.sql`, `supabase/tests/merchant_accounts.sql` and `supabase/tests/merchant_staff.sql`; each must finish without an error, and each rolls back.
 3. Set the settings above (Preview and Production), then deploy.
 4. A production Clerk instance serves its Frontend API from `clerk.<your domain>`. Add that host to `lib/csp.js` and the matching `vercel.json` header; a test keeps the two equal. Development instances (`*.clerk.accounts.dev`) are already allowed. `server.mjs` adds a production host from `CLERK_PUBLISHABLE_KEY` by itself.
 5. Check on the deployment:
@@ -116,6 +116,9 @@ Order, each step only with the owner's explicit go-ahead:
    - choose an @username;
    - try the same username from a second account and see "That username is taken";
    - sign out, and confirm the device's groups are unchanged;
-   - in Business, start a shop with demo data, queue a payout by voice, wait more than 5 minutes, approve, and confirm the PIN is followed by an email code. Approving again within 5 minutes asks only for the PIN.
+   - in Business, start a shop with demo data, queue a payout by voice, wait more than 5 minutes, approve, and confirm the PIN is followed by an email code. Approving again within 5 minutes asks only for the PIN;
+   - under **Team**, invite a second test account's address, sign in as that account, join as staff, and confirm that Approve, the vendor details form, GST and AutoPay are closed to it. Then remove it as the owner, and confirm its device drops the shop within half a minute.
+
+`/api/khata` reads a signed-in account's verified email addresses from Clerk's Backend API with `CLERK_SECRET_KEY` to match staff invitations. No other setting is needed.
 
 Without `UPI_ENCRYPTION_KEY`, sign-in still works and the UPI ID row says UPI IDs aren't set up on this site yet. `/api/profile`, `/api/upi` and `/api/khata` log only a request id, status, stage and time.
