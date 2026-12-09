@@ -379,10 +379,21 @@ body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
 .khata-inbox { margin-bottom:26px; padding:16px 18px; border:1px solid #e7d39a; border-radius:17px; background:#fffcf2; }
 .khata-inbox select { max-width:180px; }
 .khata-inbox .choices { margin:6px 0 0; }
-.khata-toast { position:fixed; left:50%; bottom:96px; z-index:20; transform:translateX(-50%); max-width:min(92vw,460px); margin:0; padding:12px 18px; border-radius:14px; background:#1f3324; color:#fff; font-size:14px; box-shadow:0 12px 32px #0003; }
+.khata-toast { position:fixed; inset:auto; left:50%; bottom:96px; z-index:20; transform:translateX(-50%); max-width:min(92vw,460px); margin:0; border:0; padding:12px 18px; border-radius:14px; background:#1f3324; color:#fff; font-size:14px; box-shadow:0 12px 32px #0003; }
 .settle-flash { animation:settle-flash 1.6s ease-out; }
 @keyframes settle-flash { 0% { background:#d9ecd3; } 100% { background:transparent; } }
 @media (prefers-reduced-motion: reduce) { .settle-flash { animation:none; } }
+.payout-row > div { flex:1; }
+.payout-pick { display:flex; align-items:center; gap:10px; cursor:pointer; }
+.payout-pick input { width:18px; height:18px; margin:0; accent-color:var(--moss); }
+.payout-problem { color:#8a4b00 !important; }
+.pin-form { margin:12px 0 18px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:#f7faf6; }
+.pin-form p { margin:0 0 10px; }
+.pin-actions { display:flex; align-items:center; gap:14px; margin-top:12px; }
+.pin-form input { max-width:160px; letter-spacing:6px; font-size:20px; }
+#khataPayoutsDialog h3 { margin:20px 0 4px; font-size:15px; }
+#payeeForm fieldset { display:flex; gap:16px; margin:10px 0; padding:0; border:0; }
+#payeeForm fieldset label { display:flex; align-items:center; gap:6px; font-weight:500; }
 .pay-page { display:grid; min-height:100vh; place-items:center; padding:20px; }
 .pay-card { width:min(100%,420px); padding:26px; border:1px solid var(--line); border-radius:24px; background:var(--glass, #fff); }
 .pay-card h1 { margin:4px 0 6px; font-size:26px; }

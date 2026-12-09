@@ -1,3 +1,5 @@
+import { isVpa, maskVpa } from './upi.js';
+
 // The mock payment rail (plan section 6.2). It plays a payment aggregator: links to the app's own /pay/ page,
 // signed webhooks (HMAC-SHA256 over "timestamp.body", ±5 minutes), and simulated UTRs that start with SIM so they can
 // never pass for real ones. Real rails are disabled stubs (lib/payments/rail.js); this one never moves money.
@@ -65,4 +67,56 @@ export function parseEvent(rawBody) {
     || !(utr === null || (typeof utr === 'string' && /^[A-Z0-9]{6,35}$/u.test(utr))) || !Number.isSafeInteger(amountPaise) || amountPaise < 1 || amountPaise > 1_000_000_000
     || !(payerVpaMasked === null || (typeof payerVpaMasked === 'string' && payerVpaMasked.length <= 60)) || typeof occurredAt !== 'string' || !Number.isFinite(Date.parse(occurredAt))) throw new Error('Invalid payment event.');
   return { provider, eventId, type, referenceId, utr, amount: amountPaise, payerVpaMasked, occurredAt: new Date(occurredAt).toISOString() };
+}
+
+// ---- Payouts (plan section 6.5).
+export const PAYOUT_EVENT_TYPES = ['payout.processed', 'payout.failed', 'payout.reversed'];
+const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/u;
+// Typed bank or UPI details become a rail token and a masked label. The full account number or UPI ID is handed to
+// the rail only (here: dropped), never saved in the khata or logged.
+export function registerBeneficiary({ kind, vpa, account, ifsc }, bytes = randomBytes) {
+  const ref = `ben_mock_${randomCode(16, BASE32, bytes)}`;
+  if (kind === 'upi') {
+    const id = String(vpa ?? '').trim();
+    if (!isVpa(id)) throw new Error('Enter a UPI ID like name@bank.');
+    return { kind, ref, label: maskVpa(id) };
+  }
+  if (kind !== 'bank') throw new Error('Choose UPI ID or bank account.');
+  const number = String(account ?? '').replace(/\s+/gu, ''), code = String(ifsc ?? '').trim().toUpperCase();
+  if (!/^\d{6,18}$/u.test(number)) throw new Error('An account number is 6–18 digits.');
+  if (!IFSC.test(code)) throw new Error('An IFSC is 11 characters, like ABCD0123456.');
+  return { kind, ref, label: `A/c ••${number.slice(-4)} · ${code}` };
+}
+
+// The payout id is the idempotency key: asking again with the same id returns the payout already created, so a retry
+// after a timeout can't pay twice. shortcut: kept in this page's memory; the server rail (Phase 9) keeps it durably.
+export function createPayoutRail() {
+  const sent = new Map();
+  return {
+    createPayout({ payoutId, amount, mode, beneficiaryRef, fail = false }) {
+      if (sent.has(payoutId)) return { ...sent.get(payoutId), created: false };
+      const payout = { providerPayoutId: `mpo_${payoutId}`.slice(0, 80), payoutId, amount, mode, beneficiaryRef, outcome: fail ? 'failed' : 'processed' };
+      sent.set(payoutId, payout);
+      return { ...payout, created: true };
+    },
+    get size() { return sent.size; },
+  };
+}
+// The rail's notice about a payout: processed (with a SIM UTR), failed, or reversed by the bank after processing.
+export function payoutEvent({ payout, type = payout.outcome === 'failed' ? 'payout.failed' : 'payout.processed', utr = null, now, bytes = randomBytes }) {
+  return {
+    provider: PROVIDER, eventId: `evt_${randomCode(16, BASE32, bytes)}`, type, payoutId: payout.payoutId,
+    utr: type === 'payout.processed' ? simulatedUtr(bytes) : type === 'payout.reversed' ? utr : null, amountPaise: payout.amount,
+    failureReason: type === 'payout.failed' ? 'Beneficiary bank declined (simulated)' : null, occurredAt: now.toISOString(),
+  };
+}
+export function parsePayoutEvent(rawBody) {
+  let value;
+  try { value = JSON.parse(rawBody); } catch { throw new Error('Unreadable payout event.'); }
+  const { provider, eventId, type, payoutId, utr, amountPaise, failureReason, occurredAt } = value ?? {};
+  if (provider !== PROVIDER || typeof eventId !== 'string' || !/^evt_[A-Z0-9]{8,40}$/u.test(eventId) || !PAYOUT_EVENT_TYPES.includes(type)
+    || typeof payoutId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$/u.test(payoutId) || !(utr === null || (typeof utr === 'string' && /^[A-Z0-9]{6,35}$/u.test(utr)))
+    || !Number.isSafeInteger(amountPaise) || amountPaise < 1 || amountPaise > 1_000_000_000 || !(failureReason === null || (typeof failureReason === 'string' && failureReason.length <= 120 && !/\p{Cc}/u.test(failureReason)))
+    || typeof occurredAt !== 'string' || !Number.isFinite(Date.parse(occurredAt))) throw new Error('Invalid payout event.');
+  return { provider, eventId, type, payoutId, utr, amount: amountPaise, failureReason, occurredAt: new Date(occurredAt).toISOString() };
 }

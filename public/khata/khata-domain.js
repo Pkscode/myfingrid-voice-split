@@ -9,8 +9,37 @@ export const ENTRY_TYPES = ['credit_sale', 'payment_received', 'purchase_credit'
 export const METHODS = ['cash', 'upi', 'bank', 'cheque', 'card'];
 export const SOURCES = ['voice', 'manual', 'webhook', 'simulation'];
 export const PARTY_KINDS = ['customer', 'vendor', 'both'];
-// A payout is money the shop plans to send a vendor. It has no ledger effect until it is paid (Phase 6 adds approval).
-export const PAYOUT_STATUSES = ['pending_approval'];
+// Payouts (plan sections 6.5 and 8.4). Voice only queues one (pending_approval). Only the Payouts screen, after the app
+// PIN, approves it; the rail then takes it to processing and on to processed (which saves a payment_made entry) or
+// failed (no ledger change). A processed payout the bank reverses gets a reversal entry. Cancelling is allowed before approval.
+export const PAYOUT_STATUSES = ['pending_approval', 'cancelled', 'approved', 'processing', 'processed', 'failed', 'reversed'];
+export const PAYOUT_MODES = ['upi', 'imps', 'neft'];
+// Saved bank or UPI details (a payee) are typed by the merchant, kept only masked with the rail's token, and wait
+// 24 hours before their first payout. A payout is paid to the payee chosen at approval, never to details in a sentence.
+export const PAYEE_KINDS = ['upi', 'bank'];
+export const COOLOFF_HOURS = 24;
+export const UPI_PAYOUT_MAX = 10_000_000; // ₹1,00,000 per UPI payout
+export const IMPS_PAYOUT_MAX = 50_000_000; // ₹5,00,000 per IMPS payout; larger amounts go by NEFT
+export const DAILY_PAYOUT_CAP = 20_000_000; // ₹2,00,000 approved per India day
+const MOVES = { cancelled: ['pending_approval'], approved: ['pending_approval'], processing: ['approved'], processed: ['processing'], failed: ['approved', 'processing'], reversed: ['processed'] };
+const APPROVAL = ['mode', 'payeeId', 'payeeLabel', 'approvedAt'];
+// What each status carries beyond the queued request; [required, optional].
+const PAYOUT_FIELDS = {
+  pending_approval: [[], []], cancelled: [['closedAt'], []],
+  approved: [APPROVAL, ['batchId']], processing: [[...APPROVAL, 'providerPayoutId'], ['batchId']],
+  processed: [[...APPROVAL, 'providerPayoutId', 'utr', 'entryId', 'closedAt'], ['batchId']],
+  failed: [[...APPROVAL, 'failureReason', 'closedAt'], ['batchId', 'providerPayoutId']],
+  reversed: [[...APPROVAL, 'providerPayoutId', 'utr', 'entryId', 'closedAt'], ['batchId']],
+};
+const PAYEE_LABEL = { bank: /^A\/c ••\d{4} · [A-Z]{4}0[A-Z0-9]{6}$/u, upi: /^[A-Za-z0-9._-]{2}\*{2,6}@[A-Za-z][A-Za-z0-9]{1,63}$/u };
+const PAYEE_REF = /^ben_mock_[A-Za-z0-9]{6,40}$/;
+const PROVIDER_PAYOUT = /^mpo_[A-Za-z0-9:_-]{1,76}$/;
+const HOUR_MS = 3_600_000;
+const indiaDay = instant => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant));
+// The way a payout of this amount can go to this payee, or null when it can't (UPI above ₹1 lakh).
+export const payoutMode = (payee, amount) => payee.kind === 'upi' ? (amount <= UPI_PAYOUT_MAX ? 'upi' : null) : amount <= IMPS_PAYOUT_MAX ? 'imps' : 'neft';
+// The payee a vendor is paid to: the details saved most recently.
+export const payeeFor = (state, partyId) => [...(state.payees ?? [])].reverse().find(p => p.partyId === partyId) ?? null;
 // Collections (plan sections 6.3 and 6.6). A payment request asks a customer to pay open udhaar through a link or QR.
 // A payment event is one provider notification, kept so a repeat changes nothing and unclear money waits in an inbox.
 export const EVENT_TYPES = ['payment.captured', 'link.paid', 'payment.failed', 'refund.processed'];
@@ -47,7 +76,7 @@ function cleanText(value, max, label) {
 }
 
 export function emptyKhata(merchant) {
-  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [], payouts: [], paymentRequests: [], paymentEvents: [] };
+  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [], payouts: [], payees: [], paymentRequests: [], paymentEvents: [] };
 }
 function merchantInput(merchant) {
   if (!merchant || typeof merchant.id !== 'string' || !ID.test(merchant.id) || typeof merchant.isDemo !== 'boolean') fail('invalid', 'Invalid business details.');
@@ -127,23 +156,90 @@ function payoutInput(payout) {
   const { id, partyId, amount, requestedOn, createdAt, source } = payout;
   return { id, partyId, amount, requestedOn, createdAt, source };
 }
-// Bank or UPI details are never part of a payout request; they come from the vendor record when it is paid (Phase 6).
-function addPayout(L, payout, status = 'pending_approval') {
-  const input = payoutInput(payout);
+const instant = value => typeof value === 'string' && INSTANT.test(value) && Number.isFinite(Date.parse(value));
+const PAYOUT_CHECKS = {
+  mode: v => PAYOUT_MODES.includes(v), payeeId: v => typeof v === 'string' && ID.test(v), approvedAt: instant, closedAt: instant, batchId: v => typeof v === 'string' && ID.test(v),
+  payeeLabel: v => typeof v === 'string' && (PAYEE_LABEL.bank.test(v) || PAYEE_LABEL.upi.test(v)), providerPayoutId: v => typeof v === 'string' && PROVIDER_PAYOUT.test(v),
+  utr: v => typeof v === 'string' && UTR.test(v), entryId: v => typeof v === 'string' && ID.test(v),
+  failureReason: v => typeof v === 'string' && v.length >= 1 && v.length <= 120 && !/\p{Cc}/u.test(v),
+};
+// A payout as stored: the queued request, its status, and exactly the fields that status carries.
+function payoutRecord(payout, status) {
   if (!PAYOUT_STATUSES.includes(status)) fail('format', 'Invalid payout status.');
-  if (L.payouts.some(p => p.id === input.id) || L.at.has(input.id)) fail('invalid', 'This payout identifier already exists.');
-  const party = L.parties.get(input.partyId);
+  const [required, optional] = PAYOUT_FIELDS[status], record = { ...payoutInput(payout), status };
+  const extra = Object.keys(payout).filter(key => !(key in record));
+  if (extra.some(key => !required.includes(key) && !optional.includes(key)) || required.some(key => payout[key] === undefined)) fail('invalid', 'Invalid payout details.');
+  for (const key of [...required, ...optional]) {
+    if (payout[key] === undefined) continue;
+    if (!PAYOUT_CHECKS[key](payout[key])) fail('invalid', 'Invalid payout details.');
+    record[key] = payout[key];
+  }
+  return record;
+}
+// Bank or UPI details are never part of a payout request; they come from the saved payee when it is approved.
+function addPayout(L, payout, status = 'pending_approval') {
+  const record = payoutRecord(payout, status);
+  if (L.payouts.some(p => p.id === record.id) || L.at.has(record.id)) fail('invalid', 'This payout identifier already exists.');
+  const party = L.parties.get(record.partyId);
   if (!party) fail('party', 'Choose a saved vendor.');
   if (!KINDS.payable.includes(party.kind)) fail('party', 'Payouts go to vendors.');
-  const record = { ...input, status };
   L.payouts.push(record);
   return record;
 }
+// What must hold for a payout in its status: the payee it was approved for, and the entry its money became.
+function checkPayout(L, p) {
+  if (p.approvedAt) {
+    const payee = L.payees.find(x => x.id === p.payeeId);
+    if (!payee || payee.partyId !== p.partyId || payee.label !== p.payeeLabel) fail('invalid', 'A payout is paid only to its vendor’s saved details.');
+    if (Date.parse(p.approvedAt) - Date.parse(payee.addedAt) < COOLOFF_HOURS * HOUR_MS) fail('cooloff', 'New bank details wait 24 hours before the first payout.');
+    if (payoutMode(payee, p.amount) !== p.mode) fail('invalid', 'This payout amount cannot go by that method.');
+  }
+  if (p.entryId) {
+    const entry = entryOf(L, p.entryId);
+    if (!entry || entry.type !== 'payment_made' || entry.partyId !== p.partyId || entry.amount !== p.amount || entry.utr !== p.utr || (entry.status === 'void') !== (p.status === 'reversed')) fail('invalid', 'A paid payout must point to its own payment entry.');
+  }
+}
+// One step of a payout's life (section 8.4). Statuses never go backwards, and approval is checked against today's cap.
+function updatePayout(L, update) {
+  const index = L.payouts.findIndex(p => p.id === update?.payoutId);
+  if (index < 0) fail('invalid', 'Choose a queued payout.');
+  const current = L.payouts[index];
+  if (!MOVES[update.status]?.includes(current.status)) fail('payout-state', current.status === 'pending_approval' ? 'This payout has not been approved yet.' : `This payout is already ${current.status.replace('_', ' ')}.`);
+  const { payoutId, status, ...fields } = update;
+  const record = payoutRecord({ ...current, ...fields }, status);
+  if (status === 'processed' && L.payouts.some(p => p.entryId === record.entryId)) fail('invalid', 'This payment entry already belongs to a payout.');
+  L.payouts[index] = record;
+  if (status === 'approved') {
+    const payee = L.payees.find(x => x.id === record.payeeId);
+    if (payee && L.payees.some(x => x.partyId === payee.partyId && L.payees.indexOf(x) > L.payees.indexOf(payee))) fail('invalid', 'These bank details were replaced. Review the payout again.');
+    const day = indiaDay(record.approvedAt);
+    const used = L.payouts.reduce((sum, p) => p.approvedAt && p.status !== 'failed' && indiaDay(p.approvedAt) === day ? sum + p.amount : sum, 0);
+    if (used > DAILY_PAYOUT_CAP) fail('cap', `Payouts approved today would pass the daily limit of ${money(DAILY_PAYOUT_CAP)}.`);
+  }
+  checkPayout(L, record);
+  return record;
+}
+function payeeInput(payee) {
+  const { id, partyId, kind, label, ref, addedAt, source } = payee ?? {};
+  if (typeof id !== 'string' || !ID.test(id) || typeof partyId !== 'string' || !ID.test(partyId) || !PAYEE_KINDS.includes(kind) || typeof label !== 'string' || !PAYEE_LABEL[kind].test(label)
+    || typeof ref !== 'string' || !PAYEE_REF.test(ref) || !instant(addedAt)) fail('invalid', 'Invalid bank or UPI details.');
+  // Only typed details: voice, webhooks and simulations can never add or change where money goes.
+  if (source !== 'manual') fail('payee-source', 'Bank and UPI details can only be typed by you on the Payouts screen.');
+  return { id, partyId, kind, label, ref, addedAt, source };
+}
+function addPayee(L, payee) {
+  const input = payeeInput(payee);
+  if (L.payees.some(p => p.id === input.id || p.ref === input.ref)) fail('invalid', 'These bank details are already saved.');
+  const party = L.parties.get(input.partyId);
+  if (!party || !KINDS.payable.includes(party.kind)) fail('party', 'Bank and UPI details are for vendors.');
+  L.payees.push(input);
+  return input;
+}
 
 // ---- Working ledger: a mutable copy used while applying entries in order.
-function working(parties, entries = [], allocations = [], payouts = [], requests = [], events = []) {
+function working(parties, entries = [], allocations = [], payouts = [], requests = [], events = [], payees = []) {
   const L = { parties: new Map(parties.map(p => [p.id, { ...p, aliases: [...p.aliases], roleTags: [...p.roleTags] }])), entries: [], at: new Map(), allocations: allocations.map(a => ({ ...a })), payouts: payouts.map(p => ({ ...p })),
-    requests: requests.map(r => ({ ...r, entryIds: [...r.entryIds] })), events: events.map(e => ({ ...e })) };
+    requests: requests.map(r => ({ ...r, entryIds: [...r.entryIds] })), events: events.map(e => ({ ...e })), payees: payees.map(p => ({ ...p })) };
   for (const e of entries) { L.at.set(e.id, L.entries.length); L.entries.push({ ...e, ...(e.targets ? { targets: [...e.targets] } : {}) }); }
   return L;
 }
@@ -278,7 +374,6 @@ function addRequest(L, request) {
 function eventInput(event) {
   if (!event || typeof event !== 'object') fail('invalid', 'Invalid payment event.');
   const { eventId, provider, type, referenceId, utr, amount, payerVpaMasked, occurredAt, receivedAt, status, tier, entryId, partyId } = event;
-  const instant = value => typeof value === 'string' && INSTANT.test(value) && Number.isFinite(Date.parse(value));
   if (typeof eventId !== 'string' || !ID.test(eventId) || !PROVIDERS.includes(provider) || !EVENT_TYPES.includes(type) || !EVENT_STATUSES.includes(status)
     || !(referenceId === null || (typeof referenceId === 'string' && REFERENCE.test(referenceId))) || !(utr === null || (typeof utr === 'string' && UTR.test(utr)))
     || !Number.isSafeInteger(amount) || amount < 1 || amount > MAX_AMOUNT || !(payerVpaMasked === null || (typeof payerVpaMasked === 'string' && payerVpaMasked.length <= 60 && !/\p{Cc}/u.test(payerVpaMasked)))
@@ -320,16 +415,17 @@ function addParty(L, input, version = 1) {
   L.parties.set(input.id, { ...input, balance: 0, version });
 }
 
-// One save: 0–5 new customers/vendors, then up to 5 entries, payouts, payment requests, events and event updates,
-// applied atomically in that order.
+// One save: 0–5 new customers/vendors, then up to 5 entries, payouts, payees, payment requests, events, event updates
+// and payout updates, applied atomically in that order.
 function run(state, request, checkVersions) {
   if (!request || typeof request.requestId !== 'string' || !ID.test(request.requestId)) fail('expired', 'This preview expired. Please start again.');
   const drafts = request.entries ?? [], newParties = request.newParties ?? [], payouts = request.payouts ?? [];
   const asks = request.paymentRequests ?? [], events = request.events ?? [], updates = request.eventUpdates ?? [];
-  const lists = [drafts, newParties, payouts, asks, events, updates];
+  const payees = request.payees ?? [], moves = request.payoutUpdates ?? [];
+  const lists = [drafts, newParties, payouts, asks, events, updates, payees, moves];
   if (!lists.every(list => Array.isArray(list) && list.length <= 5) || lists.every(list => !list.length)) fail('invalid', 'A khata save has 1–5 entries.');
   if (!Number.isSafeInteger(state.revision + 1)) fail('limit', 'Khata revision limit reached. Export your data.');
-  const L = working(state.parties, state.entries, state.allocations, state.payouts, state.paymentRequests ?? [], state.paymentEvents ?? []);
+  const L = working(state.parties, state.entries, state.allocations, state.payouts, state.paymentRequests ?? [], state.paymentEvents ?? [], state.payees ?? []);
   const before = new Map(state.parties.map(p => [p.id, p]));
   for (const party of newParties) addParty(L, partyInput(party));
   const touched = [...new Set(drafts.map(d => d?.partyId).filter(id => before.has(id)))];
@@ -337,9 +433,13 @@ function run(state, request, checkVersions) {
   if (checkVersions) for (const id of touched) if (request.expectedVersions?.[id] !== before.get(id).version) fail('conflict', 'Balance changed since preview. Review again.');
   const created = drafts.map(draft => applyEntry(L, draft));
   const queued = payouts.map(payout => addPayout(L, payout));
+  for (const payee of payees) addPayee(L, payee);
   for (const ask of asks) addRequest(L, ask);
   for (const event of events) addEvent(L, event);
   for (const update of updates) updateEvent(L, update);
+  for (const move of moves) updatePayout(L, move);
+  // A payout's payment is undone only by the bank's reversal notice, which updates the payout in the same save.
+  for (const entry of created) if (entry.type === 'reversal' && L.payouts.some(p => p.entryId === entry.reversesId && p.status !== 'reversed')) fail('reversal', 'This payment came from a payout. Only the bank’s reversal notice can undo it.');
   for (const id of touched) L.parties.get(id).version += 1;
   return { L, created, queued, touched, expectedVersions, before };
 }
@@ -347,7 +447,7 @@ function run(state, request, checkVersions) {
 export function commitKhata(state, request) {
   if (Array.isArray(state.applied) && state.applied.includes(request?.requestId)) return state; // a retried save does not post twice
   const { L } = run(state, request, true);
-  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts, paymentRequests: L.requests, paymentEvents: L.events };
+  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts, payees: L.payees, paymentRequests: L.requests, paymentEvents: L.events };
 }
 
 // What a save would do, without saving: the entries as they would be stored, their settlements, balances before
@@ -368,11 +468,11 @@ export function previewKhata(state, request) {
 
 // Saved values must be reproducible: replay every entry from zero and compare with what was stored.
 export function validateKhataState(state) {
-  const keys = ['allocations', 'applied', 'entries', 'merchant', 'parties', 'paymentEvents', 'paymentRequests', 'payouts', 'revision', 'schema'];
+  const keys = ['allocations', 'applied', 'entries', 'merchant', 'parties', 'payees', 'paymentEvents', 'paymentRequests', 'payouts', 'revision', 'schema'];
   if (!state || typeof state !== 'object' || canonicalJson(Object.keys(state).sort()) !== canonicalJson(keys) || state.schema !== KHATA_SCHEMA || !Number.isSafeInteger(state.revision) || state.revision < 0
     || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && ID.test(id)) || new Set(state.applied).size !== state.applied.length
     || !Array.isArray(state.parties) || state.parties.length > 1000 || !Array.isArray(state.entries) || state.entries.length > 20000 || !Array.isArray(state.allocations) || !Array.isArray(state.payouts) || state.payouts.length > 5000
-    || !Array.isArray(state.paymentRequests) || state.paymentRequests.length > 5000 || !Array.isArray(state.paymentEvents) || state.paymentEvents.length > 20000) fail('format', 'Saved khata has an unsupported format.');
+    || !Array.isArray(state.payees) || state.payees.length > 1000 || !Array.isArray(state.paymentRequests) || state.paymentRequests.length > 5000 || !Array.isArray(state.paymentEvents) || state.paymentEvents.length > 20000) fail('format', 'Saved khata has an unsupported format.');
   if (canonicalJson(merchantInput(state.merchant)) !== canonicalJson(state.merchant)) fail('format', 'Saved business details are invalid.');
   const L = working([]);
   for (const party of state.parties) {
@@ -381,10 +481,14 @@ export function validateKhataState(state) {
     addParty(L, input, party.version);
   }
   for (const entry of state.entries) applyEntry(L, entry);
+  for (const payee of state.payees) addPayee(L, payee);
   for (const payout of state.payouts) addPayout(L, payout, payout?.status);
+  for (const payout of L.payouts) checkPayout(L, payout);
+  const paid = L.payouts.filter(p => p.entryId).map(p => p.entryId);
+  if (new Set(paid).size !== paid.length) fail('format', 'Two payouts point to the same payment.');
   for (const request of state.paymentRequests) addRequest(L, request);
   for (const event of state.paymentEvents) addEvent(L, event);
-  if (canonicalJson(L.entries) !== canonicalJson(state.entries) || canonicalJson(L.allocations) !== canonicalJson(state.allocations) || canonicalJson(L.payouts) !== canonicalJson(state.payouts)
+  if (canonicalJson(L.entries) !== canonicalJson(state.entries) || canonicalJson(L.allocations) !== canonicalJson(state.allocations) || canonicalJson(L.payouts) !== canonicalJson(state.payouts) || canonicalJson(L.payees) !== canonicalJson(state.payees)
     || canonicalJson(L.requests) !== canonicalJson(state.paymentRequests) || canonicalJson(L.events) !== canonicalJson(state.paymentEvents)) fail('format', 'Saved khata entries do not match their amounts.');
   for (const party of state.parties) if (L.parties.get(party.id).balance !== party.balance) fail('format', 'Saved balances do not match the entries.');
   return state;

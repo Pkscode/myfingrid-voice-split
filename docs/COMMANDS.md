@@ -182,3 +182,14 @@ AI error codes in Business mode: K1 unreadable result, K2 the entry's words were
 | Open the pay link in another tab → **Pay (simulated)** | Same as Full payment; the first tab updates by itself |
 
 Every simulated payment is a signed event with a UTR starting `SIM`. Nothing reaches a bank or UPI app.
+
+### Vendor payouts (simulated)
+
+| Say, type or tap | Result on the demo shop |
+|---|---|
+| Distributor ko 25,000 settle karna hai | Preview: payout ₹25,000 to ABC Distributors · A/c ••4321 · IMPS (saved details). Good to go queues it; nothing is paid |
+| approve payout / payout manzoor karo | "Voice can't approve or send money…"; nothing changes |
+| Aaj saare distributors ko settle karo | Opens Payouts with ABC Distributors' dues not yet in a payout; tap Queue |
+| Khata home → **Open Payouts** → **Approve & send** | Asks for the app PIN (set it the first time), then sends to the simulated bank; ABC goes from Dena ₹30,000 to ₹5,000 |
+| Payouts → tick **The next payout fails at the bank**, then approve | Failed · Beneficiary bank declined (simulated); the khata is unchanged |
+| Payouts → **Vendor bank and UPI details** | Add a UPI ID or bank account for a vendor; usable after 24 hours |

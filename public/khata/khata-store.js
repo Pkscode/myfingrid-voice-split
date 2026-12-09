@@ -1,5 +1,5 @@
 import { commitKhata, validateKhataState, KhataError } from './khata-domain.js';
-import { seedKhata } from './khata-seed.js';
+import { seedKhata, demoPayees } from './khata-seed.js';
 
 // LocalKhataStore: the Business khata on this device (plan section 5.7, step 6).
 // Like the personal ledger, the fictional demo is not written until the first save.
@@ -7,9 +7,15 @@ import { seedKhata } from './khata-seed.js';
 // vendors it touches are unchanged (their versions match the preview); otherwise it stops with fresh data to review.
 export const KHATA_KEY = 'myfingrid-voice-split:khata:v1';
 const STORAGE_FAILED = 'Could not save on this device. Storage may be full or blocked. Your preview is still here; nothing was saved.';
-// Khatas saved before a list existed gain it empty; nothing else changes.
-const LISTS = ['payouts', 'paymentRequests', 'paymentEvents'];
-const upgrade = state => state && typeof state === 'object' && !Array.isArray(state) ? { ...state, ...Object.fromEntries(LISTS.filter(key => !(key in state)).map(key => [key, []])) } : state;
+// Khatas saved before a list existed gain it empty; nothing else changes. The demo shop also gains its vendors' saved
+// payout details (Phase 6), so the payout demo works without resetting.
+const LISTS = ['payouts', 'paymentRequests', 'paymentEvents', 'payees'];
+const upgrade = (state, now) => {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return state;
+  const next = { ...state, ...Object.fromEntries(LISTS.filter(key => !(key in state)).map(key => [key, []])) };
+  if (!('payees' in state) && state.merchant?.isDemo === true && Array.isArray(state.parties)) next.payees = demoPayees(state.parties, now);
+  return next;
+};
 
 export class LocalKhataStore {
   constructor(storage, now = () => new Date()) {
@@ -20,7 +26,7 @@ export class LocalKhataStore {
     let raw;
     try {
       raw = this.storage.getItem(KHATA_KEY);
-      this.state = raw === null ? seedKhata(this.now()) : validateKhataState(upgrade(JSON.parse(raw)));
+      this.state = raw === null ? seedKhata(this.now()) : validateKhataState(upgrade(JSON.parse(raw), this.now()));
       this.raw = raw; this.recoveryRaw = undefined; this.error = null;
     } catch {
       // The saved copy stays untouched for recovery; saving is paused until it is reset.

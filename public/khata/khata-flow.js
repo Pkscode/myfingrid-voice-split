@@ -2,7 +2,8 @@ import { money } from '../domain.js';
 import { matchNames } from '../name-match.js';
 import { modeCommand } from '../mode.js';
 import { parseKhata, isCompleteKhata, khataAmounts, isKhataConfirm, isKhataCancel, methodIn, prepareKhataText } from './khata-parse.js';
-import { previewKhata, outstanding, KhataError, METHODS } from './khata-domain.js';
+import { previewKhata, outstanding, KhataError, METHODS, payeeFor, payoutMode } from './khata-domain.js';
+import { MODE_LABELS } from './payouts.js';
 import { addDays, parseDue, resolveDue } from './due-dates.js';
 import { khataContext } from './khata-fields.js';
 import { amountWords, LARGE_AMOUNT, ENTRY_LABELS, METHOD_LABELS, shortDate } from './khata-words.js';
@@ -20,6 +21,17 @@ const INTENT_CHOICES = [
   ['credit_sale', 'Udhaar diya (sold on credit)'], ['payment_received', 'Payment aaya (received)'], ['purchase_credit', 'Maal liya udhaar (bought on credit)'],
   ['payment_made', 'Payment kiya (paid a supplier)'], ['payout_request', 'Dena hai (queue a payout)'],
 ];
+// A spoken approval is refused (plan section 6.5): it is not a second factor and could be replayed or imitated.
+const APPROVE = /\b(?:approve[ds]?|approval|manzoo?r|manjoo?r|sanction|authori[sz]e)\b|मंज़ूर|मंजूर|अप्रूव/iu;
+const APPROVE_REFUSED = 'Voice can’t approve or send money. Open Payouts and approve with your app PIN; a spoken “approve” could be replayed or imitated.';
+// “Aaj saare distributors ko settle karo”: every vendor (or every vendor with that role) with dues, as a batch to
+// review on the Payouts screen. No amount, so it is never an ordinary entry.
+export function batchSettle(text, parties) {
+  const words = prepareKhataText(text).toLowerCase();
+  if (/\d/u.test(words) || !/\b(?:saare|saari|sabhi|sab|all|every)\b/u.test(words) || !/\b(?:settle|pay|payment|chuka\w*)\b/u.test(words)) return null;
+  const roleTag = [...new Set(parties.filter(p => p.kind !== 'customer').flatMap(p => p.roleTags))].find(tag => new RegExp(`\\b${tag}(?:s|on)?\\b`, 'u').test(words)) ?? null;
+  return roleTag || /\b(?:vendors?|suppliers?|wholesalers?)\b/u.test(words) ? { roleTag } : null;
+}
 const DUE_CHOICES = [['days:7', 'In 7 days'], ['days:15', 'In 15 days'], ['month_end', 'End of this month'], ['none', 'No due date']];
 // A short spoken answer to “what happened?”, by tense.
 function intentAnswer(text) {
@@ -58,7 +70,7 @@ export class KhataFlow {
     return !isCompleteKhata(parseKhata(text));
   }
   interpretationContext() { return khataContext(); }
-  control(text) { return isKhataCancel(text) || isKhataConfirm(text) || Boolean(modeCommand(text)); }
+  control(text) { return isKhataCancel(text) || isKhataConfirm(text) || Boolean(modeCommand(text)) || APPROVE.test(text) || Boolean(batchSettle(text, this.state.parties)); }
 
   // Speech with a ticket. Unclear or unknown confidence keeps the words for review unless they make a full preview.
   receiveSpeech(text, confidence, ticket) {
@@ -84,6 +96,11 @@ export class KhataFlow {
     text = text.trim();
     // Cancel drops the draft; the dialog stays ready for the next entry.
     if (isKhataCancel(text)) { this.reset('Cancelled. Nothing was saved. Say or type the next entry.'); this.invalidate(); return { cancel: true }; }
+    // Never a confirmation either: an open payout preview stays as it is.
+    if (APPROVE.test(text)) {
+      if (this.dirty) { this.message = APPROVE_REFUSED; this.detail = 'Nothing was approved. Your entry is kept.'; } else { this.reset(APPROVE_REFUSED); this.detail = 'Nothing was approved or sent.'; }
+      return { refused: 'approve' };
+    }
     if (isKhataConfirm(text)) {
       if (this.phase === 'preview' && ticket.phase === 'preview' && ticket.revision === this.revision && !this.pending && !this.unverified && !unclear) return this.confirm();
       this.message = this.unverified || unclear ? 'Check the words, then tap “Words are correct · Good to go”.' : 'Nothing to save yet. Finish the entry first.';
@@ -111,6 +128,8 @@ export class KhataFlow {
     return this.begin(text, unclear);
   }
   begin(text, unclear) {
+    const batch = unclear ? null : batchSettle(text, this.state.parties);
+    if (batch) { this.reset('Vendor dues are listed on the Payouts screen. Check them, then tap Queue. Approving still needs your app PIN.'); this.detail = 'Nothing was saved.'; return { payouts: batch }; }
     const command = parseKhata(text);
     if (!command || command.intent === 'unknown') {
       if (unclear) return this.hold(text);
@@ -367,12 +386,19 @@ export class KhataFlow {
       date: request.entries[0]?.occurredOn && request.entries[0].occurredOn !== this.today ? shortDate(request.entries[0].occurredOn) : null,
       discount: d.settle === 'discount' ? money(request.entries[1].amount) : null, settled: settled ? money(settled) : null, advance: advance ? money(advance) : null,
       balance: after ? { before: after.before, after: after.after } : null,
-      payout: d.intent === 'payout_request', words: d.words,
+      payout: d.intent === 'payout_request', payee: d.intent === 'payout_request' ? this.payeeText(party, d.amount) : null, words: d.words,
     };
     this.phase = 'preview'; this.question = null; this.revision++;
     this.message = d.intent === 'payout_request' ? 'Check the payout request. It needs approval on the Payouts screen before any money moves.' : 'Check the entry, then tap Good to go.';
     this.detail = '';
     return { preview: true };
+  }
+  // Where the money would go, from the vendor's saved details only; the sentence never supplies bank details.
+  payeeText(party, amount) {
+    const payee = party && !this.d.newParty ? payeeFor(this.state, party.id) : null;
+    if (!payee) return 'No saved bank or UPI details yet. Add them on Payouts before approval.';
+    const mode = payoutMode(payee, amount);
+    return `${payee.label} · ${mode ? MODE_LABELS[mode] : 'over the UPI limit, needs bank details'} (saved details)`;
   }
   confirm(fromButton = false) {
     if (this.phase !== 'preview' || !this.preview || this.wordsChanged || this.pending) return {};
