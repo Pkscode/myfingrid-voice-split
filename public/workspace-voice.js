@@ -36,6 +36,21 @@ function groupParts(name,names){
   const expenseText=boundary<0?'':trim(names.slice(boundary)).replace(/^(?:and then|then|and|aur|फिर|और)\s+/iu,'').replace(/^(?:(?:I|we)\s+)?(?:need|want|have|would like)\s+to\s+(?=(?:add|track|record|log)\b)/iu,'');
   return {kind:'group',name:trim(name),names:boundary<0?names:names.slice(0,boundary),expenseText};
 }
+// The name comes before the verb (“Goa trip naam ka group banao”) or after it (“group banega Bengaluru ka”). Members may
+// follow usme/isme/jisme: “usme Priya aur Rahul honge”, or “usme mera aur Tyagi ka flight booking…”, where the same
+// people also stay in the expense words.
+function hindiGroup(before,rest){
+  let name=before;
+  for(let previous;previous!==name;)name=(previous=name).replace(/^(?:ek|एक)\s+|(?:^|\s+)(?:naya|nayaa|nai|naii|new|naam\s+ka|nam\s+ka|ka|ke\s+liye|wala|vala|नया|नई|नाम\s+का|का|के\s+लिए|वाला)$/iu,'').trim();
+  if(!name){
+    const after=rest.match(/^(?:(?:jiska|jisaka|जिसका)\s+(?:naam|नाम)\s+)?([^\s,.!।]+(?:\s+(?!(?:aur|और)(?:\s|$))[^\s,.!।]+){0,3})\s+(?:naam\s+(?:ka|se)|ke\s+liye|ka|नाम\s+(?:का|से)|के\s+लिए|का)(?=[\s.,!।]|$)[.,!।]?\s*(.*)$/iu);
+    if(after){name=after[1];rest=after[2];}
+  }
+  rest=trim(rest||'').replace(/^(?:aur|और)\s+/iu,'');
+  const members=rest.match(/^(?:usa?me[ni]*|us\s+mein|isa?me[ni]*|is\s+mein|jisa?me[ni]*|jis\s+mein|उसमें|इसमें|जिसमें)\s+(.+?)\s+(?:(honge|hain|rahenge|hai|ko\s+(?:add\s+karo|jodo)|होंगे|हैं|रहेंगे|को\s+जोड़ो)|(ka|ke|ki|का|के|की))(?=[\s.,!।]|$)[.,!।]?\s*(.*)$/iu);
+  if(!members)return groupParts(name,rest);
+  return {kind:'group',name:trim(name),names:members[1],expenseText:trim(members[2]?members[4]:`${members[1]} ${members[3]} ${members[4]}`)};
+}
 export function workspaceIntent(text){
   const value=trim(text).replace(/^(?:(?:so|okay|ok|well)[,\s]+)+/iu,'').replace(/^(?:(?:(?:I\s+)?want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
   const mode=modeCommand(value);
@@ -51,8 +66,9 @@ export function workspaceIntent(text){
   // Speech can omit the opening verb; a group name plus an explicit member list still needs review.
   m=value.match(/^(?:a\s+)?group\s+(?:(?:called|named)\s+)?(.+?)\s+(?:with|including)\s+(.+)$/iu);
   if(m)return groupParts(m[1],m[2]);
-  m=value.match(/^(.*?)\s*(?:naam\s+ka\s+|नाम\s+का\s+)?(?:group|ग्रुप|समूह)\s+(?:banao|bana do|बनाओ|बना दो)(?:[.!।]\s*|\s+)?(.*)$/iu);
-  if(m)return groupParts(m[1].replace(/\s*(?:naam ka|नाम का)$/iu,''),m[2]||'');
+  // Hindi and Hinglish, in any tense: “Goa trip naam ka group banao”, “ek naya group banega Bengaluru ka”, “नया ग्रुप बनाना है”.
+  m=value.match(/^(.*?)\s*(?:group|ग्रुप|समूह)\s+(?:ban(?:aa?|e)[\p{L}\p{M}]*|बन[\p{L}\p{M}]*)(?:\s+(?:do|lo|hai|hain|dijiye|दो|लो|है|हैं|दीजिए))?(?:[.!।,]\s*|\s+|$)(.*)$/iu);
+  if(m)return hindiGroup(m[1],m[2]);
   m=value.match(/^(?:add|include)\s+(.+?)\s+to\s+(?:the\s+)?(?:group\s+)?(.+)$/iu);
   if(m&&!/\b(?:transaction?|expense)\b/iu.test(m[1]))return {kind:'members',names:m[1],target:trim(m[2])};
   m=value.match(/^(.+?)\s+(?:mein|me|में)\s+(.+?)\s+(?:ko\s+|को\s+)?(?:add karo|jodo|जोड़ो|शामिल करो)$/iu);
@@ -66,12 +82,14 @@ export function workspaceIntent(text){
   if(/^(?:correct|change|edit|update)\b|^(?:सुधारो|बदलो)/iu.test(value))return {kind:'correction',text:value};
   return {kind:isBalanceQuery(text)||/\b(?:paid|pay|spent|covered|bill|cost|split|expense|kharcha|kharch|maine|mene)\b|खर्च|दिए|दिया|बांट|बाँट|\d/u.test(clean(text))?'expense':'unknown'};
 }
+const NEW_GROUP='new-group',EXPENSE_ROUTES=['expense','aiExpense','aiBatch'];
 const confirmations={group:/^(?:confirm group|group save karo|ग्रुप सेव करो)$/iu,members:/^(?:confirm members|members save karo|सदस्य सेव करो)$/iu};
 const words={
   welcome:['What would you like to do? Create a group, add members, add an expense or check balances.','क्या करना है? ग्रुप बनाएं, सदस्य जोड़ें, खर्च जोड़ें या बैलेंस देखें।','Kya karna hai? Group banaiye, members ya kharcha add kariye, ya balance dekhiye.'],
   groupName:['What should the group be called?','ग्रुप का नाम क्या रखें?','Group ka naam kya rakhein?'],
   members:['Who should be added? Say full names separated by “and”.','किसे जोड़ना है? पूरे नाम बोलें।','Kisko add karna hai? Poore naam boliye.'],
   group:['Which group?','कौन सा ग्रुप?','Kaunsa group?'],
+  groupOrNew:['Which group? Or choose New group.','कौन सा ग्रुप? या नया ग्रुप (New group) चुनें।','Kaunsa group? Ya New group chuniye.'],
   review:['Review the group and names, then confirm.','ग्रुप और नाम जांचें, फिर पुष्टि करें।','Group aur naam jaanchiye, phir confirm kariye.'],
   unknown:['Say a group name from the list, or type it.','सूची से ग्रुप का नाम बोलें या लिखें।','List se group ka naam boliye ya type kariye.']
 };
@@ -277,7 +295,20 @@ export class WorkspaceFlow extends VoiceFlow {
     if(this.mode==='expense')return super.choose(value);return this.submit(value);
   }
   findGroup(text){const exact=this.groups.find(g=>g.id===text||clean(g.name)===clean(text));if(exact)return exact;const found=mentionedGroups(text,this.groups);return found.length===1?found[0]:null;}
-  askGroup(intent){this.routeIntent=intent;this.mode='target';this.phase='clarification';this.say('group');this.actionChoices=this.groups.map(g=>({label:g.name,value:g.id}));return {};}
+  askGroup(intent){
+    const canCreate=EXPENSE_ROUTES.includes(intent.kind);
+    this.routeIntent=intent;this.mode='target';this.phase='clarification';this.say(canCreate?'groupOrNew':'group');
+    this.actionChoices=[...this.groups.map(g=>({label:g.name,value:g.id})),...(canCreate?[{label:'New group',value:NEW_GROUP}]:[])];return {};
+  }
+  // “New group” on the which-group question: ask the new group's name and members, then the same words become its
+  // first expense (one combined preview, as when the command itself creates the group).
+  newGroupFor(intent){
+    this.actionChoices=[];this.mode='group';this.operation={kind:'group',requestId:this.requestId,name:'',memberNames:[]};
+    this.aiBatch=intent.kind==='aiBatch'?intent.proposal.expenses:null;this.aiExpense=intent.kind==='aiExpense'?intent.proposal.expense:null;
+    if(intent.kind!=='expense')this.aiText=intent.text;
+    this.expenseText=intent.text;
+    return this.updateAction('','');
+  }
   routeTo(intent,group){
     this.groupId=group.id;this.actorId=this.actors.get(group.id)||null;this.contextGroup=true;this.actionChoices=[];
     if(['open','simplify'].includes(intent.kind)){this.mode='route';this.phase='entry';this.say('welcome');return {navigate:intent.kind,groupId:group.id};}
@@ -362,6 +393,7 @@ export class WorkspaceFlow extends VoiceFlow {
       return this.updateAction(this.actionField==='name'?text:this.operation.name,this.actionField==='members'?text:this.operation.memberNames);
     }
     if(this.mode==='target'){
+      if(EXPENSE_ROUTES.includes(this.routeIntent?.kind)&&(text===NEW_GROUP||/^(?:new group|nay?aa? group|नया ग्रुप)$/iu.test(clean(text))))return this.newGroupFor(this.routeIntent);
       if(workspaceIntent(text).kind==='group'){this.mode='route';this.phase='entry';this.actionChoices=[];return this.submit(text,ticket,skipGroup);}
       const group=this.findGroup(text);if(!group){this.say('unknown');return {};}
       return this.routeTo(this.routeIntent,group);
