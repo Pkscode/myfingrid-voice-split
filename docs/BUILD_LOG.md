@@ -613,6 +613,7 @@ Owner request: read “maine” as the payer after a group name. Stacked on #20.
 - `npm run check` passed; `npm test` passed (377).
 - Checked in the browser by typing the sentence in Flatmates: after choosing Priya as Adding as, the review shows chai, ₹150, paid by Priya, ₹75 each for Rahul Sharma and Priya.
 - Not changed: a named payer after a group name (“Flatmates mein Rahul Sharma ne …”) still asks who paid, as before.
+
 ## Clear incoming and outgoing balances — 10 December 2026
 
 Owner request: make money owed to you and money you owe easy to tell apart, with labels and signs as well as colour, without changing the calculations.
