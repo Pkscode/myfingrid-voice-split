@@ -7,6 +7,7 @@ A five-minute walk-through for the Scaler Whispr demo, plus the drills to rehear
 - [ ] Chrome on the demo laptop, microphone allowed for the site, volume of notifications off.
 - [ ] Open the app in a fresh window (a private window starts with clean fictional demo data).
 - [ ] Server khata on? (Only after the owner's setup in [HOSTING.md](HOSTING.md#server-khata-phase-9).) Open **Business** once so the demo shop reaches the cloud, and have the phone on the same page's Wi-Fi with a QR scanner ready.
+- [ ] Turn GST on in that window: **Business** → **GST settings & summary** → **Use demo GSTIN** → **Turn on GST**. A fresh window starts with GST off, and then the GST line below previews ₹15,000 with "Not recorded: GST is off" instead of ₹17,700.
 - [ ] Press and release the Voice button once. This wakes the AI function, so the first real command doesn't wait for a cold start.
 - [ ] Type-instead is the backup for every step below: the same words give the same preview.
 - [ ] Optional AutoPay step: the day before, on the demo laptop's browser, open Ramesh → **Collect** → AutoPay ₹2,000 with the debit day set to the demo date → **Customer approves** → **Send pre-debit notice**. The debit can run only 24 hours after the notice, so set it up at least a day ahead (and earlier in the day than the demo slot). Use a normal window, not a private one, so the khata is still there. **Reminders for today** shows Ramesh 7 days overdue only on the day the demo shop is created; a day later it shows Sharma Traders due in 2 days.
@@ -34,6 +35,8 @@ A five-minute walk-through for the Scaler Whispr demo, plus the drills to rehear
 | **Open Payouts** → tick → **Approve & send** → app PIN | The simulated bank run and the "Paid against dues" entry |
 | **Speak summary** on Aaj Ka Hisaab | Read aloud only because it was tapped |
 | Optional: Ramesh's ledger → **Collect** → AutoPay → **Run debit: paid** | ₹2,000 settles Ramesh's oldest udhaar (UTR SIM…); above ₹15,000 the notice would have sent a pay link instead |
+
+Every spoken line in both tables is run word for word by test/demo-readiness.test.js (suite D) with AI off, so these previews come from the rule parser alone and don't depend on Groq or the network. Words outside these tables may need AI or a follow-up question.
 
 **3. Close (30 seconds).** Every save needed a preview and Good to go; the model only copies words and never computes shares; no money moved.
 

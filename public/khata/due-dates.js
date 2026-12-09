@@ -117,6 +117,10 @@ function count(word) {
   } catch { return null; }
 }
 
+// “4.5” is a day and month only without a multiplier or rupee cue: “4.5k”, “4.5 hazaar”, “2.5 lakh” and “₹99.50” are money.
+export const decimalMoney = (phrase, before, after) => /^\d{1,2}\.\d{1,2}$/u.test(phrase)
+  && (/^\s*(?:k(?![\p{L}\p{N}])|hazaa?r|thousand|lakh|lac|crore|sau|hundred|rupaye|rupaya|rupees?|rs(?![\p{L}]))/iu.test(after) || /(?:₹|\brs\.?|\binr)\s*$/iu.test(before));
+
 // Finds a due phrase: {phraseText, kind, n} for the schema's due object, {phraseText, kind:null, ask} when the app
 // must ask (festivals), or null when nothing in the words is a due date.
 export function parseDue(text) {
@@ -126,6 +130,7 @@ export function parseDue(text) {
       const phraseText = m[0].trim();
       if (rule.ask) return { phraseText, kind: null, n: null, ask: rule.ask };
       if (rule.check && !rule.check(phraseText)) continue;
+      if (rule.kind === 'absolute') { const at = m.index + m[0].indexOf(phraseText); if (decimalMoney(phraseText, text.slice(0, at), text.slice(at + phraseText.length))) continue; }
       if (rule.kind === 'month_end') return { phraseText, kind: 'month_end', n: m[1] || m[2] ? 1 : null };
       if (rule.kind === 'absolute') return { phraseText, kind: 'absolute', n: null };
       const n = rule.n ?? count(m[1] ?? m[2]);

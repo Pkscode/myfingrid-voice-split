@@ -6,7 +6,7 @@ import { verifyWebhook, parsePayoutEvent, isSimulated } from './mock-rail.js';
 // commit. Voice only queues; approval happens on the Payouts screen after the app PIN (pin.js), never by voice.
 export const MODE_LABELS = { upi: 'UPI', imps: 'IMPS', neft: 'NEFT' };
 export const BATCH_MAX = 5;
-const LIVE = ['pending_approval', 'approved', 'processing'];
+export const LIVE = ['pending_approval', 'approved', 'processing'];
 const indiaDay = instant => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instant));
 const indiaTime = instant => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(instant));
 const safeId = (prefix, id) => `${prefix}-${id}`.slice(0, 80);

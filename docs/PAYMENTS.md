@@ -18,7 +18,7 @@ Collect ₹X ─▶ pay link (KH reference, 32-char token, 7 days) ─▶ QR / W
 | Where it is matched | reconcile.js in the browser | The same reconcile.js on the server (`/api/webhooks/mock`) |
 | How the merchant's screen updates | Browser storage event between tabs | Realtime news of a new version, then a fresh read |
 
-**Matching:** only an exact link reference settles on its own (T1). A repeated UTR is a duplicate (T2). A spoken payment of the same amount gets the UTR attached (T3). A single customer whose balance equals the amount is a suggestion the merchant taps (T4). Anything else waits in Unidentified receipts (T5). See [Collections and auto-settlement](KHATA.md#collections-and-auto-settlement-phase-5).
+**Matching:** only an exact link reference settles on its own (T1), and only while that link is open, for no more than it still has due. A repeated UTR is a duplicate (T2). A spoken payment of the same amount gets the UTR attached (T3). A single customer whose balance equals the amount is a suggestion the merchant taps (T4). Anything else waits in Unidentified receipts (T5). See [Collections and auto-settlement](KHATA.md#collections-and-auto-settlement-phase-5).
 
 **Reminders** are WhatsApp and SMS links that open the merchant's own app. The app never sends a message.
 
