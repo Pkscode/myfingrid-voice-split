@@ -31,3 +31,53 @@ export const romanize=text=>digits(text).normalize('NFC').replace(/[\u0900-\u096
 export function toHinglish(text){
   return numericAmounts(romanize(text));
 }
+
+// The other way, for the “हिंदी” line under your words: Latin letters to Devanagari. Common Hinglish words come from
+// this list; any other word (mostly names) is spelled letter by letter, so it can be approximate. Display only: the
+// app still reads the Latin words, and nothing here changes what is parsed or saved.
+// shortcut: a word list plus phonetic rules, not a transliteration model; widen the list when a common word reads badly.
+const hindiWords=Object.fromEntries(`main:मैं mai:मैं maine:मैंने mene:मैंने mera:मेरा mere:मेरे meri:मेरी mujhe:मुझे hum:हम ham:हम humne:हमने hamne:हमने
+abhi:अभी ab:अब aaj:आज kal:कल ek:एक do:दो teen:तीन char:चार chaar:चार trip:ट्रिप tour:टूर per:पर par:पर pe:पे ja:जा jaa:जा
+raha:रहा rahe:रहे rahi:रही hun:हूँ hu:हूँ hoon:हूँ hain:हैं hai:है tha:था the:थे thi:थी ke:के ki:की ka:का ko:को se:से
+sath:साथ saath:साथ sang:संग uske:उसके usake:उसके uska:उसका iske:इसके isake:इसके unke:उनके liye:लिए lie:लिए naya:नया nayaa:नया nayi:नई
+group:ग्रुप banega:बनेगा banegaa:बनेगा banao:बनाओ banana:बनाना bana:बना aur:और mein:में me:में kharcha:खर्चा kharchaa:खर्चा kharch:खर्च
+kharche:खर्चे hua:हुआ huaa:हुआ hui:हुई jo:जो yani:यानी yaani:यानी matlab:मतलब ne:ने kiya:किया kiye:किए diya:दिया diye:दिए di:दी
+rupaye:रुपये rupay:रुपये rupees:रुपये rupee:रुपया rupaya:रुपया paise:पैसे barabar:बराबर baanto:बांटो banto:बांटो beech:बीच
+khana:खाना khaana:खाना khane:खाने khaane:खाने chai:चाय dinner:डिनर lunch:लंच hotel:होटल flight:फ़्लाइट ticket:टिकट cab:कैब taxi:टैक्सी
+petrol:पेट्रोल bill:बिल total:टोटल add:ऐड karo:करो karna:करना kar:कर sab:सब sabhi:सभी log:लोग naam:नाम split:स्प्लिट
+member:मेंबर members:मेंबर्स sau:सौ hazaar:हज़ार hazar:हज़ार lakh:लाख dedh:डेढ़ dhai:ढाई saadhe:साढ़े ya:या yeh:यह ye:ये woh:वह wo:वो
+apna:अपना apne:अपने gaye:गए gaya:गया gayi:गई hoga:होगा honge:होंगे usme:उसमें usmein:उसमें isme:इसमें bhi:भी toh:तो nahi:नहीं
+haan:हाँ kitna:कितना dena:देना lena:लेना dega:देगा degi:देगी baaki:बाकी baki:बाकी hissa:हिस्सा hisse:हिस्से wala:वाला wale:वाले
+equally:बराबर expense:खर्च Rahul:राहुल Priya:प्रिया Sharma:शर्मा Singh:सिंह Asha:आशा Kabir:कबीर Meera:मीरा Dev:देव Goa:गोवा
+Piyush:पीयूष Tyagi:त्यागी Sahu:साहू Guwahati:गुवाहाटी Bengaluru:बेंगलुरु Mumbai:मुंबई Delhi:दिल्ली Manali:मनाली Amit:अमित Neha:नेहा`
+  .split(/\s+/u).map(pair=>{const [latin,hindi]=pair.split(':');return [latin.toLowerCase(),hindi];}));
+const latinConsonants=[['chh','छ'],['kh','ख'],['gh','घ'],['ch','च'],['jh','झ'],['th','थ'],['dh','ध'],['ph','फ'],['bh','भ'],['sh','श'],['k','क'],['g','ग'],['c','क'],['j','ज'],['t','त'],['d','द'],['n','न'],['p','प'],['b','ब'],['m','म'],['y','य'],['r','र'],['l','ल'],['v','व'],['w','व'],['s','स'],['h','ह'],['f','फ़'],['z','ज़'],['q','क़'],['x','क्स']];
+const latinVowels=[['aa','आ','ा'],['ai','ऐ','ै'],['au','औ','ौ'],['ee','ई','ी'],['ii','ई','ी'],['oo','ऊ','ू'],['ou','औ','ौ'],['a','अ',''],['i','इ','ि'],['u','उ','ु'],['e','ए','े'],['o','ओ','ो']];
+const vowelAt=(word,i)=>latinVowels.find(([latin])=>word.startsWith(latin,i));
+function hindiWord(word,previous){
+  const lower=word.toLowerCase();
+  // “jo ki”, “yani ki”: the conjunction कि, not the possessive की.
+  if(lower==='ki'&&/^(?:jo|yani|yaani|matlab|kyunki|taaki)$/iu.test(previous))return 'कि';
+  if(hindiWords[lower])return hindiWords[lower];
+  let out='',i=0,afterConsonant=false;
+  while(i<lower.length){
+    const vowel=vowelAt(lower,i);
+    if(vowel){
+      const [latin,full]=vowel,last=i+latin.length===lower.length;
+      // Hinglish writes a final long vowel short: raha → रहा, Tyagi → …गी, Sahu → …हू.
+      const mark=last&&latin==='a'?'ा':last&&latin==='i'?'ी':last&&latin==='u'?'ू':vowel[2];
+      out+=afterConsonant?mark:full;i+=latin.length;afterConsonant=false;continue;
+    }
+    const consonant=latinConsonants.find(([latin])=>lower.startsWith(latin,i));
+    if(!consonant){out+=lower[i];i++;afterConsonant=false;continue;}
+    const next=i+consonant[0].length;
+    // n or m between a vowel and another consonant is the nasal dot: Bengaluru → बेंगलुरू, booking → बूकिंग.
+    if(/^[nm]$/u.test(consonant[0])&&out&&!afterConsonant&&next<lower.length&&!vowelAt(lower,next)&&!/[yh]/u.test(lower[next])){out+='ं';i=next;continue;}
+    out+=(afterConsonant?'्':'')+consonant[1];i=next;afterConsonant=true;
+  }
+  return out;
+}
+export function toDevanagari(text){
+  let previous='';
+  return String(text).normalize('NFC').replace(/[A-Za-z]+/gu,word=>{const hindi=hindiWord(word,previous);previous=word;return hindi;}).replace(/\.(?!\d)/gu,'।');
+}

@@ -10,6 +10,7 @@ import { createCaptureReview } from './capture-review.js';
 import {createInterpreter} from './ai-client.js';
 import {createAIRunner} from './ai-runner.js';
 import { prepareWords } from './auto-language.js';
+import { toDevanagari } from './hinglish.js';
 import { connectCloud, connectKhataCloud, cloudEnabled } from './cloud.js';
 import { parseMoney } from './numbers.js';
 import { mountSplitEditor, editorState } from './split-editor.js';
@@ -177,8 +178,12 @@ function syncForm(value) {
   $('amount').value=value?.amount?(value.amount/100).toFixed(2):'';
   $('expenseDate').value=value?.date || today();fillMembers(value);
 }
+// Your words in Devanagari too (owner request): Hindi speech keeps the browser's own letters; Latin words are converted.
+let heardHindi='';
+function showHindi(id,text){const hindi=String(text||'').trim()?toDevanagari(text):'';$(id).textContent=hindi?`हिंदी: ${hindi}`:'';$(id).hidden=!hindi;return hindi;}
+function clearLiveWords(){$('pageVoiceWords').hidden=true;$('pageVoiceText').textContent='';$('pageVoiceHindi').textContent='';}
 function resetPageVoice(){
-  $('pageVoiceLabel').textContent='Tap to speak';$('addExpenseButton').disabled=false;$('addExpenseButton').setAttribute('aria-pressed','false');
+  $('pageVoiceLabel').textContent='Tap to speak';$('addExpenseButton').disabled=false;$('addExpenseButton').setAttribute('aria-pressed','false');$('addExpenseButton').dataset.voice='idle';clearLiveWords();
 }
 const aiClient=createInterpreter({getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
 const aiRunner=createAIRunner({client:aiClient,currentFlow:()=>flow,onAction:handle,
@@ -188,7 +193,7 @@ const aiRunner=createAIRunner({client:aiClient,currentFlow:()=>flow,onAction:han
 void aiClient.enabled().then(enabled=>{$('aiAvailability').textContent=enabled?'Groq interpretation configured. Words and relevant group/member names are sent for interpretation.':'Groq key not set. Rule-based and manual entry remain available.';});
 function receiveWords(text,confidence,ticket,captureNotice=''){
   if(!flow||ticket?.generation!==flow.generation)return;
-  flow.captureNotice=captureNotice;flow.wordsChanged=false;text=prepareTranscript(text,true);$('transcript').value=text;const captured=flow;void aiRunner.run(captured,text,ticket,{uncertain:!Number.isFinite(confidence)||confidence===null||confidence<.65,fallback:()=>handle(captured.receiveSpeech(text,confidence,ticket))});
+  flow.captureNotice=captureNotice;flow.wordsChanged=false;heardHindi=showHindi('transcriptHindi',text);text=prepareTranscript(text,true);$('transcript').value=text;const captured=flow;void aiRunner.run(captured,text,ticket,{uncertain:!Number.isFinite(confidence)||confidence===null||confidence<.65,fallback:()=>handle(captured.receiveSpeech(text,confidence,ticket))});
 }
 function speechError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
 // Business words are shown like Personal ones: Hindi in Latin letters, numeric amounts. The session language follows them.
@@ -203,29 +208,37 @@ const pageCapture=createCaptureReview({
     if(result.error)speechError(result.error);else receiveWords(result.text,null,result.ticket,result.captureNotice);
     $('transcriptDetails').open=true;
   },
-  cancel(){speech.stop();flow?.close();flow=null;khata.discard();resetPageVoice();$('pageVoiceStatus').textContent='Voice entry cancelled. Tap to try again.';}
+  cancel(){speech.stop();flow?.close();flow=null;khata.discard();resetPageVoice();clearLiveWords();$('pageVoiceStatus').textContent='Voice entry cancelled. Tap to try again.';}
 });
 // The microphone's state, as speech.js last reported it: tap-to-speak reads it to know whether a tap starts or stops.
 const RECORDING=['starting','listening','speech','ended','restarting'];let voiceState='idle';
-const voiceLabel=status=>['starting','restarting'].includes(status)?'Starting…':status==='processing'?'Processing…':status==='ended'?'Tap to review':RECORDING.includes(status)?'Tap to stop':'Tap to speak';
+// One tap opens the microphone and the button turns red at once; the status line below still says when to speak.
+const voiceLabel=status=>status==='processing'?'Processing…':status==='ended'?'Tap to review':RECORDING.includes(status)?'Listening… (tap to stop)':'Tap to speak';
 // Known people for the best-of-three pick: khata customers and vendors in Business mode, group members otherwise.
 const hearingNames=()=>appMode==='khata'||khata.isOpen?(khataStore?.state?.parties??[]).map(p=>nameVariants(p.displayName,p.aliases)):state.groups.flatMap(g=>g.members.filter(m=>m.id!=='you').map(m=>nameVariants(m.name)));
 const speech=createSpeech(window,{
   choose:candidates=>bestHearing(candidates,hearingNames()),
   onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)khata.hear(khataWords(text),confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
-  onPreview(text,ticket){if(khata.isOpen){khata.interim(prepareWords(text,{spoken:true,fallback:language}).text,ticket);return;}if(flow&&ticket?.generation===flow.generation)$('transcript').value=prepareWords(text,{spoken:true,fallback:language}).text;},
+  // Live words while recording: beside the page button, in the open dialog, or in the Khata dialog. Shown only; never read until the second tap.
+  onPreview(text,ticket){
+    const shown=prepareWords(text,{spoken:true,fallback:language}).text;
+    if(pageCapture.active){$('pageVoiceWords').hidden=false;$('pageVoiceText').textContent=shown;showHindi('pageVoiceHindi',text);}
+    if(khata.isOpen){khata.interim(shown,ticket);return;}
+    if(flow&&ticket?.generation===flow.generation){$('transcript').value=shown;showHindi('transcriptHindi',text);}
+  },
   onState(status){
     voiceState=status;const active=RECORDING.includes(status);
     const messages={restarting:'The browser paused speech. Resuming… wait for Speak now.',starting:'Starting… Allow access if asked.',listening:'Speak now. Tap again when finished.',speech:'Hearing speech… tap again when finished.',ended:'Microphone stopped. Tap to review captured words.',processing:'Processing your words…',idle:'Tap, wait for “Speak now”, speak, then tap again.'};
     if(pageCapture.active){
       $('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent=messages[status]||messages.idle;
-      $('addExpenseButton').disabled=status==='processing';$('addExpenseButton').setAttribute('aria-pressed',String(active));
+      $('addExpenseButton').disabled=status==='processing';$('addExpenseButton').setAttribute('aria-pressed',String(active));$('addExpenseButton').dataset.voice=status;
       $('pageVoiceLabel').textContent=voiceLabel(status);
     }
+    $('khataVoice').dataset.voice=khata.isOpen?status:'idle';
     if(khata.isOpen){khata.status(messages[status]||messages.idle);$('khataVoice').setAttribute('aria-pressed',String(active));$('khataVoiceLabel').textContent=voiceLabel(status);$('khataWords').readOnly=active||status==='processing';}
     $('voiceStatus').textContent=messages[status] || messages.idle;$('voiceStatus').dataset.state=status;
     $('startVoice').hidden=false;$('startVoice').disabled=status==='processing'||saving||aiRunner.busy;
-    $('startVoice').setAttribute('aria-pressed',String(active));$('holdVoiceLabel').textContent=voiceLabel(status);
+    $('startVoice').setAttribute('aria-pressed',String(active));$('startVoice').dataset.voice=status;$('holdVoiceLabel').textContent=voiceLabel(status);
     $('transcript').readOnly=active||status==='processing';$('useTranscript').disabled=active||status==='processing'||saving;
   },
   onError(message){if(pageCapture.receive({error:message}))return;if(khata.isOpen)khata.error(message);else speechError(message);}
@@ -289,7 +302,7 @@ function showFlow() {
     sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group,draft.split,draft._assumed,Boolean(draft._split));
     // How the words were read, collapsed so the preview stays short; not shown for a form-built preview.
     const words=flow.session?.manual?'':$('transcript').value.trim();
-    $('previewWordsDetails').hidden=!words;
+    $('previewWordsDetails').hidden=!words;showHindi('previewHindi',words&&(heardHindi||words));
     if(words)$('previewWords').replaceChildren(...wordRoles(words,draft,flow.group).map(piece=>{
       if(!piece.role)return document.createTextNode(piece.text);
       const mark=element('mark',piece.text,`w-${piece.role}`);mark.title=WORD_ROLES[piece.role];return mark;
@@ -333,7 +346,7 @@ function startEntry(event, expense=null,showDialog=true) {
   $('composerHeading').textContent=expense?'Correct expense':'What would you like to do?';$('composerGroup').textContent='INR · Smart split';
   $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
-  $('transcript').value='';$('voiceMemberInput').value='';$('micPrivacy').hidden=true;
+  $('transcript').value='';heardHindi=showHindi('transcriptHindi','');$('voiceMemberInput').value='';$('micPrivacy').hidden=true;
   $('manualDetails').open=false;$('commandForm').hidden=false;syncForm(expense);showFlow();
   $('voiceStatus').textContent=speech.supported?'Tap, wait for “Speak now”, speak, then tap again.':'Browser speech unavailable. Type or use device dictation.';
   if(showDialog)openDialog($('expenseDialog'),event);
@@ -371,7 +384,7 @@ bindTapToSpeak([$('addExpenseButton'),$('startVoice'),$('khataVoice')],{
     }
     if(source===$('addExpenseButton')){
       if(pageCapture.active)return false;
-      const ready=speech.supported;if(ready)micConsent=true;startEntry(undefined,null,!ready);
+      clearLiveWords();const ready=speech.supported;if(ready)micConsent=true;startEntry(undefined,null,!ready);
       if(ready)pageCapture.begin();
     }
     return startMicrophone();
@@ -390,7 +403,7 @@ $('transcriptForm').onsubmit=event=>{
   flow.wordsChanged=false;const captured=flow,ticket={generation:flow.generation,phase:flow.phase,revision:flow.revision};
   void aiRunner.run(captured,text,ticket,{fallback:()=>handle(captured.submitTranscript(text))});
 };
-$('transcript').oninput=()=>{if(!flow||saving)return;aiRunner.cancel();speech.stop();flow.invalidate();flow.wordsChanged=true;flow.message='Words changed. Continue to update the preview before saving.';showFlow();};
+$('transcript').oninput=()=>{if(!flow||saving)return;heardHindi=showHindi('transcriptHindi',$('transcript').value);aiRunner.cancel();speech.stop();flow.invalidate();flow.wordsChanged=true;flow.message='Words changed. Continue to update the preview before saving.';showFlow();};
 function startMicrophone(){
   if(!flow||saving||aiRunner.busy)return false;
   if(!micConsent){$('micPrivacy').hidden=false;return false;}

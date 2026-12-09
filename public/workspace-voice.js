@@ -1,5 +1,5 @@
 import {VoiceFlow,advance,begin} from './conversation.js';
-import {clean, isCancel, isConfirm, isBalanceQuery, isMultiExpenseCommand, isSelfReference, participantNames, mentionedGroups, matchMember, normalizedName, prompt} from './language.js';
+import {clean, isCancel, isConfirm, isBalanceQuery, isMultiExpenseCommand, isSelfReference, participantNames, mentionedGroups, matchMember, normalizedName, prompt, selfNamed} from './language.js';
 import {addMemberNames} from './member-entry.js';
 import {commitGroup,commitMembers,commitDraft} from './domain.js';
 import {parseMoney} from './numbers.js';
@@ -51,6 +51,56 @@ function hindiGroup(before,rest){
   if(!members)return groupParts(name,rest);
   return {kind:'group',name:trim(name),names:members[1],expenseText:trim(members[2]?members[4]:`${members[1]} ${members[3]} ${members[4]}`)};
 }
+// A trip told as a story (owner's report, 9 December 2026): “main abhi ek trip per ja raha hun Guwahati Tyagi ke sath
+// uske liye ek naya group banega aur sath mein 3000 ka kharcha hua hai jo ki main yani ki Sahu ne kiya hai”.
+// The place names the group (“Guwahati Trip”); people before “ke sath” or after “with” are members; a speaker who
+// names themself (“main yani ki Sahu”) is a member and this draft's speaker. Every name is copied from the words,
+// and the editable review shows all of it before anything is saved.
+const STORY=/^(?:main|mai|mein|me|mera|mere|maine|hum|ham|humne|hamne|abhi|ab|aaj|kal|ek|naya|nayaa|nayi|trip|tour|yatra|yaatra|safar|par|per|pe|ja|jaa|raha|rahe|rahi|hun|hu|hoon|hain|hai|tha|the|ki|ka|ke|ko|se|aur|and|uske|iske|unke|liye|lie|sath|saath|sang|group|with|to|on|a|an|i|we|am|are|is|was|going|go|went|for|my|our|gaye|gaya|gayi|jayenge|jaenge|nikle|nikla|chale|chala|yani|yaani|matlab|jo|ne|so|then|also|bhi|wahan|vahan|yahan|banega|banao|banana|bana|usake|isake|unake|create|make|start|new|please|ho|hoga|honge)$/iu;
+// Romanized Devanagari spells a long a as “aa” (“rahaa”, “jaa”, “nayaa”), so story words are also checked without it.
+const storyWord=word=>STORY.test(word)||STORY.test(word.replace(/aa/giu,'a'));
+const TRIP=/^(?:trip|tour|yatra|yaatra|safar|vacation|holiday)$/iu;
+const title=word=>word.charAt(0).toLocaleUpperCase('en-IN')+word.slice(1);
+// A group name that reads like a sentence (“main abhi ek trip per ja raha hun …”) rather than a name.
+const storyName=name=>!name||name.split(/\s+/u).length>4||/(?:^|\s)(?:main|mai|hum|ham|ja|jaa|raha|rahe|rahi|sath|saath|uske|iske|going)(?=\s|$)/iu.test(name);
+function storyGroup(value,rest){
+  const self=selfNamed(value),words=[...value.matchAll(/[\p{L}\p{M}][\p{L}\p{M}'’-]*|[,.;!?।]/gu)].map(m=>({text:m[0],at:m.index,end:m.index+m[0].length}));
+  const free=i=>Boolean(words[i])&&/^[\p{L}\p{M}]/u.test(words[i].text)&&!storyWord(words[i].text)&&!(self&&words[i].at>=self.start&&words[i].end<=self.end);
+  // The place: “Guwahati trip”, “Goa ki trip”, “trip to Goa”, “trip par ja raha hun Guwahati”, or “Goa ja raha hun”.
+  let place=-1;const trip=words.findIndex(w=>TRIP.test(w.text));
+  if(trip>=0){
+    let i=trip-1;while(i>=0&&/^(?:ki|ka|ke)$/iu.test(words[i].text))i--;
+    if(free(i))place=i;
+    else for(let j=trip+1;j<Math.min(words.length,trip+7)&&place<0&&!/^[,.;!?।]$/u.test(words[j].text);j++)if(free(j))place=j;
+  }else{
+    const going=words.findIndex((w,i)=>/^(?:ja|jaa)$/iu.test(w.text)&&/^(?:raha|rahe|rahi)$/iu.test(words[i+1]?.text||'')||/^going$/iu.test(w.text)&&/^to$/iu.test(words[i+1]?.text||''));
+    if(going>=0){const i=/^going$/iu.test(words[going].text)?going+2:going-1;if(free(i))place=i;}
+  }
+  // Companions: the names before “ke/ki sath|saath|sang”, back to the place or a story word, or after “with”.
+  const people=[];
+  const collect=(from,step)=>{
+    const found=[[]];
+    for(let i=from;i!==place&&words[i];i+=step){
+      if(/^(?:aur|and|,)$/iu.test(words[i].text)){found.push([]);continue;}
+      if(!free(i))break;
+      found.at(-1)[step<0?'unshift':'push'](words[i].text);
+    }
+    if(step<0)found.reverse();
+    for(const name of found)if(name.length&&name.length<=3)people.push(name.map(title).join(' '));
+  };
+  words.forEach((w,i)=>{
+    if(/^(?:ke|ki)$/iu.test(w.text)&&/^(?:sath|saath|sang)$/iu.test(words[i+1]?.text||''))collect(i-1,-1);
+    else if(/^with$/iu.test(w.text))collect(i+1,1);
+  });
+  if(place<0&&!people.length)return null;
+  const speaker=self&&self.name.split(/\s+/u).map(title).join(' ');
+  const names=[...new Map([speaker,...people].filter(Boolean).map(name=>[name.toLowerCase(),name])).values()];
+  // The expense is the sentence that holds the amount, after the group words when they come first.
+  const amountSentences=text=>text.split(/[;!?।]|\.(?!\d)/u).filter(part=>/\d/u.test(part)).join('. ').trim();
+  const expenseText=(amountSentences(rest)||amountSentences(value)).replace(/^(?:(?:aur|and|also|plus)\s+)*(?:(?:sath|saath)\s+(?:mein|me|hi)\s+|along\s+with\s+(?:that|it|this)\s+|bhi\s+)?/iu,'');
+  const name=place<0?'':trip>=0?`${title(words[place].text)} ${title(words[trip].text)}`:title(words[place].text);
+  return {kind:'group',name,names:names.join(', '),expenseText,speaker:speaker||null,askSelf:!speaker&&/(?:^|\s)(?:main|mai|maine|mene|i|i'm|hum|ham|we)(?=\s|$)/iu.test(value),label:place<0?null:trip>=0?`${title(words[place].text)} ${words[trip].text.toLowerCase()}`:null};
+}
 export function workspaceIntent(text){
   const value=trim(text).replace(/^(?:(?:so|okay|ok|well)[,\s]+)+/iu,'').replace(/^(?:(?:(?:I\s+)?want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
   const mode=modeCommand(value);
@@ -67,8 +117,11 @@ export function workspaceIntent(text){
   m=value.match(/^(?:a\s+)?group\s+(?:(?:called|named)\s+)?(.+?)\s+(?:with|including)\s+(.+)$/iu);
   if(m)return groupParts(m[1],m[2]);
   // Hindi and Hinglish, in any tense: “Goa trip naam ka group banao”, “ek naya group banega Bengaluru ka”, “नया ग्रुप बनाना है”.
+  // A story that asks for a new group part-way through: “I'm going on a trip to Goa with Rahul, create a new group …”.
+  m=value.match(/^(.+?)[\s,.;!।]+(?:so\s+|please\s+)*(?:create|make|start)\s+(?:a\s+)?(?:new\s+)?group\b(?:\s+for\s+(?:it|this|that|us|the\s+trip))?[\s,.;!।]*(.*)$/iu);
+  if(m){const story=storyGroup(value,m[2]);if(story)return story;}
   m=value.match(/^(.*?)\s*(?:group|ग्रुप|समूह)\s+(?:ban(?:aa?|e)[\p{L}\p{M}]*|बन[\p{L}\p{M}]*)(?:\s+(?:do|lo|hai|hain|dijiye|दो|लो|है|हैं|दीजिए))?(?:[.!।,]\s*|\s+|$)(.*)$/iu);
-  if(m)return hindiGroup(m[1],m[2]);
+  if(m){const parts=hindiGroup(m[1],m[2]);return storyName(parts.name)&&storyGroup(value,m[2])||parts;}
   m=value.match(/^(?:add|include)\s+(.+?)\s+to\s+(?:the\s+)?(?:group\s+)?(.+)$/iu);
   if(m&&!/\b(?:transaction?|expense)\b/iu.test(m[1]))return {kind:'members',names:m[1],target:trim(m[2])};
   m=value.match(/^(.+?)\s+(?:mein|me|में)\s+(.+?)\s+(?:ko\s+|को\s+)?(?:add karo|jodo|जोड़ो|शामिल करो)$/iu);
@@ -250,7 +303,7 @@ export class WorkspaceFlow extends VoiceFlow {
     if(this.pending)return this.acceptTranscript(text);
     const intent=workspaceIntent(text);
     if(this.operation?.kind==='group'&&this.mode==='expense'&&intent.kind==='group'){
-      this.mode='group';this.session=null;this.aiExpense=null;this.expenseText=intent.expenseText;
+      this.mode='group';this.session=null;this.groupWords(intent);
       return this.updateAction(intent.name,intent.names);
     }
     return this.submit(text);
@@ -258,7 +311,7 @@ export class WorkspaceFlow extends VoiceFlow {
   parse(text){
     let action=super.parse(text);
     if(this.operation?.kind==='group'&&this.expenseText&&!this.draft.description&&this.draft.amount){
-      this.session=advance({...this.draft,description:'Shared expense'},this.groups,this.language);
+      this.session=advance({...this.draft,description:this.expenseLabel||'Shared expense'},this.groups,this.language);
       this.phase=this.session.ready?'preview':'clarification';this.message=this.session.prompt;this.detail=this.session.detail;
       action=this.session.ready?{preview:true}:{};
     }
@@ -268,11 +321,16 @@ export class WorkspaceFlow extends VoiceFlow {
     }
     return action;
   }
+  // The words that come with a new group: its first expense, the speaker who named themself, and the trip label.
+  groupWords(intent){this.aiExpense=null;this.expenseText=intent.expenseText;this.speakerName=intent.speaker||null;this.expenseLabel=intent.label||null;this.askSelf=Boolean(intent.askSelf);}
   startGroupExpense(){
     const staged=commitGroup(this.ledger,this.operation),group=staged.groups.at(-1);
     const actorName=this.groupId===group.id&&this.actorId&&this.group?.members.find(member=>member.id===this.actorId)?.name;
     this.groups=staged.groups;this.groupId=group.id;this.requestId=this.operation.requestId+'-expense';this.contextGroup=true;this.mode='expense';this.session=null;this.queued=null;
     this.actorId=actorName?group.members.find(member=>normalizedName(member.name)===normalizedName(actorName))?.id:null;
+    // A speaker who named themself (“main yani ki Sahu”) is that member of the new group.
+    if(!this.actorId&&this.speakerName)this.actorId=group.members.find(member=>normalizedName(member.name)===normalizedName(this.speakerName))?.id||null;
+    if(this.actorId)this.actors.set(group.id,this.actorId);
     this.phase=this.actorId?'entry':'identity';
     if(this.aiBatch)return this.populateBatch(this.aiBatch,this.aiText);
     if(this.aiExpense)return this.populateAIExpense(this.aiExpense,this.aiText);
@@ -342,7 +400,11 @@ export class WorkspaceFlow extends VoiceFlow {
         this.actionField='name';this.phase='clarification';this.say('groupName');
         if(this.operation.name)this.detail='Use a new group name in 1–60 characters.';return {};
       }
-      if(this.operation.memberNames.length<(this.mode==='group'?2:1)){this.actionField='members';this.phase='clarification';this.say('members');return {};}
+      if(this.operation.memberNames.length<(this.mode==='group'?2:1)){
+        this.actionField='members';this.phase='clarification';this.say('members');
+        // “Main Rahul ke saath Goa ja raha hun …” names only the friend; the speaker is a member too.
+        if(this.mode==='group'&&this.askSelf)this.detail='Add your own name too.';return {};
+      }
       if(this.mode==='group')commitGroup(this.ledger,this.operation);else commitMembers(this.ledger,this.operation);
       this.actionField=null;
       if(compound)return this.startGroupExpense();
@@ -376,7 +438,7 @@ export class WorkspaceFlow extends VoiceFlow {
     if(this.mode==='group'||this.mode==='members'){
       if(this.mode==='group'){
         const revised=workspaceIntent(text);
-        if(revised.kind==='group'){this.aiExpense=null;this.expenseText=revised.expenseText;return this.updateAction(revised.name,revised.names);}
+        if(revised.kind==='group'){this.groupWords(revised);return this.updateAction(revised.name,revised.names);}
         if(workspaceIntent(text).kind==='expense'&&this.phase==='preview'){this.expenseText=text;return this.startGroupExpense();}
       }
       if(this.memberWords&&/^(?:each word is a member|separate names|alag alag naam|अलग अलग नाम)$/iu.test(clean(text)))return this.choose('separate-member-words');
@@ -411,9 +473,8 @@ export class WorkspaceFlow extends VoiceFlow {
     // Switching modes is navigation only. An open draft blocks it above (“finish or cancel this draft”).
     if(intent.kind==='mode'){this.say('welcome');return {navigate:'mode',mode:intent.target};}
     if(intent.kind==='group'){
-      this.aiExpense=null;
       this.mode='group';this.operation={kind:'group',requestId:this.requestId,name:'',memberNames:[]};
-      this.expenseText=intent.expenseText;
+      this.groupWords(intent);
       return this.updateAction(intent.name,intent.names);
     }
     if(intent.kind==='correction'){
@@ -435,6 +496,9 @@ export class WorkspaceFlow extends VoiceFlow {
     this.mode='expense';this.groupId=group.id;this.actorId=this.actors.get(group.id)||null;this.phase=this.actorId?'entry':'identity';
     const identity=text.match(/(?:^|[.!।,]\s*)(?:I am|I'm|adding as|main|मैं)\s+([^.!।]+)[.!।]\s*(.+)$/iu);
     if(identity){const matches=matchMember(identity[1].replace(/\s+(?:hoon|hun|हूँ|हूं)$/iu,''),group);if(matches.length===1){this.selectIdentity(matches[0].id,true);return super.submit(identity[2]);}}
+    // “… jo ki main yani ki Sahu ne kiya”: the speaker names themself, so this fresh draft is theirs.
+    const self=selfNamed(text),speaker=self&&matchMember(self.name,group);
+    if(speaker?.length===1)this.selectIdentity(speaker[0].id,true);
     return this.submit(text,ticket,skipGroup);
   }
 }

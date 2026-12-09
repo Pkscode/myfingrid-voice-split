@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSpeech } from '../public/speech.js';
+import { createSpeech, MAX_RESUMES } from '../public/speech.js';
 function fixture(supported=true){
   const instances=[],texts=[],states=[],errors=[],timers=new Map(),spoken=[],previews=[];
   class Recognition{constructor(){instances.push(this);}start(){}stop(){this.stopped=true;}abort(){this.aborted=true;}}
@@ -107,9 +107,17 @@ test('the hard hold deadline and transcript limit preserve partial words with a 
  const f=fixture(),r=beginHold(f);r.onresult(segments(['dinner 900 and boating to be sp',false]));fireDuration(f,90000);assert.equal(f.texts.length,1);assert.match(f.texts[0][3].notice,/90-second/);assert.equal(f.texts[0][1],null);assert.equal(f.timers.size,0);
  const g=fixture(),s=beginHold(g);s.onresult(segments(['expense '.repeat(120),false]));assert.equal(g.texts.length,1);assert.ok(g.texts[0][0].length<=800);assert.match(g.texts[0][3].notice,/800-character/);assert.equal(g.timers.size,0);
 });
+test('a pause mid-recording resumes listening instead of ending it',()=>{
+ const f=fixture(),r=beginHold(f);r.onresult(segments(['main abhi ek trip per',true]));
+ r.onerror({error:'no-speech'});r.onend();assert.equal(f.texts.length,0);assert.equal(f.states.at(-1),'restarting');fireDuration(f,250);
+ // A quiet session that did capture audio is a pause too, so listening resumes again.
+ const quiet=f.instances[1];quiet.onaudiostart();quiet.onerror({error:'no-speech'});quiet.onend();assert.equal(f.states.at(-1),'restarting');fireDuration(f,250);
+ const next=f.instances[2];next.onaudiostart();next.onresult(segments(['ja raha hun',true]));f.speech.finish();assert.equal(f.states.at(-1),'processing');next.onend();
+ assert.equal(f.texts[0][0],'main abhi ek trip per ja raha hun');assert.equal(f.texts[0][1],null);assert.equal(f.errors.length,0);
+});
 test('service restarts are bounded and an empty restarted session cannot loop or accept late words',()=>{
- const f=fixture();let current=beginHold(f);for(let i=0;i<5;i++){current.onresult(segments([`expense ${i}`,true]));current.onend();fireDuration(f,250);current=f.instances.at(-1);current.onaudiostart();}
- current.onresult(segments(['last expense',true]));const late=current.onresult;current.onend();assert.equal(f.states.at(-1),'ended');assert.equal(f.instances.length,6);late(segments(['late confirm expense']));f.speech.finish();assert.ok(!f.texts[0][0].includes('late'));assert.equal(f.timers.size,0);
+ const f=fixture();let current=beginHold(f);for(let i=0;i<MAX_RESUMES;i++){current.onresult(segments([`expense ${i}`,true]));current.onend();fireDuration(f,250);current=f.instances.at(-1);current.onaudiostart();}
+ current.onresult(segments(['last expense',true]));const late=current.onresult;current.onend();assert.equal(f.states.at(-1),'ended');assert.equal(f.instances.length,MAX_RESUMES+1);late(segments(['late confirm expense']));f.speech.finish();assert.ok(!f.texts[0][0].includes('late'));assert.equal(f.timers.size,0);
  const g=fixture(),first=beginHold(g);first.onresult(segments(['kept words',true]));first.onend();fireDuration(g,250);g.instances[1].onend();assert.equal(g.states.at(-1),'ended');assert.equal(g.instances.length,2);g.speech.finish();assert.equal(g.texts[0][0],'kept words');assert.equal(g.timers.size,0);
 });
 test('a failed or stalled resumed capture preserves the earlier words and never retries permission errors',()=>{

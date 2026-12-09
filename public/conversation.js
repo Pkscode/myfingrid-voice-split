@@ -2,7 +2,7 @@ import { amountIn, parseMoney, withoutCurrencyAmounts, numberToken } from './num
 import { today, validateDraft, money, balances } from './domain.js';
 import { computeSplit, SplitError } from './split-engine.js';
 import { matchNames } from './name-match.js';
-import { clean, digits, memberName, matchMember, participantNames, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference } from './language.js';
+import { clean, digits, memberName, matchMember, participantNames, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference, selfNamed } from './language.js';
 export { matchMember, isConfirm, isCancel, previewText };
 export const namedGroup=(text,groups)=>{const found=mentionedGroups(text,groups);return found.length===1?found[0]:null;};
 const equal = text => !/\bnot\s+(?:split\s+)?(?:equally|evenly)|barabar\s+(?:mat|nahi)|बराबर\s+(?:मत|नहीं)/iu.test(text) && /\b(?:equal(?:ly)?|evenly|barabar|samaan)\b|बराबर|समान/iu.test(text);
@@ -199,6 +199,8 @@ function naamPayer(text,group,actorId){
 }
 function parseFields(text,draft,group) {
   const next={...draft};
+  // “main yani ki Sahu ne kiya”: the speaker's own name stands for “main”, so Sahu is the payer.
+  const self=selfNamed(text);if(self)text=text.slice(0,self.start)+self.name+text.slice(self.end);
   // Read “X naam se” first and blank it, so the name is neither the description nor a participant.
   const naam=naamPayer(text,group,draft.actorId);if(naam)text=blank(text,[[...naam.span,' ']]);
   const found=splitIn(text,group,draft.actorId),named=found.clauses.length>0||found.ratio!==null;
@@ -219,8 +221,12 @@ function parseFields(text,draft,group) {
     || text.match(/\btransaction\s+(?:(?:worth|of)\s+)?\d[\d,.]*\s+(?:done|paid)\s+by\s+(.+?)(?=\s+(?:that\s+is|split|for|on)\b|[।,.!?;]|$)/iu)?.[1]
     || text.match(/\btransaction\s+by\s+(.+?)(?=\s+(?:rupees?\b|rupaye\b|₹|rs\.?\s|inr\s|रुपये))/iu)?.[1]
     || text.match(/\btransaction?\s+to\s+be\s+added\s+(?:into|to)\s+(?:it|this group|the group)\s+is\s+by\s+(.+?)\s+(?:that\s+is\s+(?:of\s+)?|of\s+|worth\s+)/iu)?.[1]
+    // A relative clause after the amount: “3000 ka kharcha hua jo ki Sahu ne kiya”, “500 ka bill jo maine diya”.
+    || text.match(/(?:^|[\s,])(?:jo|jise|jisko)\s+(?:(?:ki|kee|कि)\s+)?(?:([^।.!?;,:]+?)\s+(?:ne|ने)|(maine|mene|humne|hamne|मैंने|मैने))\s+(?:kiya|kiye|ki|diya|diye|di|bhara|bhare|bhari|chukaya|pay\s+kiya|किया|किए|दिया|दिए|भरा)(?![\p{L}\p{M}])/iu)?.slice(1).find(Boolean)
     || text.match(/(?:^|[।.!?;,:])\s*(?:please\s+)?(?:add (?:an? )?expense\s*[:,-]?\s*)?([^।.!?;,:]+?)\s+(?:paid|spent|covered|ne|ने)\s+/iu)?.[1]
     || (/(?:^|[।.!?;,:]|\bke liye\s+|के लिए\s+)(?:maine|mene|मैंने|मैने)\s/iu.test(text)?'me':null)
+    // “2000 rupaye maine diye”: “maine” right before a paying verb, wherever it falls in the sentence.
+    || (/(?:^|[\s,])(?:maine|mene|मैंने|मैने)\s+(?:(?:hi|bhi|ही|भी)\s+)?(?:diye|diya|di|kiya|kiye|bhara|bhare|chukaya|pay\s+kiya|paid|दिए|दिया|दी|किया|किए|भरा)(?![\p{L}\p{M}])/iu.test(text)?'me':null)
     || text.match(/(?:^|[।.!?;,:—–])\s*([^।.!?;,:—–]+?)\s+(?:paid|spent|covered)(?=\s*(?:[,.;!?।—–]|$))/iu)?.[1];
   if(payer){next._payer=payer.trim();next.paidById=null;}
   const names=namesIn(text,group,draft.actorId);if(names){next._names=names;next.participants=null;}

@@ -80,6 +80,8 @@ export function parseMoney(raw) {
   return paise;
 }
 const contextPattern=`(?:\\b(?:paid|spent|covered|costs?|worth|bill(?: was| is)?|total(?: is| of)?|amount(?: to| is)?|it was|transaction(?: done by [\\p{L} ]+)? was|split(?: it| the amount)?|to)\\s+|राशि\\s+)(${amountRun})(?![\\p{L}\\p{N}])`;
+// “3000 ka kharcha hua”, “500 ka bill”: a number before “ka kharcha/bill” is money even without “rupaye”.
+const kharchaPattern=`(?<![\\p{L}\\p{N}])(${amountRun})\\s+(?:ka|ki|ke|का|की|के)\\s+(?:kharcha|kharchaa|kharch|kharche|bill|expense|खर्चा|खर्च|खर्चे|बिल)(?![\\p{L}\\p{M}])`;
 const negativeAmount=/(?:minus|negative|माइनस|ऋणात्मक|[-−]\s*\d)|paise|पैसे/iu;
 // “Peti” (₹1 lakh) and “khokha” (₹1 crore) are money only in a money phrase: “2 peti ka maal” is money, “2 peti aam” is two crates.
 const slangAmount=/(?:^|\s)(?:peti|पेटी|khokha|khoka|खोखा)$/iu;
@@ -91,7 +93,9 @@ function moneyMatches(text){
   const currency=[...text.matchAll(new RegExp(currencyPattern,'giu'))].map(match=>({index:match.index,end:match.index+match[0].length,raw:match[1]||match[2],cue:'currency',suffix:Boolean(match[2])}));
   const contextual=[...text.matchAll(new RegExp(contextPattern,'giu'))].map(match=>({index:match.index,end:match.index+match[0].length,raw:match[1],cue:match[0].slice(0,-match[1].length).trim().toLowerCase(),suffix:false}))
     .filter(match=>!currency.some(other=>match.index<other.end && other.index<match.end));
-  const matches=[...currency,...contextual].filter(match=>{
+  const kharcha=[...text.matchAll(new RegExp(kharchaPattern,'giu'))].map(match=>({index:match.index,end:match.index+match[1].length,raw:match[1],cue:'kharcha',suffix:true}))
+    .filter(match=>![...currency,...contextual].some(other=>match.index<other.end && other.index<match.end));
+  const matches=[...currency,...contextual,...kharcha].filter(match=>{
     if(match.suffix||!slangAmount.test(match.raw))return true;
     const next=text.slice(match.end).match(/^\s+([\p{L}\p{M}]+)/u)?.[1];
     return !next||moneyFollower.test(next);

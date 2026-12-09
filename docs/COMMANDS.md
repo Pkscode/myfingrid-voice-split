@@ -128,6 +128,21 @@ This previews Party with three ₹300 shares. Both the group and expense save to
 
 In this combined command, an unqualified equal split refers to the explicitly listed new group members. Use “between Asha and Kabir” for a subset. Ordinary expense commands still need explicit participants. A missing description uses the editable label **Shared expense** for the combined flow or “transaction done by…” phrasing. The payer is never assumed to be the speaker; if Adding as is missing, creator attribution stays unrecorded. Only personal pronouns/implied speaker shares and personal balances require choosing a speaker. Unknown/ambiguous people, amounts, dates and unsupported splits still ask focused questions. Clarification replies fill all supplied fields together.
 
+### A trip told as a story
+
+> main abhi ek trip per ja raha hun Guwahati Tyagi ke sath uske liye ek naya group banega aur sath mein 3000 ka kharcha hua hai jo ki main yani ki Sahu ne kiya hai
+
+This previews a new group **Guwahati Trip** with Sahu and Tyagi, and its first expense: ₹3000 for “Guwahati trip”, paid and added by Sahu, ₹1,500 each. Both save together after **Good to go**.
+
+- The group name comes from the place and the spoken trip word (“Guwahati trip”, “Goa ki trip”, “trip to Goa”, “trip par ja raha hun Guwahati”, or “Goa ja raha hun” → Goa). A name you say outright (“Bengaluru trip ka naya group banao”) is kept as said.
+- Members are the people before “ke sath/saath” or after “with”, plus your own name when you give it: “main yani ki Sahu”, “I, Sahu”, “mera naam Sahu hai”, “my name is Sahu”. That name is also who's adding the expense, and “main/maine” then means you.
+- If you name only your friends (“Main Rahul ke saath Goa ja raha hun …”), the review asks you to add your own name too.
+- The amount needs a money word: “3000 ka kharcha”, “500 ka bill”, “₹3000” or “3000 rupaye”. A bare “3000” is still asked.
+- The payer can come after the amount: “… jo ki Sahu ne kiya”, “… jo maine diya”, “2000 rupaye maine diye”.
+- English works too: “I'm going on a trip to Goa with Rahul and Priya, create a new group. I, Asha, paid 3000 rupees for the hotel.”
+
+While you speak, the words appear under the page heading as you say them, with a **हिंदी** line in Devanagari. The same Hindi line shows under **Your words** and in **How your words were read**. It is for reading only: common words come from a word list and other words (mostly names) are spelled letter by letter, so a name can look slightly off (Chandni → चंद्नी). The app always works from the Latin words.
+
 ### Named payer without another identity question
 
 > Create a group called Test with Priyansh and Piyush and Shivam and add a transaction done by Priyansh worth 900 rupees for buying something

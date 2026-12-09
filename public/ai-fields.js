@@ -1,6 +1,6 @@
 import {parseMoney,amountIn,numericAmounts} from './numbers.js';
 import {canonicalJson} from './domain.js';
-import {clean,digits,normalizedName,isSelfReference,mentionedGroups,memberName,isMultiExpenseCommand} from './language.js';
+import {clean,digits,normalizedName,isSelfReference,mentionedGroups,memberName,isMultiExpenseCommand,selfNamed} from './language.js';
 import {prepareWords} from './auto-language.js';
 const nullable={type:['string','null']};
 // Schema v2 adds shares: each person's clause copied literally from the words. The app's calculator does all the maths.
@@ -38,9 +38,10 @@ export function validateInterpretation(value,text){
     value=fields.length===1?{...value,expense:fields[0],expenses:[]}:{...value,expense:null};
   }
   if(!['create_group','add_members','expense','unknown'].includes(value.kind)||!string(value.groupName,60)||!string(value.speakerText,60)||!Array.isArray(value.memberNames)||value.memberNames.length>20||value.memberNames.some(n=>!string(n,60)||n===null||!appears(n,text)))throw Error('Unverified group or member names.');
-  if(value.kind==='create_group'&&value.groupName&&!appears(value.groupName,text))throw Error('The group name was not in your words.');
+  // A trip's name may be put together from its spoken words (“trip … Guwahati” → “Guwahati Trip”), never invented.
+  if(value.kind==='create_group'&&value.groupName&&!appears(value.groupName,text)&&!value.groupName.trim().split(/\s+/u).every(word=>appears(word,text)))throw Error('The group name was not in your words.');
   if(value.speakerText){
-    const identity=text.match(/(?:^|[.!।,]\s*)(?:adding as|I am|I'm|this is|main|मैं)\s+([^.!।,]+)/iu)?.[1];
+    const identity=[text.match(/(?:^|[.!।,]\s*)(?:adding as|I am|I'm|this is|main|मैं)\s+([^.!।,]+)/iu)?.[1],selfNamed(text)?.name].filter(Boolean).join(' ');
     if(!identity||!appears(value.speakerText,identity))throw Error('Speaker identity was not explicitly supplied.');
   }
   if(value.expenses?.length){
