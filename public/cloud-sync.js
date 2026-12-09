@@ -18,7 +18,11 @@ export function createCloudSync({ remote, userId, readLocal, writeLocal, readMet
     if(!cloud && known?.version){conflict={missing:true};onStatus('conflict');return;}
     if(local.raw===null){onStatus('ready');return;}
     const ledger=validateState(JSON.parse(local.raw));
-    const version=await remote.save(ledger,cloud?.version ?? null);
+    let version;
+    // The backup's history only grows (guest_ledger_history migration). A refused rewrite is a conflict to review,
+    // never an automatic overwrite of either copy.
+    try{version=await remote.save(ledger,cloud?.version ?? null);}
+    catch(error){if(error?.code==='VSH01'){conflict=cloud??{missing:true};onStatus('conflict');return;}throw error;}
     acknowledge(version,local.raw);conflict=null;
     onStatus(readLocal().raw===local.raw?'synced':'pending');
   }
