@@ -28,6 +28,7 @@ With Priya selected, these examples now open a complete preview:
 - `The dinner bill was ₹900. I paid it. Share it equally between Rahul Sharma and me.` Priya paid; the two listed people share ₹450 each.
 - `Rahul Sharma covered ₹900 for dinner; divide equally among Rahul Sharma, Rahul Singh and me.` Added by Priya, paid by Rahul Sharma, three ₹300 shares.
 - `Maine dinner pe 900 rupaye kharch kiye. Rahul Sharma aur mere beech barabar baant do.` Priya paid; two ₹450 shares.
+- `₹500 ka add karna hai Amit naam se khane ke liye, Amit aur Neha ke beech barabar` (also “Amit ke naam par/pe”, “अमित के नाम से”). Amit paid ₹500 for “khane”; two ₹250 shares. “Mere/apne naam se” is the speaker. A name that isn't in the group is asked, never guessed.
 - `राहुल शर्मा ने रात के खाने का बिल ९०० रुपये दिया। राहुल शर्मा, राहुल सिंह और मेरे बीच बराबर बाँट दो।` Rahul Sharma paid; three ₹300 shares.
 - `चाय के लिए मैंने डेढ़ सौ रुपये दिए। राहुल शर्मा और मेरे बीच बराबर बांट दो।` Priya paid ₹150; two ₹75 shares.
 
