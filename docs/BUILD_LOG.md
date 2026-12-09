@@ -958,3 +958,57 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - a real Groq reading of a PDF page;
   - a real phone's file picker;
   - scanned-image PDFs from real merchants.
+
+## Shops on a Voice Split account (plan B1′) — 10 December 2026
+
+- **New migration `20261210150000_merchant_accounts.sql`** (not applied; owner only):
+  - `owner_id` is nullable on `khata_ledgers` and `khata_heads`. A profile-owned shop has no guest owner, so guest policies and `save_khata` never match it.
+  - `merchant_members`: owner or staff, one owner per shop, one shop per person, no browser access.
+  - Service-role functions:
+    - `merchant_khata_get` (with or without the khata);
+    - `merchant_khata_create` (claims pay links, 23505 for a second shop);
+    - `merchant_khata_adopt` (anonymous guests only; same merchant id, version and link claims);
+    - `merchant_khata_save` (compare-and-swap through `private.write_khata`).
+  - New `supabase/tests/merchant_accounts.sql` covers:
+    - one shop per person;
+    - stale saves;
+    - non-guest and repeated moves;
+    - link claims following a move, and a new shop taking another's link;
+    - browser roles and the old guest.
+- **New lib/khata-endpoint.js (`/api/khata`, api/khata.js, router, vercel.json):**
+  - Clerk session verified on every call.
+  - GET returns the shop, or only its version with `?head=1`.
+  - POST `create` builds the demo or an empty named shop on the server.
+  - POST `adopt` checks the guest token with Supabase Auth (`/auth/v1/user`, anonymous only) before moving.
+  - POST `save` validates the khata, checks the version, runs `khataChangeProblem` against the stored khata, then saves.
+  - Logs: request id, status, stage, time.
+- **New public/khata/khata-rules.js:**
+  - entries keep their id, type, amount and party;
+  - payees are only added;
+  - payouts are never removed, new ones start pending, and approval details never change;
+  - only the GSTIN changes.
+  - Approval from the browser is refused until B2′.
+- **New public/khata/shop-client.js:** `/api/khata` with the Clerk token, and the store's read/save/subscribe. Subscribe is a version check every 30 seconds while visible, and when the page is shown again.
+- **Store:**
+  - `LocalKhataStore`/`CloudKhataStore` take their storage keys; shops use `…:shop:<merchant id>`, so the guest copy is never touched.
+  - `connect(..., {create: false})` never uploads a first copy.
+  - `dispose({forget})` stops checks and removes the copy.
+  - A 403 from the server shows its reason.
+- **App:**
+  - In Business, a signed-in person sees “Your shop on this account”: move this device's khata, start with demo data, or start empty with a name.
+  - After that, the shop store replaces the guest store.
+  - Approve shows the B2′ note and sends nothing.
+  - Sign-out removes the shop copy and says so.
+  - `account.sessionToken()` was added.
+- **Tests:**
+  - New test/khata-shops.test.js (4): the change rules on real commits; the endpoint (auth, one shop, server-built khata, version, rules, other accounts, safe logs); the guest move; the shop client with the cloud store (no first upload, separate copy, refusal message, version check, forget).
+  - test/khata-server.test.js now expects `/api/khata` to exist.
+- `npm run check` passed; `npm test` passed (441); `npm run build` passed.
+- **Checked in the browser** (local server, no Clerk or Supabase settings):
+  - Business opens the guest demo khata as before, with the shop card hidden.
+  - `/api/khata` answers 503 “Sign-in is not configured.”
+  - The card's layout was checked by un-hiding it by hand.
+- **Not checked:**
+  - a real Clerk sign-in, the migration, or the SQL test (owner-only);
+  - a real guest move;
+  - the 30-second check across two devices.

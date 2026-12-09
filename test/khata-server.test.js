@@ -225,7 +225,7 @@ test('one route table serves server.mjs and the Vercel functions', () => {
   assert.equal(routeFor('/api/demo'), handleDemo);
   assert.equal(routeFor('/api/webhooks/mock'), handleWebhook);
   assert.equal(routeFor('/api/interpret'), handleInterpretation);
-  for (const path of ['/api/khata', '/api/demo/', '__proto__', 'constructor', undefined]) assert.equal(routeFor(path), null);
+  for (const path of ['/api/khata/', '/api/demo/', '__proto__', 'constructor', undefined]) assert.equal(routeFor(path), null);
 });
 
 // CloudKhataStore against a fake owner row: the same compare-and-swap rule as save_khata.

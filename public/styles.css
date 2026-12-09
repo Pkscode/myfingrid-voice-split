@@ -520,3 +520,5 @@ dialog.coach::backdrop { background:transparent; }
 .receipt-words .button { flex: none; }
 #receiptVoice[aria-pressed="true"] { background: #b3261e; color: #fff; border-color: #b3261e; }
 .receipt-remember { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 13px; }
+.shop-choices { display: grid; gap: 8px; }
+.shop-empty label { display: block; margin: 4px 0; font-size: 13px; }

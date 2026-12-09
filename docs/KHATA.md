@@ -269,7 +269,24 @@ The pay page tries the server first. If the server khata isn't there and this br
 
 **Logs** from both handlers hold only a request id, status, stage and elapsed time: never amounts, names, references, UTRs, VPAs, phone numbers or GSTINs.
 
-**Not built, on purpose.** `/api/khata` (a server save): the owner saves straight through `save_khata`, which already checks the owner and version, so a server hop would add delay without adding protection. `/api/demo?action=simulate`: the Collect screen's demo console signs its events in the browser and saves them through the same cloud version check. A daily server job is not part of Phase 9.
+**Not built, on purpose.** A server save for guest khatas: the guest saves straight through `save_khata`, which already checks the owner and version, so a server hop would add delay without adding protection. (Shops on an account do save through `/api/khata`; see below.) `/api/demo?action=simulate`: the Collect screen's demo console signs its events in the browser and saves them through the same cloud version check. A daily server job is not part of Phase 9.
+
+## Shops on a Voice Split account (plan B1′)
+
+Signed in with Clerk, Business opens the account's own shop. Signed out, nothing changes: the device's guest khata works as before.
+
+- **Where it lives.** The same `khata_ledgers` row and pay-link claims, with no guest owner, and a `merchant_members` row (owner or staff; one shop per person). Only `/api/khata` reaches it, with the service role, after verifying the Clerk session token.
+- **Starting.** Move this device's khata (the server checks this device's anonymous guest session with Supabase Auth, then moves the row: same merchant id, version and pay links), start with the fictional demo, or start empty with a name. The server builds the first khata; the browser never uploads one.
+- **Saving.** Compare-and-swap by version. The server compares the new khata with the stored one first (`public/khata/khata-rules.js`):
+  - entries keep their id, type, amount and party (corrections are new entries);
+  - saved payout details are only added;
+  - payouts are never removed, new ones start pending, and approval details never change from the browser;
+  - only the GSTIN of the business changes.
+- **Approval.** Refused for shops until the server approves payouts with a fresh sign-in (plan B2′). The simulated bank can still move an approved payout on.
+- **Other devices.** No Realtime for shops (the browser has no database session): a version check every 30 seconds while the page is visible, and when it comes back into view.
+- **Signing out** removes the shop's copy from the device.
+
+Fictional data only. Logs hold only a request id, status, stage and time.
 
 ## AutoPay and reminders (Phase 11)
 

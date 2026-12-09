@@ -87,6 +87,8 @@ export function createAccount({ clerk, fetcher = fetch }) {
       pending = null;
     },
     cancelCode() { pending = null; },
+    // The Clerk session token for this app's own endpoints (/api/khata); null when signed out.
+    sessionToken: async () => (await clerk.session?.getToken()) || null,
     async signOut() { pending = null; await clerk.signOut(); },
     profile: () => api('GET'),
     saveProfile: fields => api('POST', fields),
