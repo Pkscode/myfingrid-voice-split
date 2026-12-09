@@ -9,7 +9,7 @@ export const KHATA_KEY = 'myfingrid-voice-split:khata:v1';
 const STORAGE_FAILED = 'Could not save on this device. Storage may be full or blocked. Your preview is still here; nothing was saved.';
 // Khatas saved before a list existed gain it empty; nothing else changes. The demo shop also gains its vendors' saved
 // payout details (Phase 6), so the payout demo works without resetting.
-const LISTS = ['payouts', 'paymentRequests', 'paymentEvents', 'payees'];
+const LISTS = ['payouts', 'paymentRequests', 'paymentEvents', 'payees', 'mandates'];
 export const upgradeKhata = (state, now) => {
   if (!state || typeof state !== 'object' || Array.isArray(state)) return state;
   const next = { ...state, ...Object.fromEntries(LISTS.filter(key => !(key in state)).map(key => [key, []])) };

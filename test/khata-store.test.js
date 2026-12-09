@@ -27,7 +27,7 @@ test('seeded demo shop: totals, plan examples and order on the Khata home', () =
   const rows = partyRows(s, DAY);
   assert.deepEqual(rows.map(r => r.displayName), ['Sharma Traders', 'Ramesh', 'ABC Distributors', 'Pooja Stores', 'Raju Transport']);
   assert.deepEqual(rows.map(r => r.direction), ['lena', 'lena', 'dena', 'lena', 'clear']);
-  assert.deepEqual(rows.slice(0, 3).map(r => dueLabel(r.nextDue)), ['Overdue · 10 days', 'Overdue · 6 days', 'Due in 5 days']);
+  assert.deepEqual(rows.slice(0, 3).map(r => dueLabel(r.nextDue)), ['Overdue · 10 days', 'Overdue · 7 days', 'Due in 5 days']);
   assert.equal(dueLabel(rows[3].nextDue), 'Due 23 Dec');
 });
 

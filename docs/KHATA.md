@@ -268,3 +268,26 @@ The pay page tries the server first. If the server khata isn't there and this br
 **Logs** from both handlers hold only a request id, status, stage and elapsed time: never amounts, names, references, UTRs, VPAs, phone numbers or GSTINs.
 
 **Not built, on purpose.** `/api/khata` (a server save): the owner saves straight through `save_khata`, which already checks the owner and version, so a server hop would add delay without adding protection. `/api/demo?action=simulate`: the Collect screen's demo console signs its events in the browser and saves them through the same cloud version check. A daily server job is not part of Phase 9.
+
+## AutoPay and reminders (Phase 11)
+
+Both are stretch features and both are simulated: no mandate reaches a bank or UPI app, and the app never sends a message.
+
+**AutoPay (UPI mandate)** sits on a customer's Collect screen, for a fixed monthly amount such as a supply contract or rent. The rules live in khata-domain.js, so a save built any other way is refused the same way; the screen's buttons come from public/khata/mandates.js.
+
+| Step | What the ledger checks |
+|---|---|
+| **Set up AutoPay** (amount, debit day 1–28) | Customers only, one live AutoPay each; a fresh `MD…` reference; runs for a year from the day it is set up |
+| **Customer approves (UPI PIN)** | Simulated one-time approval; statuses only move forward: created → approved ⇄ paused → cancelled or ended |
+| **Send pre-debit notice** | At least one India day before the debit date; one debit per date; one notice open at a time |
+| **Run debit: paid / declined** | Only on or after the debit date and at least 24 hours after the notice. Paid saves an AutoPay UPI payment (UTR `SIM…`, reference = the mandate) that settles udhaar oldest first; declined changes no balance |
+| **Pause / Cancel** | An open notice is withdrawn; **Resume** can notice the same date again |
+
+- **No-PIN limit:** a debit up to ₹15,000 runs without the customer's PIN (₹1,00,000 for mutual funds, insurance and credit-card bills, kept in the rules but not offered on screen). Above that the debit is never run: the notice sends a pay link for what the customer owes instead, and the mandate shows "above ₹15,000, so a pay link went out instead of a debit".
+- The amount is fixed. A debit larger than what is owed leaves the customer with advance credit (shown as Dena hai), as any overpayment would.
+- Khatas saved before Phase 11 gain an empty AutoPay list when they open, on the device and on the server.
+- shortcut: no same-month retry after a declined debit (real AutoPay allows limited retries); the next notice is for next month. Add retries with a real rail.
+- shortcut: the merchant taps **Send pre-debit notice**; plan section 5.8's 09:00 IST job (`/api/cron`) is not built. Add it with the server khata when the owner wants scheduled work.
+- Not built: setting up AutoPay by voice (the plan's `mandate_setup` intent). Voice says nothing about mandates; the Collect screen is the only way in.
+
+**Reminders for today** on the Khata home list each customer with unpaid udhaar due in 2 days, due today, or exactly 1 or 7 days overdue (plan section 5.8), one row per customer, earliest due first. Vendors never appear. Tapping a row opens Collect, where the merchant sends the WhatsApp or SMS link from their own phone. The fictional demo shop always has Ramesh 7 days overdue on the day it is created. shortcut: worked out when the screen draws, not by a 09:00 IST job; the same `/api/cron` upgrade applies.

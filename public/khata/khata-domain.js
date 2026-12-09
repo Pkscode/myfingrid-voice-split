@@ -77,7 +77,7 @@ function cleanText(value, max, label) {
 }
 
 export function emptyKhata(merchant) {
-  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [], payouts: [], payees: [], paymentRequests: [], paymentEvents: [] };
+  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [], payouts: [], payees: [], paymentRequests: [], paymentEvents: [], mandates: [] };
 }
 function merchantInput(merchant) {
   if (!merchant || typeof merchant.id !== 'string' || !ID.test(merchant.id) || typeof merchant.isDemo !== 'boolean') fail('invalid', 'Invalid business details.');
@@ -259,10 +259,111 @@ function addPayee(L, payee) {
   return input;
 }
 
+// ---- UPI AutoPay mandates (plan sections 6.4 and 8.5; Phase 11 stretch, mocked). The customer approves a mandate once
+// with their UPI PIN (simulated). Each debit gets a pre-debit notice and runs no sooner than 24 hours later, on the
+// mandate's day of the month. A debit above the no-PIN limit (₹15,000; ₹1,00,000 only for mutual funds, insurance and
+// credit-card bills) is never run: a pay link goes out instead. A debit's money becomes a payment_received entry only
+// on the bank's (simulated) success notice. shortcut: a failed debit is not retried within its month (a retry would need
+// its own 24-hour notice); the next month's notice is the next try. Real retry rules come from the provider.
+export const MANDATE_STATUSES = ['created', 'authorized', 'paused', 'revoked', 'expired'];
+export const MANDATE_CATEGORIES = ['general', 'mutual_fund', 'insurance', 'credit_card'];
+export const AFA_FREE_MAX = 1_500_000; // ₹15,000
+export const afaLimit = category => category === 'general' ? AFA_FREE_MAX : 10_000_000; // ₹1,00,000 for the three special categories
+export const NOTICE_HOURS = 24;
+const MANDATE_MOVES = { authorized: ['created', 'paused'], paused: ['authorized'], revoked: ['created', 'authorized', 'paused'], expired: ['authorized', 'paused'] };
+const MANDATE_FIELDS = { created: [[], []], authorized: [['authorizedAt'], []], paused: [['authorizedAt'], []], revoked: [['closedAt'], ['authorizedAt']], expired: [['authorizedAt', 'closedAt'], []] };
+const DEBIT_FIELDS = { notified: [], link: ['requestId'], success: ['entryId', 'utr', 'closedAt'], failed: ['closedAt'], withdrawn: ['closedAt'] };
+const MANDATE_REF = /^MD[A-Z0-9]{10}$/u;
+function mandateInput(m) {
+  const { id, partyId, reference, amount, dayOfMonth, category, startsOn, endsOn, createdAt, source } = m ?? {};
+  if (typeof id !== 'string' || !ID.test(id) || typeof partyId !== 'string' || !ID.test(partyId) || typeof reference !== 'string' || !MANDATE_REF.test(reference)) fail('invalid', 'Invalid AutoPay details.');
+  if (!Number.isSafeInteger(amount) || amount < 100 || amount > MAX_AMOUNT) fail('amount', 'Enter an AutoPay amount from ₹1.');
+  if (!Number.isSafeInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28) fail('invalid', 'Choose a debit day from 1 to 28.');
+  if (!MANDATE_CATEGORIES.includes(category) || !validDate(startsOn) || !validDate(endsOn) || endsOn < startsOn || !instant(createdAt) || source !== 'manual') fail('invalid', 'Invalid AutoPay details.');
+  return { id, partyId, reference, amount, dayOfMonth, category, startsOn, endsOn, createdAt, source };
+}
+function debitRecord(mandate, debit) {
+  const { id, dueOn, amount, notifiedAt, status } = debit ?? {};
+  if (typeof id !== 'string' || !ID.test(id) || !validDate(dueOn) || amount !== mandate.amount || !instant(notifiedAt) || !(status in DEBIT_FIELDS)) fail('invalid', 'Invalid AutoPay debit.');
+  const extra = Object.keys(debit).filter(key => !['id', 'dueOn', 'amount', 'notifiedAt', 'status'].includes(key));
+  if (canonicalJson(extra.sort()) !== canonicalJson([...DEBIT_FIELDS[status]].sort())) fail('invalid', 'Invalid AutoPay debit.');
+  // On the mandate's day, inside its dates, and at least a day after the notice was sent (India dates).
+  if (Number(dueOn.slice(8)) !== mandate.dayOfMonth || dueOn < mandate.startsOn || dueOn > mandate.endsOn || dueOn <= indiaDay(notifiedAt)) fail('invalid', 'An AutoPay debit needs a notice at least a day before, on the mandate’s day.');
+  if ((status === 'link') !== (amount > afaLimit(mandate.category))) fail('afa', 'A debit above the no-PIN limit needs the customer’s UPI PIN, so it goes out as a pay link.');
+  if (status === 'withdrawn' && (!instant(debit.closedAt) || debit.closedAt < notifiedAt)) fail('invalid', 'Invalid AutoPay debit.');
+  if (status === 'success' || status === 'failed') {
+    if (!instant(debit.closedAt) || Date.parse(debit.closedAt) - Date.parse(notifiedAt) < NOTICE_HOURS * HOUR_MS || indiaDay(debit.closedAt) < dueOn) fail('notice', 'A debit runs only on its day and at least 24 hours after its notice.');
+  }
+  return { ...debit };
+}
+function mandateRecord(m, status) {
+  if (!MANDATE_STATUSES.includes(status)) fail('format', 'Invalid AutoPay status.');
+  const record = { ...mandateInput(m), status }, [required, optional] = MANDATE_FIELDS[status];
+  const extra = Object.keys(m).filter(key => !(key in record) && key !== 'debits');
+  if (extra.some(key => !required.includes(key) && !optional.includes(key)) || required.some(key => m[key] === undefined) || extra.some(key => !instant(m[key]))) fail('invalid', 'Invalid AutoPay details.');
+  for (const key of extra) record[key] = m[key];
+  if (!Array.isArray(m.debits) || m.debits.length > 120) fail('invalid', 'Invalid AutoPay debits.');
+  record.debits = m.debits.map(d => debitRecord(record, d));
+  return record;
+}
+// What each debit must point at: its pay link, or the payment entry its money became. One open notice at a time, and
+// one debit per date (a withdrawn notice can be sent again after the AutoPay resumes).
+function checkMandate(L, m) {
+  const party = L.parties.get(m.partyId);
+  if (!party || !KINDS.receivable.includes(party.kind)) fail('party', 'AutoPay is for customers.');
+  const ids = new Set();
+  m.debits.forEach((d, i) => {
+    if (ids.has(d.id)) fail('invalid', 'Duplicate AutoPay debit.');
+    ids.add(d.id);
+    if (m.debits.slice(0, i).some(x => x.dueOn === d.dueOn && x.status !== 'withdrawn')) fail('invalid', 'This date already has an AutoPay debit.');
+    if (d.status === 'link' && !L.requests.some(r => r.id === d.requestId && r.partyId === m.partyId)) fail('invalid', 'This AutoPay debit’s pay link is missing.');
+    if (d.status === 'success') {
+      const entry = entryOf(L, d.entryId);
+      if (!entry || entry.type !== 'payment_received' || entry.partyId !== m.partyId || entry.amount !== d.amount || entry.utr !== d.utr || entry.reference !== m.reference) fail('invalid', 'An AutoPay debit must match its payment entry.');
+    }
+  });
+  if (m.debits.filter(d => d.status === 'notified').length > 1) fail('invalid', 'Only one AutoPay notice can be open at a time.');
+}
+function addMandate(L, m, status = 'created') {
+  const record = mandateRecord(m, status);
+  if (L.mandates.some(x => x.id === record.id || x.reference === record.reference)) fail('invalid', 'This AutoPay already exists.');
+  if (status === 'created' && record.debits.length) fail('invalid', 'A new AutoPay has no debits yet.');
+  checkMandate(L, record);
+  L.mandates.push(record);
+}
+// A status move ({mandateId, status, authorizedAt | closedAt}), a new notice ({mandateId, debit}) or a debit result
+// ({mandateId, debitId, status, …}). Status never goes backwards; debits run only while the mandate is authorized.
+function updateMandate(L, update) {
+  const index = L.mandates.findIndex(m => m.id === update?.mandateId);
+  if (index < 0) fail('invalid', 'Choose a saved AutoPay.');
+  const current = L.mandates[index];
+  let next;
+  if (update.debit) {
+    if (current.status !== 'authorized') fail('mandate-state', 'Debits need an approved, active AutoPay.');
+    next = { ...current, debits: [...current.debits, update.debit] };
+    if (update.debit.status !== 'notified' && update.debit.status !== 'link') fail('invalid', 'A new debit starts with its notice.');
+  } else if (update.debitId) {
+    const at = current.debits.findIndex(d => d.id === update.debitId), { mandateId, debitId, ...fields } = update;
+    if (at < 0 || current.debits[at].status !== 'notified' || !['success', 'failed'].includes(fields.status)) fail('invalid', 'This debit was already handled.');
+    if (current.status !== 'authorized') fail('mandate-state', 'This AutoPay is not active, so the debit can’t run.');
+    next = { ...current, debits: current.debits.map((d, i) => i === at ? { ...d, ...fields } : d) };
+  } else {
+    if (!MANDATE_MOVES[update.status]?.includes(current.status)) fail('mandate-state', `This AutoPay is already ${current.status}.`);
+    const { mandateId, status, at, ...fields } = update;
+    if (!instant(at)) fail('invalid', 'Invalid AutoPay change time.');
+    // Pausing, cancelling or ending withdraws a debit that was noticed but not run; the notice stays on record.
+    next = { ...current, ...fields, status, debits: current.debits.map(d => d.status === 'notified' && status !== 'authorized' ? { ...d, status: 'withdrawn', closedAt: at } : d) };
+  }
+  const record = mandateRecord(next, next.status);
+  L.mandates[index] = record;
+  checkMandate(L, record);
+}
+
 // ---- Working ledger: a mutable copy used while applying entries in order.
-function working(parties, entries = [], allocations = [], payouts = [], requests = [], events = [], payees = []) {
+function working(parties, entries = [], allocations = [], payouts = [], requests = [], events = [], payees = [], mandates = []) {
   const L = { parties: new Map(parties.map(p => [p.id, { ...p, aliases: [...p.aliases], roleTags: [...p.roleTags] }])), entries: [], at: new Map(), allocations: allocations.map(a => ({ ...a })), payouts: payouts.map(p => ({ ...p })),
-    requests: requests.map(r => ({ ...r, entryIds: [...r.entryIds] })), events: events.map(e => ({ ...e })), payees: payees.map(p => ({ ...p })) };
+    requests: requests.map(r => ({ ...r, entryIds: [...r.entryIds] })), events: events.map(e => ({ ...e })), payees: payees.map(p => ({ ...p })),
+    mandates: mandates.map(m => ({ ...m, debits: m.debits.map(d => ({ ...d })) })) };
   for (const e of entries) { L.at.set(e.id, L.entries.length); L.entries.push({ ...e, ...(e.targets ? { targets: [...e.targets] } : {}) }); }
   return L;
 }
@@ -445,10 +546,11 @@ function run(state, request, checkVersions) {
   const drafts = request.entries ?? [], newParties = request.newParties ?? [], payouts = request.payouts ?? [];
   const asks = request.paymentRequests ?? [], events = request.events ?? [], updates = request.eventUpdates ?? [];
   const payees = request.payees ?? [], moves = request.payoutUpdates ?? [];
-  const lists = [drafts, newParties, payouts, asks, events, updates, payees, moves];
+  const mandates = request.mandates ?? [], mandateUpdates = request.mandateUpdates ?? [];
+  const lists = [drafts, newParties, payouts, asks, events, updates, payees, moves, mandates, mandateUpdates];
   if (!lists.every(list => Array.isArray(list) && list.length <= 5) || (lists.every(list => !list.length) && request.merchant === undefined)) fail('invalid', 'A khata save has 1–5 entries.');
   if (!Number.isSafeInteger(state.revision + 1)) fail('limit', 'Khata revision limit reached. Export your data.');
-  const L = working(state.parties, state.entries, state.allocations, state.payouts, state.paymentRequests ?? [], state.paymentEvents ?? [], state.payees ?? []);
+  const L = working(state.parties, state.entries, state.allocations, state.payouts, state.paymentRequests ?? [], state.paymentEvents ?? [], state.payees ?? [], state.mandates ?? []);
   // Turning GST on saves a GSTIN; null turns it off. Entries already saved keep their tax.
   let merchant = state.merchant;
   if (request.merchant !== undefined) {
@@ -469,6 +571,8 @@ function run(state, request, checkVersions) {
   for (const event of events) addEvent(L, event);
   for (const update of updates) updateEvent(L, update);
   for (const move of moves) updatePayout(L, move);
+  for (const mandate of mandates) addMandate(L, mandate);
+  for (const change of mandateUpdates) updateMandate(L, change);
   // A payout's payment is undone only by the bank's reversal notice, which updates the payout in the same save.
   for (const entry of created) if (entry.type === 'reversal' && L.payouts.some(p => p.entryId === entry.reversesId && p.status !== 'reversed')) fail('reversal', 'This payment came from a payout. Only the bank’s reversal notice can undo it.');
   if (created.some(e => e.tax) && !merchant.gstin) fail('gst-off', 'GST is off. Add your GSTIN under GST settings first.');
@@ -479,7 +583,7 @@ function run(state, request, checkVersions) {
 export function commitKhata(state, request) {
   if (Array.isArray(state.applied) && state.applied.includes(request?.requestId)) return state; // a retried save does not post twice
   const { L, merchant } = run(state, request, true);
-  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], merchant, parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts, payees: L.payees, paymentRequests: L.requests, paymentEvents: L.events };
+  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], merchant, parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations, payouts: L.payouts, payees: L.payees, paymentRequests: L.requests, paymentEvents: L.events, mandates: L.mandates };
 }
 
 // What a save would do, without saving: the entries as they would be stored, their settlements, balances before
@@ -500,11 +604,11 @@ export function previewKhata(state, request) {
 
 // Saved values must be reproducible: replay every entry from zero and compare with what was stored.
 export function validateKhataState(state) {
-  const keys = ['allocations', 'applied', 'entries', 'merchant', 'parties', 'payees', 'paymentEvents', 'paymentRequests', 'payouts', 'revision', 'schema'];
+  const keys = ['allocations', 'applied', 'entries', 'mandates', 'merchant', 'parties', 'payees', 'paymentEvents', 'paymentRequests', 'payouts', 'revision', 'schema'];
   if (!state || typeof state !== 'object' || canonicalJson(Object.keys(state).sort()) !== canonicalJson(keys) || state.schema !== KHATA_SCHEMA || !Number.isSafeInteger(state.revision) || state.revision < 0
     || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && ID.test(id)) || new Set(state.applied).size !== state.applied.length
     || !Array.isArray(state.parties) || state.parties.length > 1000 || !Array.isArray(state.entries) || state.entries.length > 20000 || !Array.isArray(state.allocations) || !Array.isArray(state.payouts) || state.payouts.length > 5000
-    || !Array.isArray(state.payees) || state.payees.length > 1000 || !Array.isArray(state.paymentRequests) || state.paymentRequests.length > 5000 || !Array.isArray(state.paymentEvents) || state.paymentEvents.length > 20000) fail('format', 'Saved khata has an unsupported format.');
+    || !Array.isArray(state.payees) || state.payees.length > 1000 || !Array.isArray(state.paymentRequests) || state.paymentRequests.length > 5000 || !Array.isArray(state.paymentEvents) || state.paymentEvents.length > 20000 || !Array.isArray(state.mandates) || state.mandates.length > 1000) fail('format', 'Saved khata has an unsupported format.');
   if (canonicalJson(merchantInput(state.merchant)) !== canonicalJson(state.merchant)) fail('format', 'Saved business details are invalid.');
   const L = working([]);
   for (const party of state.parties) {
@@ -520,8 +624,9 @@ export function validateKhataState(state) {
   if (new Set(paid).size !== paid.length) fail('format', 'Two payouts point to the same payment.');
   for (const request of state.paymentRequests) addRequest(L, request);
   for (const event of state.paymentEvents) addEvent(L, event);
+  for (const mandate of state.mandates) addMandate(L, mandate, mandate?.status);
   if (canonicalJson(L.entries) !== canonicalJson(state.entries) || canonicalJson(L.allocations) !== canonicalJson(state.allocations) || canonicalJson(L.payouts) !== canonicalJson(state.payouts) || canonicalJson(L.payees) !== canonicalJson(state.payees)
-    || canonicalJson(L.requests) !== canonicalJson(state.paymentRequests) || canonicalJson(L.events) !== canonicalJson(state.paymentEvents)) fail('format', 'Saved khata entries do not match their amounts.');
+    || canonicalJson(L.requests) !== canonicalJson(state.paymentRequests) || canonicalJson(L.events) !== canonicalJson(state.paymentEvents) || canonicalJson(L.mandates) !== canonicalJson(state.mandates)) fail('format', 'Saved khata entries do not match their amounts.');
   for (const party of state.parties) if (L.parties.get(party.id).balance !== party.balance) fail('format', 'Saved balances do not match the entries.');
   return state;
 }

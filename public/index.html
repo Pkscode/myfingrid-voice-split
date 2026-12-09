@@ -48,6 +48,11 @@
           <ul id="khataInboxList" class="khata-ledger"></ul>
           <p class="field-hint">Money the app could not match to a customer on its own. Accept a suggestion, assign it, or ignore it.</p>
         </section>
+        <section id="khataReminders" class="khata-inbox" aria-labelledby="khataRemindersHeading" hidden>
+          <div class="section-heading"><h3 id="khataRemindersHeading">Reminders for today</h3><span id="khataRemindersCount"></span></div>
+          <ul id="khataRemindersList" class="khata-ledger"></ul>
+          <p class="field-hint">Customers due in 2 days, due today, or 1 or 7 days overdue. Tap one to send a WhatsApp or SMS reminder yourself; the app never sends messages.</p>
+        </section>
         <section id="khataPayoutsCard" class="khata-inbox" aria-labelledby="khataPayoutsHeading">
           <div class="section-heading"><h3 id="khataPayoutsHeading">Payouts</h3><span id="khataPayoutsCount"></span></div>
           <button id="openPayouts" class="button full" type="button">Open Payouts</button>
@@ -181,6 +186,25 @@
         <div class="choices"><button class="button" type="button" data-sim="full">Full payment</button><button class="button" type="button" data-sim="partial">Partial payment</button><button class="button" type="button" data-sim="duplicate">Duplicate webhook</button><button class="button" type="button" data-sim="unknown">Unknown payer</button></div>
         <p class="field-hint">Demo money only. Each simulated payment is signed and checked like a real webhook, and its UTR starts with SIM. Works offline.</p>
       </section>
+    </section>
+    <section id="autopay" class="demo-console" aria-labelledby="autopayHeading">
+      <h3 id="autopayHeading">AutoPay (UPI mandate) <span class="sim-badge">SIMULATED</span></h3>
+      <p id="autopayStatus" class="field-hint" role="status" aria-live="polite"></p>
+      <form id="autopayForm">
+        <label for="autopayAmount">Amount each month (₹)</label><input id="autopayAmount" inputmode="decimal" autocomplete="off" placeholder="8,000">
+        <label for="autopayDay">Debit day (1–28)</label><input id="autopayDay" type="number" min="1" max="28" value="1">
+        <button class="button" type="submit">Set up AutoPay</button>
+      </form>
+      <div id="autopayActions" class="choices">
+        <button class="button" type="button" data-autopay="approve">Customer approves (UPI PIN)</button>
+        <button class="button" type="button" data-autopay="notice">Send pre-debit notice</button>
+        <button class="button" type="button" data-autopay="success">Run debit: paid</button>
+        <button class="button" type="button" data-autopay="failed">Run debit: declined</button>
+        <button class="button" type="button" data-autopay="pause">Pause</button>
+        <button class="button" type="button" data-autopay="resume">Resume</button>
+        <button class="button" type="button" data-autopay="cancel">Cancel AutoPay</button>
+      </div>
+      <p class="field-hint">For a monthly supply contract or rent. Each debit gets a notice at least 24 hours before it runs. Up to ₹15,000 a debit runs without the customer’s PIN; above that, a pay link goes out instead. No money moves.</p>
     </section>
   </dialog>
   <dialog id="khataPayoutsDialog" aria-labelledby="payoutsHeading">

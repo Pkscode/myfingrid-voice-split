@@ -198,6 +198,20 @@ Every simulated payment is a signed event with a UTR starting `SIM`. Nothing rea
 | Payouts → tick **The next payout fails at the bank**, then approve | Failed · Beneficiary bank declined (simulated); the khata is unchanged |
 | Payouts → **Vendor bank and UPI details** | Add a UPI ID or bank account for a vendor; usable after 24 hours |
 
+### AutoPay and reminders (simulated)
+
+Tap only; there are no voice commands for AutoPay.
+
+| Tap | Result on the demo shop |
+|---|---|
+| Khata home → **Reminders for today** → a customer | Opens Collect for that customer (due in 2 days, due today, or 1 or 7 days overdue) |
+| Collect → AutoPay ₹8,000, day 10 → **Set up AutoPay** | Waiting for the customer to approve with their UPI PIN |
+| **Customer approves (UPI PIN)** → **Send pre-debit notice** | Notice for the next debit day; "The debit can run from …" at least 24 hours later |
+| **Run debit: paid** (once that time has come) | AutoPay UPI payment with a SIM UTR; the oldest udhaar settles |
+| **Run debit: declined** | Nothing changes; the next notice is for next month |
+| AutoPay ₹20,000 → approve → **Send pre-debit notice** | No debit: a pay link for what the customer owes goes out instead (above ₹15,000) |
+| **Pause**, **Resume**, **Cancel AutoPay** | Pause or cancel withdraws an open notice |
+
 ### GST (records only)
 
 First turn GST on: Khata home → **GST settings & summary** → **Use demo GSTIN** → **Turn on GST**.
