@@ -603,6 +603,16 @@ Owner request: “wherever hindi is written or spoken, make sure it should be wr
 - Checked in the browser with the recognizer replaced by a stand-in: the Guwahati sentence shows in Devanagari while listening and in the words box, and still gives Guwahati Trip with Sahu and Tyagi; editing 3000 → 4000 and adding मीना gives ₹4000 and three members; the Business home and a spoken Business entry are in Devanagari with the right party, amount and due date; a typed Hinglish entry turns Devanagari after Continue with role highlights intact.
 - Not checked: a real microphone or real Groq. Letter-by-letter spelling of unknown words is approximate.
 
+## Fix: “maine” after a group name is the payer — 9 December 2026
+
+Owner request: read “maine” as the payer after a group name. Stacked on #20.
+
+- conversation.js `parseFields`: “maine/mene/मैंने” counts as the speaker paying when a paying verb (diye, diya, kiya, bhara, paid…) follows in the same clause, with up to eight words in between. Before, it had to start the clause or sit right before the verb, so “Flatmates mein maine 150 rupaye chai ke liye diye, …” asked who paid. The description now drops everything up to “maine” (it was “Flatmates mein maine chai”).
+- A “ko” (given to someone) or “nahi” in between is not read as paying. Named payers (“X ne”, “X paid”) are still checked first, and the speaker is never inferred from them.
+- Tests: test/natural-phrases.test.js gains one test (the reported sentence and a “maine bhi … kharch kiye” form preview ₹150 for chai paid by Priya between Rahul Sharma and Priya; a named payer after the group name is not read as the speaker; “maine Rahul Sharma ko 500 diye” is not read as the speaker paying).
+- `npm run check` passed; `npm test` passed (377).
+- Checked in the browser by typing the sentence in Flatmates: after choosing Priya as Adding as, the review shows chai, ₹150, paid by Priya, ₹75 each for Rahul Sharma and Priya.
+- Not changed: a named payer after a group name (“Flatmates mein Rahul Sharma ne …”) still asks who paid, as before.
 ## Clear incoming and outgoing balances — 10 December 2026
 
 Owner request: make money owed to you and money you owe easy to tell apart, with labels and signs as well as colour, without changing the calculations.

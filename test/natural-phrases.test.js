@@ -63,6 +63,18 @@ test('dates and money boundaries do not corrupt descriptions or invent totals',(
  const word=make();word.submit('I paid phone rupees for tea. Split equally between Rahul Sharma and me.');assert.equal(word.session.field,'amount');
 });
 
+test('“maine” after a group name is the speaker paying; a named payer or “ko” is not',async()=>{
+ const {WorkspaceFlow}=await import('../public/workspace-voice.js');
+ const flow=()=>{const state=seedState();return new WorkspaceFlow({state,groups:state.groups,groupId:'flat',actors:new Map([['flat','priya']]),requestId:'maine-a',language:'hinglish',contextGroup:true});};
+ for(const text of ['Flatmates mein maine 150 rupaye chai ke liye diye, Rahul Sharma aur Priya ke beech barabar baanto','Flatmates group mein maine bhi 150 rupaye chai pe kharch kiye, Rahul Sharma aur Priya ke beech barabar baanto']){
+  const f=flow();assert.deepEqual(f.submit(text),{preview:true},text+' -> '+f.session?.field);
+  const draft=f.voice?.draft??f.draft;assert.equal(draft.paidById,'priya',text);assert.equal(draft.amount,15000,text);assert.equal(draft.description,'chai',text);assert.deepEqual(draft.participants,['rahul-s','priya'],text);
+ }
+ const named=flow();named.submit('Flatmates mein Rahul Sharma ne 150 rupaye chai ke liye diye, Rahul Sharma aur Priya ke beech barabar baanto');
+ assert.notEqual((named.voice?.draft??named.draft).paidById,'priya');
+ const given=make();given.submit('Kal raat dinner tha, phir maine Rahul Sharma ko 500 rupaye diye. Rahul Sharma aur mere beech barabar baanto.');
+ assert.notEqual(given.phase,'preview');assert.equal(given.draft.paidById??null,null);
+});
 test('spoken Hindi normalization retains the meaning of natural bill and spending phrases',()=>{
  for(const [text,amount,,payer,participants] of cases.filter(c=>/[\u0900-\u0963]/u.test(c[0]))){
   const f=make(),words=prepareWords(text,{spoken:true});f.language=words.language;

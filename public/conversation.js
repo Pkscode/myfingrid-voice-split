@@ -35,7 +35,7 @@ function namesIn(text,group,actorId) {
 function cleanDescription(text){
   return withoutCurrencyAmounts(text)
     .replace(/^.*?\s+(?:ne|ने)\s+/iu,'')
-    .replace(/^(?:maine|mene|मैंने|मैने)\s+/iu,'')
+    .replace(/^(?:.*?\s)?(?:maine|mene|मैंने|मैने)\s+(?:(?:hi|bhi|ही|भी)\s+)?/iu,'')
     .replace(/^(?:the|a|an)\s+/iu,'')
     .replace(/\s+(?:kaa? bill|का बिल|bill)$/iu,'')
     .replace(/^[,:\s]+|[,:\s]+$/gu,'')
@@ -226,8 +226,9 @@ function parseFields(text,draft,group) {
     || text.match(/(?:^|[\s,])(?:jo|jise|jisko)\s+(?:(?:ki|kee|कि)\s+)?(?:([^।.!?;,:]+?)\s+(?:ne|ने)|(maine|mene|humne|hamne|मैंने|मैने))\s+(?:kiya|kiye|ki|diya|diye|di|bhara|bhare|bhari|chukaya|pay\s+kiya|किया|किए|दिया|दिए|भरा)(?![\p{L}\p{M}])/iu)?.slice(1).find(Boolean)
     || text.match(/(?:^|[।.!?;,:])\s*(?:please\s+)?(?:add (?:an? )?expense\s*[:,-]?\s*)?([^।.!?;,:]+?)\s+(?:paid|spent|covered|ne|ने)\s+/iu)?.[1]
     || (/(?:^|[।.!?;,:]|\bke liye\s+|के लिए\s+)(?:maine|mene|मैंने|मैने)\s/iu.test(text)?'me':null)
-    // “2000 rupaye maine diye”: “maine” right before a paying verb, wherever it falls in the sentence.
-    || (/(?:^|[\s,])(?:maine|mene|मैंने|मैने)\s+(?:(?:hi|bhi|ही|भी)\s+)?(?:diye|diya|di|kiya|kiye|bhara|bhare|chukaya|pay\s+kiya|paid|दिए|दिया|दी|किया|किए|भरा)(?![\p{L}\p{M}])/iu.test(text)?'me':null)
+    // “2000 rupaye maine diye”, “Flatmates mein maine 150 rupaye chai ke liye diye”: “maine” before a paying verb in the
+    // same clause, wherever it falls. A “ko” (given to someone) or “nahi” in between is not paying for the expense.
+    || (/(?:^|[\s,])(?:maine|mene|मैंने|मैने)\s+(?:(?!(?:ko|को|nahi|nahin|नहीं)\s)[^\s।.!?;,:]+\s+){0,8}(?:diye|diya|di|kiya|kiye|bhara|bhare|chukaya|pay\s+kiya|paid|दिए|दिया|दी|किया|किए|भरा)(?![\p{L}\p{M}])/iu.test(text)?'me':null)
     || text.match(/(?:^|[।.!?;,:—–])\s*([^।.!?;,:—–]+?)\s+(?:paid|spent|covered)(?=\s*(?:[,.;!?।—–]|$))/iu)?.[1];
   if(payer){next._payer=payer.trim();next.paidById=null;}
   const names=namesIn(text,group,draft.actorId);if(names){next._names=names;next.participants=null;}
