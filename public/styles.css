@@ -465,3 +465,13 @@ dialog.coach::backdrop { background:transparent; }
 .coach-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; }
 .coach-actions span { display:flex; gap:8px; }
 @media (prefers-reduced-motion:no-preference) { .coach-spot, .coach-card { transition:top .2s ease, left .2s ease, width .2s ease, height .2s ease; } }
+
+/* Optional sign-in and profile (Clerk). */
+.account-button { margin-left: auto; min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: #ffffffb8; color: var(--ink); font-size: 13px; font-weight: 600; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-button[data-nudge="true"]::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #b39a4c; vertical-align: middle; }
+.handle-entry { display: flex; align-items: center; gap: 6px; }
+.handle-entry > span { color: var(--muted); font-weight: 600; }
+.handle-entry input { flex: 1; min-width: 0; }
+.member-handle { margin-left: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.profile-footer { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+#codeForm .text-button { display: block; margin: 6px auto 0; }

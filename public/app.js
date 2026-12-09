@@ -1,6 +1,11 @@
 import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup, commitMembers, seedState } from './domain.js';
 import { sealChain, restartChain, verifyChain, deviceSigner } from './ledger-chain.js';
 import { dueOccurrences, nextDueDate, commitRecurring, updateRecurring, skipOccurrence, setPaused } from './recurring.js';
+import { accountEnabled, loadClerk, createAccount } from './account.js';
+import { normalizeHandle, handleProblem, normalizeDisplayName, displayNameProblem } from './profile-rules.js';
+// Signed-in account and Voice Split profile (see the sign-in section at the end of this file).
+let account=null,profile=null;
+const ownHandle=(groupId,memberId)=>profile?.handle&&memberId&&actors.get(groupId)===memberId?`@${profile.handle}`:'';
 import { balanceText } from './conversation.js';
 import { balanceView, paymentView } from './balance-view.js';
 import {commitExpenseBatch,validateBatchDraft} from './expense-batch.js';
@@ -101,7 +106,9 @@ function render(group) {
     const card = element('div', '', 'member');
     const info = element('div', '');
     const view = balanceView(member.net, member.id === actor);
-    info.append(element('strong', memberName(member)+(member.id===actor?' (you)':'')), element('small', member.net === 0 ? view.label : `${view.label} ${view.amount}`, `balance-${view.tone}`));
+    const nameLine=element('strong', memberName(member)+(member.id===actor?' (you)':''));
+    if(ownHandle(group.id,member.id))nameLine.append(element('small',ownHandle(group.id,member.id),'member-handle'));
+    info.append(nameLine, element('small', member.net === 0 ? view.label : `${view.label} ${view.amount}`, `balance-${view.tone}`));
     card.append(element('span', memberName(member).split(' ').map(name => name[0]).join(''), 'avatar'), info);
     return card;
   }));
@@ -198,7 +205,7 @@ function fillMembers(expense) {
   $('paidBy').replaceChildren(empty,...group.members.map(m=>{const o=element('option',memberName(m));o.value=m.id;return o;}));
   $('paidBy').value=expense?.paidById || actors.get(group.id) || '';
   // The same split editor as the multi-expense review: Equal, Exact, % or Shares, checked like a spoken split.
-  manualEditor=mountSplitEditor($('participants'),{doc:document,members:group.members,prefix:'manual',getAmount:()=>{try{return parseMoney($('amount').value);}catch{return null;}}});
+  manualEditor=mountSplitEditor($('participants'),{doc:document,members:group.members,prefix:'manual',handles:Object.fromEntries(group.members.filter(m=>ownHandle(group.id,m.id)).map(m=>[m.id,ownHandle(group.id,m.id)])),getAmount:()=>{try{return parseMoney($('amount').value);}catch{return null;}}});
   manualEditor.set(editorState(expense,group.members));
 }
 function syncForm(value) {
@@ -301,7 +308,7 @@ function showFlow() {
   const identityRequired=flow.phase==='identity'||Boolean(flow.batch?.needsIdentity);
   document.querySelector('.entry-identity label').textContent=identityRequired?'Who’s adding this expense?':'Adding as (optional)';
   const empty=element('option',identityRequired?'Choose name':'Not specified');empty.value='';empty.disabled=true;
-  $('entryMember').replaceChildren(empty,...flow.group.members.map(member=>{const option=element('option',memberName(member));option.value=member.id;return option;}));
+  $('entryMember').replaceChildren(empty,...flow.group.members.map(member=>{const option=element('option',memberName(member)+(ownHandle(flow.group.id,member.id)?` · ${ownHandle(flow.group.id,member.id)}`:''));option.value=member.id;return option;}));
   $('entryMember').value=flow.actorId || '';
   $('entryMember').disabled=busy || (flow.batch?Boolean(flow.actorId):Boolean(flow.pending) || (flow.phase!=='identity' && (flow.dirty || manualDirty)));
   $('manualDetails').hidden=workspace || (!name&&!flow.draft&&!manualDirty) || flow.phase==='preview' || flow.phase==='saving';
@@ -882,3 +889,94 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){aiRunner.c
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&pageCapture.active){event.preventDefault();pageCapture.cancel();}});
 
 $('manualExpense').onclick=()=>{if(!flow||saving||flow.dirty||flow.pending)return;speech.stop();flow.invalidate();flow.mode='expense';flow.phase='entry';manualDirty=true;flow.message=prompt('entry',language);showFlow();$('manualDetails').open=true;$('description').focus();};
+
+// Optional sign-in (account.js, owner request 9 December 2026). Clerk keeps the session; /api/profile keeps the Voice
+// Split profile. Signing in or out never changes what is saved on this device. Your @username shows beside the
+// member you are Adding as, in member lists and split pickers; other members are names only.
+function showAccount(){
+  const button=$('accountButton');button.hidden=!accountEnabled;
+  if(!accountEnabled)return;
+  const signedIn=Boolean(account?.signedIn);
+  button.textContent=!signedIn?'Sign in':profile?.handle?`@${profile.handle}`:profile?.displayName||'Profile';
+  button.dataset.nudge=String(signedIn&&Boolean(profile)&&!profile.handle);
+  button.setAttribute('aria-label',signedIn?'Profile settings':'Sign in (optional)');
+}
+function accountChanged(){showAccount();if(activeGroup)render(state.groups.find(g=>g.id===activeGroup.id)||activeGroup);}
+async function loadProfile(){
+  try{profile=await account.profile();}
+  catch(error){profile=null;$('ledgerStatus').textContent=error.message;}
+  accountChanged();
+}
+// Loads Clerk once; a failed load (offline, blocked) is retried by the next tap on Sign in.
+let accountLoading=null;
+function startAccount(){
+  if(!accountEnabled||account)return Promise.resolve();
+  showAccount();
+  accountLoading??=(async()=>{
+    try{
+      const clerk=await loadClerk();account=createAccount({clerk});
+      clerk.addListener?.(()=>{if(!account.signedIn&&profile){profile=null;accountChanged();}});
+      if(account.signedIn)await loadProfile();
+    }catch(error){$('ledgerStatus').textContent=error.message;}
+    finally{accountLoading=null;showAccount();}
+  })();
+  return accountLoading;
+}
+function showCodeStep(on){$('emailForm').hidden=on;$('codeForm').hidden=!on;$('signInError').textContent='';}
+function openSignIn(event){
+  showCodeStep(false);$('signInEmail').value='';$('signInCode').value='';
+  openDialog($('signInDialog'),event);$('signInEmail').focus();
+}
+async function busy(form,task,errorBox){
+  const controls=form.querySelectorAll('button,input');for(const control of controls)control.disabled=true;errorBox.textContent='';
+  try{return await task();}catch(error){errorBox.textContent=error.message;return undefined;}
+  finally{for(const control of controls)control.disabled=false;}
+}
+$('accountButton').onclick=event=>{
+  if(!account){
+    if(accountLoading){$('ledgerStatus').textContent='Sign-in is still loading. Try again in a moment.';return;}
+    $('ledgerStatus').textContent='Loading sign-in…';
+    void startAccount().then(()=>{if(account)$('accountButton').click();});return;
+  }
+  if(account.signedIn)openProfile(false,event);else openSignIn(event);
+};
+$('closeSignIn').onclick=()=>$('signInDialog').close();
+$('signInDialog').addEventListener('close',()=>account?.cancelCode());
+$('emailForm').onsubmit=async event=>{
+  event.preventDefault();
+  const email=$('signInEmail').value.trim();
+  if(await busy($('emailForm'),()=>account.sendCode(email),$('signInError'))===undefined)return;
+  showCodeStep(true);$('codeSentTo').textContent=`We sent a 6-digit code to ${email}. It may take a minute.`;$('signInCode').focus();
+};
+$('changeEmail').onclick=()=>{account.cancelCode();showCodeStep(false);$('signInEmail').focus();};
+$('codeForm').onsubmit=async event=>{
+  event.preventDefault();
+  if(await busy($('codeForm'),async()=>{await account.verifyCode($('signInCode').value);return true;},$('signInError'))!==true)return;
+  $('signInDialog').close();$('ledgerStatus').textContent='Signed in. Everything on this device stays as it was.';
+  await loadProfile();
+  if(profile&&!profile.handle)openProfile(true);
+};
+function openProfile(onboarding,event){
+  $('profileTitle').textContent=onboarding?'Choose your @username':'Your profile';
+  $('profileName').value=profile?.displayName??'';$('profileHandle').value=profile?.handle??'';
+  $('profileError').textContent='';$('profileLater').hidden=!onboarding;
+  openDialog($('profileDialog'),event);(onboarding||!profile?.handle?$('profileHandle'):$('profileName')).focus();
+}
+$('closeProfile').onclick=()=>$('profileDialog').close();
+$('profileLater').onclick=()=>{$('profileDialog').close();$('ledgerStatus').textContent='You can choose a username any time from your profile.';};
+$('profileForm').onsubmit=async event=>{
+  event.preventDefault();
+  const name=normalizeDisplayName($('profileName').value),handle=normalizeHandle($('profileHandle').value),fields={};
+  if(name&&name!==profile?.displayName){const problem=displayNameProblem(name);if(problem){$('profileError').textContent=problem;$('profileName').focus();return;}fields.displayName=name;}
+  if(handle&&handle!==profile?.handle){const problem=handleProblem(handle);if(problem){$('profileError').textContent=problem;$('profileHandle').focus();return;}fields.handle=handle;}
+  if(!Object.keys(fields).length){$('profileDialog').close();return;}
+  let field=null;
+  const saved=await busy($('profileForm'),()=>account.saveProfile(fields).catch(error=>{field=error.field;throw error;}),$('profileError'));
+  if(!saved){if(field==='handle')$('profileHandle').focus();return;}
+  profile=saved;$('profileDialog').close();$('ledgerStatus').textContent='Profile saved.';accountChanged();
+};
+$('signOut').onclick=async()=>{
+  await busy($('profileForm'),()=>account.signOut(),$('profileError'));
+  profile=null;$('profileDialog').close();$('ledgerStatus').textContent='Signed out. Everything on this device stays as it was.';accountChanged();
+};
+void startAccount();

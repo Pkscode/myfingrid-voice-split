@@ -88,4 +88,31 @@ Order, each step only with the owner's explicit go-ahead:
 3. Set the four settings above for Production, then deploy (merge to `main`).
 4. Check on the deployment: open the Khata once on the laptop (it uploads the demo shop), create a pay link, scan its QR with a phone and tap Pay; the laptop should settle without a reload.
 
-`npm run build` fails if the value of any server secret it knows (`SUPABASE_SERVICE_ROLE_KEY`, `MOCK_WEBHOOK_SECRET`, `GROQ_API_KEY`, `CRON_SECRET`) or anything shaped like a Supabase secret key (`sb_secret_…`) appears in `dist/`. The page security policy allows `wss://jedpanaruusromvzvuzv.supabase.co` for Realtime. Both functions run in `bom1` with a 15-second limit.
+`npm run build` fails if the value of any server secret it knows (`SUPABASE_SERVICE_ROLE_KEY`, `MOCK_WEBHOOK_SECRET`, `GROQ_API_KEY`, `CRON_SECRET`, `CLERK_SECRET_KEY`, `UPI_ENCRYPTION_KEY`) or anything shaped like a Supabase or Clerk secret key (`sb_secret_…`, `sk_test_…`, `sk_live_…`) appears in `dist/`. The page security policy allows `wss://jedpanaruusromvzvuzv.supabase.co` for Realtime. Both functions run in `bom1` with a 15-second limit.
+
+## Optional sign-in (Clerk)
+
+Clerk is the only sign-up, sign-in and session provider. Without these settings the app has no sign-in and works on the device as before; the build prints `sign-in off, CLERK_PUBLISHABLE_KEY not set`.
+
+| Setting | Value | Used by |
+| --- | --- | --- |
+| `CLERK_PUBLISHABLE_KEY` | The instance's publishable key (`pk_test_…` or `pk_live_…`) | The build (written to `auth-config.js` for the browser) and `/api/profile` (to know the instance) |
+| `CLERK_SECRET_KEY` | The instance's secret key (`sk_…`) | Server only: `/api/profile` fetches Clerk's signing keys with it. Never in the browser, the build, logs or Git |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | As for the server khata | `/api/profile` reads and writes profiles after checking the Clerk session |
+
+Order, each step only with the owner's explicit go-ahead:
+
+1. In the Clerk dashboard:
+   - Email address is the identifier.
+   - Email verification code is turned on for sign-up and sign-in, with no password required.
+   - Add the site's origins (the Vercel domain and `http://localhost:8080` for development).
+2. Apply `supabase/migrations/20261210120000_profiles.sql`, then run `supabase/tests/profiles.sql`. It must finish without an error, and it rolls back.
+3. Set the settings above (Preview and Production), then deploy.
+4. A production Clerk instance serves its Frontend API from `clerk.<your domain>`. Add that host to `lib/csp.js` and the matching `vercel.json` header; a test keeps the two equal. Development instances (`*.clerk.accounts.dev`) are already allowed. `server.mjs` adds a production host from `CLERK_PUBLISHABLE_KEY` by itself.
+5. Check on the deployment:
+   - sign in with a code;
+   - choose an @username;
+   - try the same username from a second account and see "That username is taken";
+   - sign out, and confirm the device's groups are unchanged.
+
+`/api/profile` logs only a request id, status, stage and time.

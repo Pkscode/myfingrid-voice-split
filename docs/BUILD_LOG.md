@@ -709,3 +709,65 @@ Owner request (9 December): a Recurring Expenses section in every group, one pre
 - **Checked in the browser:** a monthly Wi-Fi template from 1 Nov with shares 2:1:1 showed two waiting drafts; Skip removed November; typing “Rahul Sharma paid ₹1,200 for Wi-Fi” filled December (₹600/₹300/₹300, “Recurring Wi-Fi due 2026-12-01”) without changing the balance; Good to go saved it, cleared the draft and moved Priya from +₹240 to −₹60; history verified (4 signed blocks). Edit (to weekly, equal), Pause and Resume updated the list.
 - **Not checked:** speech input for these words (typed only), and cloud backup of templates (no cloud configured locally).
 - **Fix before merge:** reloading with a saved template threw “Cannot access 'shortDate' before initialization”, because the first render runs before the section's `const` helpers. They are now hoisted functions, and new test/app-load-order.test.js fails if the render path uses a top-level `const`/`let` declared after the first render. Checked by reloading with the saved Wi-Fi template.
+
+## Optional Clerk sign-in and @username — 10 December 2026
+
+Owner request (9 December): Clerk as the sole sign-up/sign-in/session provider, a Voice Split profile found or created by the verified Clerk user id, and a unique @username chosen in onboarding or Profile Settings.
+
+- **Keys:**
+  - The browser gets only `CLERK_PUBLISHABLE_KEY`, written by the build to `auth-config.js`. The build refuses anything that isn't `pk_test_`/`pk_live_`.
+  - `CLERK_SECRET_KEY` is server-only. The build's secret scan now includes `CLERK_SECRET_KEY`, `UPI_ENCRYPTION_KEY` and `sk_test_`/`sk_live_` shapes.
+  - Neither key is set in this checkout, so sign-in is off here.
+- **Browser (new public/account.js):**
+  - Loads Clerk's headless v6 script from the instance's Frontend API.
+  - Voice Split draws its own email-code forms: an existing email gets a sign-in code, a new one a sign-up code, and the 6-digit code completes the session.
+  - No Clerk widgets or styles are injected, so `style-src` stays `'self'`.
+  - A failed load is retried by the next tap on Sign in.
+- **CSP (new lib/csp.js, same string in vercel.json, checked by a test):**
+  - Adds `*.clerk.accounts.dev` (script, connect), Cloudflare Turnstile (script, frame) and `worker-src 'self' blob:`.
+  - A production Clerk host must be added by hand; `server.mjs` adds it from the key.
+- **Server:**
+  - New lib/clerk-auth.js verifies the bearer token with node:crypto, no new dependency: RS256 against Clerk's keys (fetched with the secret key, cached for an hour, refetched at most once a minute for an unknown key id), issuer = the instance, expiry/not-before with 5 s skew, and `azp` = this site's origin.
+  - New lib/profile-endpoint.js (`/api/profile`, with api/profile.js and the router): GET finds or creates the profile; POST sets the display name and/or handle.
+  - Replies carry only `{id, handle, displayName}`. A taken handle gets 409 "That username is taken. Try another."
+  - Logs carry only request id, status, stage and time.
+- **Rules (new public/profile-rules.js, shared):**
+  - Handles are 3–20 lowercase letters, digits or underscores, not all digits (so not a phone number), and not a reserved name.
+  - A leading @ and case are normalised.
+  - Display names are 1–60 characters with no control characters.
+- **Database:**
+  - New `supabase/migrations/20261210120000_profiles.sql` (not applied; needs the owner's go-ahead): a `profiles` table with uuid id, unique `clerk_user_id`, a lowercase handle check and a unique index on `lower(handle)`.
+  - Row-level security is on, browser roles are revoked, and the `profile_for_clerk` / `profile_update` functions run for `service_role` only.
+  - SQL check: `supabase/tests/profiles.sql`.
+- **Screen:**
+  - **Sign in** button (top right, only when configured).
+  - Email → code dialog with the Clerk captcha slot.
+  - After a first sign-in, "Choose your @username" with **Not now**.
+  - Profile Settings (name, username, sign out); a dot on the button while no username is set.
+  - Your handle shows beside your Adding as member in the member list, the split picker and the identity list.
+  - Signing in or out never changes device data.
+- **Not done here:**
+  - Other members aren't linked to profiles; groups aren't shared.
+  - The anonymous guest backup and AI quota stay as they are for everyone (stated assumption).
+  - The UPI ID comes next.
+- Tests: new test/clerk-profile.test.js (8) covers:
+  - key decoding;
+  - token signature, issuer, expiry, azp, unknown key and caching;
+  - profile find-or-create, stable id, taken handle, validation, origin, method, 401/502/503 and safe logs;
+  - the email-code flow for sign-in and sign-up, wrong code and extra steps;
+  - bearer token use;
+  - the CSP matching vercel.json.
+- `npm run check` passed; `npm test` passed (407); `npm run build` passed.
+  - With a fictional `pk_test_` key the build wrote `auth-config.js`, and the fictional secret was not in `dist/`.
+  - An `sk_` value as the publishable key was refused.
+- **Checked in the browser:**
+  - Without a key, the Sign in button stays hidden and the app works as before.
+  - With a fictional key on a restarted local server:
+    - the page served the new CSP;
+    - Clerk's v6 script loaded from the instance host with no CSP violation;
+    - `Clerk.load()` rejected the fictional key with Clerk's message, and a second tap retried;
+    - `/api/profile` answered 503 "Sign-in is not configured.";
+    - the sign-in and username dialogs lay out correctly.
+- **Not checked:**
+  - A real Clerk sign-in, code email, session token or profile save: no Clerk keys, and the migration is not applied.
+  - Clerk's sign-up captcha.

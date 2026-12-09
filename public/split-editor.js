@@ -89,7 +89,8 @@ export function splitRest(state) {
 }
 
 // ---- DOM. `prefix` keeps ids unique when several editors are on screen (batch review).
-export function mountSplitEditor(container, { doc = document, members, prefix, getAmount = () => null, onInput = () => {} }) {
+// `handles` maps a member id to the @username of the signed-in person linked to it (shown beside the name).
+export function mountSplitEditor(container, { doc = document, members, prefix, getAmount = () => null, onInput = () => {}, handles = {} }) {
   let state = editorState(null, members);
   const el = (tag, className, text) => { const node = doc.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const names = Object.fromEntries(members.map(m => [m.id, memberName(m)]));
@@ -109,6 +110,7 @@ export function mountSplitEditor(container, { doc = document, members, prefix, g
     const row = el('div', 'split-row'), who = el('label', 'split-who'), tick = el('input'), value = el('input', 'split-value'), restLabel = el('label', 'split-rest'), rest = el('input');
     tick.type = 'checkbox'; tick.value = m.id; tick.name = 'participants';
     who.append(tick, doc.createTextNode(names[m.id]));
+    if (handles[m.id]) who.append(el('small', 'member-handle', handles[m.id]));
     value.inputMode = 'decimal'; value.autocomplete = 'off'; value.setAttribute('aria-label', `Value for ${names[m.id]}`);
     rest.type = 'checkbox'; rest.setAttribute('aria-label', `${names[m.id]} pays the rest`); restLabel.append(rest, doc.createTextNode('the rest'));
     row.append(who, value, restLabel); rows.append(row);
