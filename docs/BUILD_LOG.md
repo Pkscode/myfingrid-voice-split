@@ -602,3 +602,29 @@ Owner request: “wherever hindi is written or spoken, make sure it should be wr
 - `npm run check` passed; `npm run build` passed; `npm test` passed (376).
 - Checked in the browser with the recognizer replaced by a stand-in: the Guwahati sentence shows in Devanagari while listening and in the words box, and still gives Guwahati Trip with Sahu and Tyagi; editing 3000 → 4000 and adding मीना gives ₹4000 and three members; the Business home and a spoken Business entry are in Devanagari with the right party, amount and due date; a typed Hinglish entry turns Devanagari after Continue with role highlights intact.
 - Not checked: a real microphone or real Groq. Letter-by-letter spelling of unknown words is approximate.
+
+## Clear incoming and outgoing balances — 10 December 2026
+
+Owner request: make money owed to you and money you owe easy to tell apart, with labels and signs as well as colour, without changing the calculations.
+
+- New public/balance-view.js: `balanceView(net, mine)` and `paymentView(payment, actorId)`. From the current person (the Adding as member):
+  - money owed to you is **You receive +₹X** in green;
+  - money you owe is **You owe −₹X** in red;
+  - zero is **Settled**, in a neutral style.
+  - Other people keep a sign in a neutral tone (**Gets back +₹X**, **Owes −₹X**).
+  - `balances()` and `simplifyBalances()` are unchanged.
+- app.js applies it to:
+  - the group banner (green, red or grey);
+  - the group cards;
+  - your row in Group balances;
+  - suggested payments that involve you (“You → Asha · You owe −₹300”, “Kabir → you · You receive +₹300”).
+  - Expense rows say “You paid” when the payer is you.
+- The spoken balance (`balanceText`) uses the same words and signs. Zero now reads Settled (it said “You are owed ₹0”). Hindi keeps आपको मिलना है / आपको देना है and says हिसाब बराबर for zero.
+- Business ledger rows: payments read **Received** (जमा) or **Paid** (against dues), so they aren't mistaken for open balances. Processed payouts already read Paid.
+- Tests: new test/balance-view.test.js (4); test/voice.test.js expects “You receive +₹240”.
+- `npm run check` passed; `npm test` passed (380).
+- Checked in the browser:
+  - With no member chosen, everything is neutral.
+  - Choosing a member who is owed money gives a green banner, “You receive +₹600”, a green card and green suggested payments.
+  - Choosing a member who owes gives a red banner, “You owe −₹360”, and a red card, row and payment, while the others stay grey.
+- Not changed: “you” is still the Adding as member; it becomes the signed-in person's linked member once sign-in lands.

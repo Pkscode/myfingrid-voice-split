@@ -86,7 +86,8 @@ export function renderPartyLedger(doc, state, partyId) {
   $('khataLedgerRows').replaceChildren(...(rows.length ? rows.map(entry => {
     const row = element('li', '', `khata-ledger-row${entry.status === 'void' ? ' void' : ''}`);
     const what = [ENTRY_LABELS[entry.type], entry.item, entry.description, entry.method && METHOD_LABELS[entry.method], entry.tax && `GST ${rateText(entry.tax.rateBp)}`].filter(Boolean).join(' · ');
-    const status = entry.status === 'settled' ? `Settled ${shortDate(entry.settledOn)}` : STATUS[entry.status] ? `${STATUS[entry.status]}${entry.open && entry.status !== 'void' ? ` · ${money(entry.open)} open` : ''}` : '';
+    // Money that already moved reads Received / Paid, so it is not mistaken for an open balance.
+    const status = entry.type === 'payment_received' ? 'Received' : entry.type === 'payment_made' ? 'Paid' : entry.status === 'settled' ? `Settled ${shortDate(entry.settledOn)}` : STATUS[entry.status] ? `${STATUS[entry.status]}${entry.open && entry.status !== 'void' ? ` · ${money(entry.open)} open` : ''}` : '';
     const due = entry.dueOn && entry.status !== 'settled' && entry.status !== 'void' ? ` · due ${shortDate(entry.dueOn)}` : '';
     const info = element('div', '');
     info.append(element('strong', what), element('small', `${shortDate(entry.occurredOn)}${due}${status ? ` · ${status}` : ''}`));

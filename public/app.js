@@ -1,5 +1,6 @@
 import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup, commitMembers } from './domain.js';
 import { balanceText } from './conversation.js';
+import { balanceView, paymentView } from './balance-view.js';
 import {commitExpenseBatch,validateBatchDraft} from './expense-batch.js';
 import { WorkspaceFlow, commitWorkspaceExpense } from './workspace-voice.js';
 import { memberName, prompt, previewText, splitLabel, inHindi } from './language.js';
@@ -72,12 +73,14 @@ function render(group) {
   for (const button of $('groups').children) button.setAttribute('aria-current', String(button.dataset.group === group.id));
   $('simplifyDetails').hidden=Boolean(snapshot.error || ledgerChanged);
   $('simplifyGroup').textContent=`Suggested payments · ${group.name}`;
-  const payments=simplifyBalances(state,group.id);
+  const payments=simplifyBalances(state,group.id),me=actors.get(group.id);
   $('simplifiedPayments').replaceChildren(...payments.map(payment=>{
-    const row=element('div','','payment-row');
-    const from=memberName(group.members.find(m=>m.id===payment.fromId));
-    const to=memberName(group.members.find(m=>m.id===payment.toId));
-    row.append(element('span',`${from} → ${to}`),element('strong',money(payment.amount)));
+    const view=paymentView(payment,me),row=element('div','',`payment-row ${view.tone}`);
+    const from=payment.fromId===me?'You':memberName(group.members.find(m=>m.id===payment.fromId));
+    const to=payment.toId===me?'you':memberName(group.members.find(m=>m.id===payment.toId));
+    const amount=element('span','','payment-amount');amount.append(element('strong',view.amount));
+    if(view.label)amount.append(element('small',view.label));
+    row.append(element('span',`${from} → ${to}`),amount);
     return row;
   }));
   if(!payments.length)$('simplifiedPayments').append(element('p','All settled. No payments needed.','field-hint'));
@@ -85,13 +88,16 @@ function render(group) {
   const actor=actors.get(group.id), mine=nets.find(member=>member.id===actor)?.net;
   $('actorLabel').textContent=actor?`Adding as: ${memberName(group.members.find(m=>m.id===actor))}`:'Who’s adding this expense?';
   $('switchIdentity').textContent=actor?'Switch':'Choose member';
-  $('balanceLabel').textContent = mine === undefined ? 'Group balances' : mine < 0 ? 'You owe' : mine > 0 ? 'You are owed' : 'All settled';
-  $('myBalance').textContent = mine===undefined?'Select a member':money(Math.abs(mine));
+  const mineView=mine===undefined?null:balanceView(mine);
+  $('balanceLabel').textContent = mineView?.label ?? 'Group balances';
+  $('myBalance').textContent = mineView?.amount ?? 'Select a member';
+  $('myBalance').closest('.balance-banner').dataset.tone = mineView?.tone ?? 'settled';
   $('memberCount').textContent = `${nets.length} people`;
   $('members').replaceChildren(...nets.map(member => {
     const card = element('div', '', 'member');
     const info = element('div', '');
-    info.append(element('strong', memberName(member)+(member.id===actor?' (you)':'')), element('small', member.net === 0 ? 'Settled up' : `${member.net < 0 ? 'Owes' : 'Gets back'} ${money(Math.abs(member.net))}`, member.net > 0 ? 'positive' : ''));
+    const view = balanceView(member.net, member.id === actor);
+    info.append(element('strong', memberName(member)+(member.id===actor?' (you)':'')), element('small', member.net === 0 ? view.label : `${view.label} ${view.amount}`, `balance-${view.tone}`));
     card.append(element('span', memberName(member).split(' ').map(name => name[0]).join(''), 'avatar'), info);
     return card;
   }));
@@ -102,7 +108,7 @@ function render(group) {
     row.type = 'button';
     const info = element('div', '', 'expense-info');
     const payer = memberName(group.members.find(member => member.id === expense.paidById));
-    info.append(element('strong', expense.description), element('p', `${payer} paid · ${splitLabel(expense.split?.method || 'equal')}`));
+    info.append(element('strong', expense.description), element('p', `${expense.paidById===actor?'You':payer} paid · ${splitLabel(expense.split?.method || 'equal')}`));
     const date = element('span', new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(expense.date + 'T00:00:00Z')), 'expense-date');
     date.append(element('strong', String(Number(expense.date.slice(-2)))));
     const amount = element('span', money(expense.amount), 'expense-amount');
@@ -125,8 +131,9 @@ function renderLists() {
     const card=element('button','','directory-group'); card.type='button';
     const label=element('span','','directory-info');label.append(element('strong',group.name),element('small',`${group.members.length} members · ${group.type}`));
     const net=balances(state,group.id).find(m=>m.id===actors.get(group.id))?.net;
-    const balance=element('span','',net<0?'directory-balance owes':'directory-balance');
-    balance.append(element('small',net===undefined?'choose member':net<0?'you owe':net>0?'you are owed':'settled up'),element('strong',net===undefined?'View group':money(Math.abs(net))));
+    const view=net===undefined?null:balanceView(net);
+    const balance=element('span','',`directory-balance ${view?.tone??'settled'}`);
+    balance.append(element('small',view?.label??'choose member'),element('strong',view?.amount??'View group'));
     card.append(element('span',group.name[0],'directory-icon'),label,balance);
     card.addEventListener('click',()=>{showView('groups');render(group);});$('groupCards').append(card);
   }

@@ -1,6 +1,7 @@
 import { amountIn, parseMoney, withoutCurrencyAmounts, numberToken } from './numbers.js';
 import { today, validateDraft, money, balances } from './domain.js';
 import { computeSplit, SplitError } from './split-engine.js';
+import { balanceView } from './balance-view.js';
 import { matchNames } from './name-match.js';
 import { clean, digits, memberName, matchMember, participantNames, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference, selfNamed, inHindi } from './language.js';
 export { matchMember, isConfirm, isCancel, previewText };
@@ -446,8 +447,12 @@ export function balanceText(state,groupId,actorId,language='en') {
   const group=state.groups.find(g=>g.id===groupId),rows=balances(state,groupId);
   if(!rows.some(m=>m.id===actorId))throw new Error('Select your identity in this group first.');
   const mine=rows.find(m=>m.id===actorId);
-  const label=inHindi(language)?(mine.net<0?'आपको देना है':'आपको मिलना है'):(mine.net<0?'You owe':'You are owed');
-  return `${group.name}. ${memberName(mine)}: ${label} ${money(Math.abs(mine.net))}. `+rows.filter(m=>m.id!==actorId).map(m=>`${memberName(m)}: ${inHindi(language)?(m.net<0?'देना':'मिलना'):(m.net<0?'owes':'is owed')} ${money(Math.abs(m.net))}`).join('. ');
+  // Same words and signs as the screen (balance-view.js): “You receive +₹240”, “You owe −₹120”, “Settled”.
+  const line=(m,self)=>{
+    if(inHindi(language))return m.net===0?'हिसाब बराबर':`${m.net<0?(self?'आपको देना है':'देना'):(self?'आपको मिलना है':'मिलना')} ${money(Math.abs(m.net))}`;
+    const view=balanceView(m.net,self);return m.net===0?view.label:`${self?view.label:view.label.toLowerCase()} ${view.amount}`;
+  };
+  return `${group.name}. ${memberName(mine)}: ${line(mine,true)}. `+rows.filter(m=>m.id!==actorId).map(m=>`${memberName(m)}: ${line(m,false)}`).join('. ');
 }
 
 // Owns conversational state only; persistence remains in the existing ledger controller.
