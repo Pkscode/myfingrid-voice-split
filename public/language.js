@@ -5,7 +5,21 @@ export const memberName = member => member.id === 'you' ? 'Guest member' : membe
 const names = { 'राहुल शर्मा':'rahul sharma','राहुल सिंह':'rahul singh','राहुल':'rahul','प्रिया':'priya','आशा':'asha','कबीर':'kabir','मीरा':'meera','देव':'dev','अतिथि':'guest member','गेस्ट':'guest member' };
 export function normalizedName(text) { const value=clean(text); return names[value] || value; }
 export const isSelfReference = text => /^(?:i|me|myself|mai|main|maine|mene|mera|mere|mujhe|मैं|मैने|मैंने|मुझे|मेरे|मेरा)$/u.test(clean(text));
-export const isReservedMemberName = text => isSelfReference(text) || /^(?:you|everyone|everybody|all of us|all members|sab|sabhi|sab log|सभी|सब|सब लोग)$/u.test(clean(text));
+// The speaker naming themself: “main yani ki Sahu”, “I, Sahu”, “mera naam Sahu hai”, “my name is Sahu”. Returns the
+// name and the clause's span, so “jo ki main yani ki Sahu ne kiya” can be read as “jo ki Sahu ne kiya”. A second word
+// joins the name only when it is capitalised (“main yani ki Piyush Sahu ne …”).
+const SELF_NAMED=/(^|[\s,.;!?।])((?:main|mai|i|मैं)\s*,?\s+(?:yani|yaani|yane|matlab|i\.?e\.?|that\s+is|यानी|मतलब)(?:\s+(?:ki|kee|कि|की))?\s+|(?:mera|my|मेरा)\s+(?:naam|name|नाम)\s+(?:hai\s+|is\s+|है\s+)?|i\s*,\s*)([\p{L}\p{M}]+)(\s+[\p{L}\p{M}]+)?/iu;
+const NOT_A_NAME=/^(?:ne|ka|ki|ke|ko|se|hai|hain|hun|hoon|hu|tha|the|aur|and|paid|main|mai|me|i|maine|mera|mere|yani|yaani|ने|का|की|के|को|से|है|हूँ|हूं|और)$/iu;
+export function selfNamed(text){
+  const value=String(text),m=SELF_NAMED.exec(value);if(!m||NOT_A_NAME.test(m[3]))return null;
+  const start=m.index+m[1].length,after=start+m[2].length+m[3].length;
+  // “main yani ki Sahu Tyagi ke saath …”: Tyagi is a companion, not Sahu's surname.
+  const surname=m[4]&&/^\s+\p{Lu}/u.test(m[4])&&!NOT_A_NAME.test(m[4].trim())&&!/^\s+(?:ke|ki|के|की)\s+(?:sath|saath|sang|साथ|संग)(?![\p{L}\p{M}])/iu.test(value.slice(after+m[4].length))?m[4]:'';
+  // “I, Asha, paid …”: the comma after the name goes with the clause, so “Asha paid …” reads as usual.
+  const end=after+surname.length,comma=/^\s*,/u.exec(value.slice(end))?.[0].length||0;
+  return {name:(m[3]+surname).trim(),start,end:end+comma};
+}
+export const isReservedMemberName = text =>isSelfReference(text) || /^(?:you|everyone|everybody|all of us|all members|sab|sabhi|sab log|सभी|सब|सब लोग)$/u.test(clean(text));
 export function matchMember(text, group, actorId = null) {
   const value=normalizedName(text);
   if (isSelfReference(value)) return group.members.filter(m=>m.id===actorId);

@@ -2,6 +2,8 @@ import { locales } from './language.js';
 // Best of three: each piece of speech keeps the browser's top three hearings. `choose(candidates, context)` may pick a
 // later one (best-hearing.js); that pick always goes to word review with a notice, never straight to a preview.
 const ALTERNATIVE='The browser’s other hearing matched your names better, so it was used. Check the words.';
+// Browsers end a recognition session on a pause; within one recording it resumes at most this many times (90-second cap).
+export const MAX_RESUMES=10;
 const hearings=result=>{const list=[];for(let i=0;i<Math.min(result?.length||0,3);i++)list.push(result[i]?.transcript?.trim()||'');return list;};
 export function createSpeech(host, { onText, onState, onError, onPreview=()=>{}, choose=()=>0 }) {
   const Recognition=host.SpeechRecognition || host.webkitSpeechRecognition;
@@ -52,6 +54,8 @@ export function createSpeech(host, { onText, onState, onError, onPreview=()=>{},
         };
         current.onerror=event=>{
           if(!fresh())return;
+          // A pause mid-recording is not the end: the session's own end resumes listening until the second tap.
+          if(hold&&!finishing&&event.error==='no-speech'&&words()&&restarts<MAX_RESUMES)return;
           if(hold&&words()){complete(true,'The browser stopped voice capture early. Captured details are kept; an unfinished expense needs its missing fields before saving.');return;}
           const messages={'not-allowed':'Microphone permission was denied. Allow microphone access in this site’s browser settings, or type.','service-not-allowed':'The browser’s speech service is unavailable. On Safari, check that Siri is enabled, or use keyboard dictation.','language-not-supported':'The browser could not recognize the requested language. Use keyboard dictation or type your words.','audio-capture':'The browser could not capture microphone audio. Check microphone access and retry, or use keyboard dictation.',network:'Speech recognition needs a connection. Retry or type.','no-speech':'No speech was heard. Tap, wait for “Speak now”, speak, then tap again. Retry or use keyboard dictation.'};
           stop();onError(messages[event.error]||'Voice input stopped. Retry or type.');
@@ -61,7 +65,8 @@ export function createSpeech(host, { onText, onState, onError, onPreview=()=>{},
           if(!hold||finishing){complete();return;}
           if(!words()){stop();onError('No speech was recognized. Tap, wait for “Speak now”, speak, then tap again. Retry or use keyboard dictation.');return;}
           clearStartup();interrupted=true;
-          if(segments.some(s=>s.text)&&restarts<5){
+          // A session that heard words, or captured audio through a pause, resumes; one that never started does not loop.
+          if((segments.some(s=>s.text)||cycleCaptured)&&restarts<MAX_RESUMES){
             completed.push(...segments);segments=[];restarts++;detach(current);recognition=null;
             notice='The browser briefly paused recognition. Review that every expense is included.';onState('restarting');
             // Resume only within this still-running recording; the turn deadline is never reset.

@@ -287,6 +287,14 @@ body[data-view=activity] #createGroupButton { display:none; }
 #voiceDock #startVoice { min-width:166px; min-height:56px; justify-self:end; padding:14px 20px; }
 #addExpenseButton, #startVoice { touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 #addExpenseButton[aria-pressed=true], #startVoice[aria-pressed=true], #khataVoice[aria-pressed=true] { background:#1d3c27; box-shadow:0 0 0 4px #d7c39280; transform:none; }
+/* Listening: red, with a pulsing ring while the microphone is open. Processing: dimmed until the review opens. */
+:is(#addExpenseButton,#startVoice,#khataVoice):is([data-voice=starting],[data-voice=listening],[data-voice=speech],[data-voice=restarting]) { background:#b42318; border-color:#b42318; color:#fff; box-shadow:0 0 0 4px #b4231833; }
+:is(#addExpenseButton,#startVoice,#khataVoice)[data-voice=processing] { opacity:.8; cursor:progress; }
+@media (prefers-reduced-motion:no-preference) { :is(#addExpenseButton,#startVoice,#khataVoice):is([data-voice=listening],[data-voice=speech]) { animation:mic-pulse 1.4s ease-out infinite; } }
+@keyframes mic-pulse { 0% { box-shadow:0 0 0 0 #d92d2080; } 70% { box-shadow:0 0 0 12px #d92d2000; } 100% { box-shadow:0 0 0 0 #d92d2000; } }
+.live-words { margin:8px 0 12px; padding:10px 14px; border-radius:14px; background:#fff6f4; border:1px solid #f1c7c0; }
+.live-words p { margin:0; line-height:1.6; } .live-words .eyebrow { color:#b42318; margin-bottom:4px; }
+.hindi-words { margin:6px 0 0; font-size:14px; line-height:1.7; color:var(--muted); }
 #voiceStatus:is([data-state=listening],[data-state=speech]) { color:var(--moss); font-weight:650; }
 @media(max-width:700px) {
   .voice-dialog-body { padding:21px; }
