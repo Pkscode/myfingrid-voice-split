@@ -120,6 +120,7 @@ The initial commit contains the previously uncommitted standalone scaffold plus 
 - `Dockerfile`, `docker-compose.yml`: credential-free container setup, startup verified in GitHub CI.
 - `.github/workflows/checks.yml`: syntax, test, build and container startup checks.
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md), [build log](docs/BUILD_LOG.md) and [agent guidance](AGENTS.md).
+- [Engineering plan](docs/ENGINEERING_PLAN.md) for the Personal Split and Business Khata expansion, built one phase at a time.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Source is licensed under [MIT](LICENSE). Source: [priyanshty19/myfingrid-voice-split](https://github.com/priyanshty19/myfingrid-voice-split). Phase 6 hosting and verification status is recorded in [the report](docs/PHASE_6_VERIFICATION.md).
 
