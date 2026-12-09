@@ -14,6 +14,8 @@ import { parseMoney } from './numbers.js';
 import { addMemberNames } from './member-entry.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
+import { LocalKhataStore } from './khata/khata-store.js';
+import { renderKhataHome } from './khata/khata-ui.js';
 
 const $ = id => document.getElementById(id);
 const storage = { removeItem: key => window.localStorage.removeItem(key), getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) };
@@ -461,9 +463,18 @@ for(const [button,dialog] of [['closeExpenseButton','expenseDialog'],['closeGrou
 $('groupsTab').addEventListener('click',showGroups);
 $('backToGroups').addEventListener('click',()=>{showGroups();$('groupsTab').focus();});
 $('activityTab').addEventListener('click',()=>showView('activity'));
+// The Business khata lives in its own device store and is loaded the first time Business mode is shown.
+let khataStore=null;
+function showKhata(){
+  try{
+    if(!khataStore){khataStore=new LocalKhataStore(storage);khataStore.load();}
+    renderKhataHome(document,khataStore,today());
+  }catch{$('khataStatus').hidden=false;$('khataStatus').textContent='The khata could not be shown. Personal mode still works.';}
+}
 function applyMode(){
   document.body.dataset.mode=appMode;
   for(const button of document.querySelectorAll('[data-mode-option]'))button.setAttribute('aria-pressed',String(button.dataset.modeOption===appMode));
+  if(appMode==='khata')showKhata();
 }
 // Mode is remembered per device. It never changes while a draft is open or saving: the entry dialog is modal,
 // and the voice command is refused by WorkspaceFlow until the draft is finished or cancelled.

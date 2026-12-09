@@ -1,0 +1,295 @@
+import { MAX_AMOUNT, canonicalJson, validDate, money } from '../domain.js';
+
+// Business Khata ledger (plan section 5.6): pure functions over a JSON snapshot. Amounts are integer paise.
+// Sign convention: a party's balance > 0 means they owe the merchant (Lena hai); < 0 means the merchant owes them (Dena hai).
+// Entries are append-only. A reversal entry voids its original; history is never edited.
+// Allocations record which payment or discount settled which udhaar entry. They are derived, stored, and re-checked on load.
+export const KHATA_SCHEMA = 1;
+export const ENTRY_TYPES = ['credit_sale', 'payment_received', 'purchase_credit', 'payment_made', 'expense', 'adjustment', 'reversal'];
+export const METHODS = ['cash', 'upi', 'bank', 'cheque', 'card'];
+export const SOURCES = ['voice', 'manual', 'webhook', 'simulation'];
+export const PARTY_KINDS = ['customer', 'vendor', 'both'];
+const DEBT = { receivable: 'credit_sale', payable: 'purchase_credit' };
+const SIDES = { credit_sale: 'receivable', payment_received: 'receivable', purchase_credit: 'payable', payment_made: 'payable' };
+const KINDS = { receivable: ['customer', 'both'], payable: ['vendor', 'both'] };
+const TEXT = { description: [120, 'Description'], item: [60, 'Item'], quantity: [40, 'Quantity'], reference: [40, 'Reference'] };
+const ID = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$/;
+const INSTANT = /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/;
+const ROLE = /^[a-z][a-z-]{1,30}$/;
+
+export class KhataError extends Error {
+  constructor(code, message, info = {}) { super(message); this.code = code; Object.assign(this, info); }
+}
+const fail = (code, message, info) => { throw new KhataError(code, message, info); };
+
+// Which side of the khata an entry settles or adds to. Expenses have none; a reversal takes its original's side.
+export const sideOf = entry => entry.type === 'adjustment' ? entry.side : SIDES[entry.type] ?? null;
+export const isDebt = entry => entry.type === 'credit_sale' || entry.type === 'purchase_credit';
+const isSource = entry => entry.type === 'payment_received' || entry.type === 'payment_made' || entry.type === 'adjustment';
+
+function cleanText(value, max, label) {
+  if (value == null) return undefined;
+  if (typeof value !== 'string') fail('invalid', `${label} must be text.`);
+  const text = value.replace(/\s+/gu, ' ').trim();
+  if (!text) return undefined;
+  if (text.length > max || /\p{Cc}/u.test(text)) fail('invalid', `${label} must be 1–${max} characters.`);
+  return text;
+}
+
+export function emptyKhata(merchant) {
+  return { schema: KHATA_SCHEMA, revision: 0, applied: [], merchant: merchantInput(merchant), parties: [], entries: [], allocations: [] };
+}
+function merchantInput(merchant) {
+  if (!merchant || typeof merchant.id !== 'string' || !ID.test(merchant.id) || typeof merchant.isDemo !== 'boolean') fail('invalid', 'Invalid business details.');
+  const name = cleanText(merchant.name, 80, 'Business name');
+  if (!name) fail('invalid', 'Name the business (1–80 characters).');
+  return { id: merchant.id, name, isDemo: merchant.isDemo };
+}
+
+function partyInput(party) {
+  if (!party || typeof party !== 'object' || typeof party.id !== 'string' || !ID.test(party.id)) fail('invalid', 'Invalid customer or vendor identifier.');
+  const displayName = cleanText(party.displayName, 80, 'Name');
+  if (!displayName) fail('invalid', 'Name the customer or vendor (1–80 characters).');
+  if (!PARTY_KINDS.includes(party.kind)) fail('invalid', 'Choose customer, vendor or both.');
+  const aliases = party.aliases ?? [], roleTags = party.roleTags ?? [];
+  if (!Array.isArray(aliases) || aliases.length > 10 || !Array.isArray(roleTags) || roleTags.length > 5) fail('invalid', 'Too many aliases or role tags.');
+  const names = aliases.map(alias => cleanText(alias, 80, 'Alias'));
+  const lower = [displayName, ...names].map(name => name?.toLocaleLowerCase('en-IN'));
+  if (names.some(name => !name) || new Set(lower).size !== lower.length) fail('invalid', 'Aliases must be different from each other and from the name.');
+  if (!roleTags.every(tag => typeof tag === 'string' && ROLE.test(tag)) || new Set(roleTags).size !== roleTags.length) fail('invalid', 'Role tags are short lowercase words, such as transport.');
+  return { id: party.id, displayName, kind: party.kind, aliases: names, roleTags: [...roleTags] };
+}
+
+// Only the fields a person or webhook supplies. Effect, balance, status and settlement date are always recalculated.
+function entryInput(draft) {
+  if (!draft || typeof draft !== 'object' || Array.isArray(draft)) fail('invalid', 'Invalid khata entry.');
+  const { id, type, amount, occurredOn, createdAt, source } = draft;
+  if (typeof id !== 'string' || !ID.test(id)) fail('invalid', 'Invalid entry identifier.');
+  if (!ENTRY_TYPES.includes(type)) fail('invalid', 'Unknown entry type.');
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_AMOUNT) fail('amount', 'Enter an amount from ₹0.01 to ₹1,00,00,000.');
+  if (!validDate(occurredOn)) fail('invalid', 'Choose a valid date from 2000–2099.');
+  if (typeof createdAt !== 'string' || !INSTANT.test(createdAt) || !Number.isFinite(Date.parse(createdAt))) fail('invalid', 'Invalid entry time.');
+  if (!SOURCES.includes(source)) fail('invalid', 'Invalid entry source.');
+  const partyId = draft.partyId ?? null;
+  if (partyId !== null && (typeof partyId !== 'string' || !ID.test(partyId))) fail('party', 'Choose a saved customer or vendor.');
+  const input = { id, type, partyId, amount, occurredOn, createdAt, source };
+  const paymentLike = type === 'payment_received' || type === 'payment_made';
+  if (draft.method != null) {
+    if (!METHODS.includes(draft.method) || !(paymentLike || type === 'expense')) fail('invalid', 'A payment method applies only to payments and expenses.');
+    input.method = draft.method;
+  }
+  if (draft.dueOn != null) {
+    if (!isDebt(input)) fail('due', 'Only udhaar entries have a due date.');
+    if (!validDate(draft.dueOn) || draft.dueOn < occurredOn) fail('due', 'The due date must be on or after the entry date.');
+    input.dueOn = draft.dueOn;
+  }
+  for (const [key, [max, label]] of Object.entries(TEXT)) {
+    const text = cleanText(draft[key], max, label);
+    if (text !== undefined) input[key] = text;
+  }
+  if (draft.utr != null) {
+    if (!paymentLike || typeof draft.utr !== 'string' || !/^[A-Z0-9]{6,35}$/.test(draft.utr)) fail('invalid', 'A UTR is 6–35 capital letters or digits, on a payment.');
+    input.utr = draft.utr;
+  }
+  if (type === 'adjustment') {
+    if (draft.side !== 'receivable' && draft.side !== 'payable') fail('invalid', 'Say whether the discount is on money owed to you or by you.');
+    input.side = draft.side;
+  } else if (draft.side != null) fail('invalid', 'Only a discount or write-off has a side.');
+  if (type === 'reversal') {
+    if (typeof draft.reversesId !== 'string' || !ID.test(draft.reversesId)) fail('reversal', 'Choose an entry to reverse.');
+    input.reversesId = draft.reversesId;
+  } else if (draft.reversesId != null) fail('invalid', 'Only a reversal names an entry to reverse.');
+  if (draft.targets != null) {
+    const t = draft.targets;
+    if (!paymentLike || !Array.isArray(t) || !t.length || t.length > 20 || new Set(t).size !== t.length || !t.every(x => typeof x === 'string' && ID.test(x))) fail('targets', 'A payment can name 1–20 udhaar entries to settle.');
+    input.targets = [...t];
+  }
+  return input;
+}
+
+// ---- Working ledger: a mutable copy used while applying entries in order.
+function working(parties, entries = [], allocations = []) {
+  const L = { parties: new Map(parties.map(p => [p.id, { ...p, aliases: [...p.aliases], roleTags: [...p.roleTags] }])), entries: [], at: new Map(), allocations: allocations.map(a => ({ ...a })) };
+  for (const e of entries) { L.at.set(e.id, L.entries.length); L.entries.push({ ...e, ...(e.targets ? { targets: [...e.targets] } : {}) }); }
+  return L;
+}
+const entryOf = (L, id) => L.at.has(id) ? L.entries[L.at.get(id)] : undefined;
+const allocated = (L, key, id) => L.allocations.reduce((sum, a) => a[key] === id ? sum + a.amount : sum, 0);
+const openOf = (L, debt) => debt.status === 'void' ? 0 : debt.amount - allocated(L, 'targetId', debt.id);
+const unappliedOf = (L, source) => source.status === 'void' ? 0 : source.amount - allocated(L, 'paymentId', source.id);
+function allocate(L, paymentId, targetId, amount) {
+  const found = L.allocations.find(a => a.paymentId === paymentId && a.targetId === targetId);
+  if (found) found.amount += amount; else L.allocations.push({ paymentId, targetId, amount });
+}
+// Udhaar is settled oldest due date first. Udhaar with no due date is due from the day it was given; ties go to the older entry.
+const dueKey = debt => debt.dueOn ?? debt.occurredOn;
+const byPriority = L => (a, b) => dueKey(a).localeCompare(dueKey(b)) || a.occurredOn.localeCompare(b.occurredOn) || L.at.get(a.id) - L.at.get(b.id);
+
+// Applies unapplied payments and discounts (oldest first) to open udhaar on one side of one party.
+// Afterwards a side never has both open udhaar and unapplied money; leftover money is an advance for later udhaar.
+function settle(L, partyId, side) {
+  const mine = L.entries.filter(e => e.partyId === partyId && e.status !== 'void');
+  const debts = mine.filter(e => e.type === DEBT[side]).sort(byPriority(L));
+  let d = 0;
+  for (const source of mine.filter(e => isSource(e) && sideOf(e) === side)) {
+    let left = unappliedOf(L, source);
+    while (left > 0 && d < debts.length) {
+      const take = Math.min(left, openOf(L, debts[d]));
+      if (take === 0) { d++; continue; }
+      allocate(L, source.id, debts[d].id, take);
+      left -= take;
+    }
+    if (d >= debts.length) break;
+  }
+}
+function restatus(L, partyId, side, on) {
+  for (const debt of L.entries) {
+    if (debt.partyId !== partyId || debt.type !== DEBT[side] || debt.status === 'void') continue;
+    const paid = allocated(L, 'targetId', debt.id);
+    const status = paid === 0 ? 'open' : paid < debt.amount ? 'partially_settled' : 'settled';
+    if (status !== 'settled') delete debt.settledOn;
+    else if (debt.status !== 'settled') debt.settledOn = on > debt.occurredOn ? on : debt.occurredOn;
+    debt.status = status;
+  }
+}
+function outstandingIn(L, partyId, side) {
+  return L.entries.reduce((sum, e) => e.partyId === partyId && e.type === DEBT[side] ? sum + openOf(L, e) : sum, 0);
+}
+
+function applyEntry(L, draft) {
+  const input = entryInput(draft);
+  if (L.at.has(input.id)) fail('invalid', 'This entry identifier already exists.');
+  const party = input.partyId === null ? null : L.parties.get(input.partyId);
+  if (input.partyId !== null && !party) fail('party', 'Choose a saved customer or vendor.');
+  if (input.utr && L.entries.some(e => e.utr === input.utr)) fail('duplicate-utr', 'This UTR is already recorded.');
+  let side = sideOf(input), original = null, effect;
+  switch (input.type) {
+    case 'credit_sale': case 'payment_made': effect = input.amount; break;
+    case 'payment_received': case 'purchase_credit': effect = -input.amount; break;
+    case 'expense': effect = 0; break;
+    case 'adjustment': effect = input.side === 'receivable' ? -input.amount : input.amount; break;
+    case 'reversal':
+      original = entryOf(L, input.reversesId);
+      if (!original) fail('reversal', 'Choose an entry to reverse.');
+      if (original.type === 'reversal') fail('reversal', 'A reversal cannot be reversed. Record a new entry instead.');
+      if (original.status === 'void') fail('reversal', 'This entry is already reversed.');
+      if (original.partyId !== input.partyId || original.amount !== input.amount) fail('reversal', 'A reversal must match the original entry’s party and amount.');
+      if (isDebt(original) && L.allocations.some(a => a.targetId === original.id && entryOf(L, a.paymentId).type === 'adjustment')) fail('reversal', 'Reverse the discount on this entry first.');
+      effect = -original.effect; side = sideOf(original);
+      break;
+  }
+  if (input.type !== 'reversal') {
+    if (!party && input.type !== 'expense') fail('party', 'Choose a customer or vendor.');
+    const kinds = input.type === 'expense' ? KINDS.payable : KINDS[side];
+    if (party && !kinds.includes(party.kind)) fail('party', side === 'receivable' ? 'Udhaar and payments from a party need a customer.' : 'Purchases, payments and expenses need a vendor.');
+  }
+  if (input.type === 'adjustment') {
+    const owed = outstandingIn(L, party.id, side);
+    if (input.amount > owed) fail('adjustment-over', owed ? `A discount can be at most the ${money(owed)} still due.` : 'Nothing is due, so there is nothing to discount.', { owed });
+  }
+  if (input.targets) for (const id of input.targets) {
+    const target = entryOf(L, id);
+    if (!target || target.partyId !== input.partyId || target.type !== DEBT[side] || target.status === 'void') fail('targets', 'A payment can only settle this party’s own udhaar.');
+  }
+  let balanceAfter = null;
+  if (party) {
+    const next = party.balance + effect;
+    if (!Number.isSafeInteger(next)) fail('limit', 'Balance exceeds the safe money limit. Export your data for recovery.');
+    party.balance = balanceAfter = next;
+  }
+  const entry = { ...input, effect, balanceAfter, status: isDebt(input) ? 'open' : 'posted' };
+  L.at.set(entry.id, L.entries.length);
+  L.entries.push(entry);
+  if (original) {
+    original.status = 'void';
+    delete original.settledOn;
+    L.allocations = L.allocations.filter(a => a.paymentId !== original.id && a.targetId !== original.id);
+  } else if (input.targets) {
+    // Money tied to particular udhaar (a payment request) settles those first, then the usual order.
+    let left = input.amount;
+    for (const target of input.targets.map(id => entryOf(L, id)).sort(byPriority(L))) {
+      const take = Math.min(left, openOf(L, target));
+      if (take > 0) { allocate(L, entry.id, target.id, take); left -= take; }
+    }
+  }
+  if (side && entry.partyId !== null) { settle(L, entry.partyId, side); restatus(L, entry.partyId, side, entry.occurredOn); }
+  return entry;
+}
+
+function addParty(L, input, version = 1) {
+  if (L.parties.has(input.id)) fail('invalid', 'This customer or vendor identifier already exists.');
+  const name = input.displayName.toLocaleLowerCase('en-IN');
+  for (const p of L.parties.values()) if (p.displayName.toLocaleLowerCase('en-IN') === name) fail('party-exists', `${input.displayName} is already in your khata.`);
+  L.parties.set(input.id, { ...input, balance: 0, version });
+}
+
+// One save: 0–5 new customers/vendors plus 1–5 entries, applied atomically in order.
+function run(state, request, checkVersions) {
+  if (!request || typeof request.requestId !== 'string' || !ID.test(request.requestId)) fail('expired', 'This preview expired. Please start again.');
+  const drafts = request.entries ?? [], newParties = request.newParties ?? [];
+  if (!Array.isArray(drafts) || !Array.isArray(newParties) || drafts.length > 5 || newParties.length > 5 || !drafts.length && !newParties.length) fail('invalid', 'A khata save has 1–5 entries.');
+  if (!Number.isSafeInteger(state.revision + 1)) fail('limit', 'Khata revision limit reached. Export your data.');
+  const L = working(state.parties, state.entries, state.allocations);
+  const before = new Map(state.parties.map(p => [p.id, p]));
+  for (const party of newParties) addParty(L, partyInput(party));
+  const touched = [...new Set(drafts.map(d => d?.partyId).filter(id => before.has(id)))];
+  const expectedVersions = Object.fromEntries(touched.map(id => [id, before.get(id).version]));
+  if (checkVersions) for (const id of touched) if (request.expectedVersions?.[id] !== before.get(id).version) fail('conflict', 'Balance changed since preview. Review again.');
+  const created = drafts.map(draft => applyEntry(L, draft));
+  for (const id of touched) L.parties.get(id).version += 1;
+  return { L, created, touched, expectedVersions, before };
+}
+
+export function commitKhata(state, request) {
+  if (Array.isArray(state.applied) && state.applied.includes(request?.requestId)) return state; // a retried save does not post twice
+  const { L } = run(state, request, true);
+  return { ...state, revision: state.revision + 1, applied: [...state.applied, request.requestId], parties: [...L.parties.values()], entries: L.entries, allocations: L.allocations };
+}
+
+// What a save would do, without saving: the entries as they would be stored, their settlements, balances before
+// and after, unapplied money (an advance), and the versions the save must still match.
+export function previewKhata(state, request) {
+  const { L, created, touched, expectedVersions, before } = run(state, request, false);
+  const ids = new Set(created.map(e => e.id));
+  const partyIds = [...touched, ...(request.newParties ?? []).map(p => p.id)];
+  return {
+    entries: created.map(e => entryOf(L, e.id)),
+    allocations: L.allocations.filter(a => ids.has(a.paymentId) || ids.has(a.targetId)),
+    advance: Object.fromEntries(created.filter(isSource).map(e => [e.id, unappliedOf(L, entryOf(L, e.id))])),
+    parties: partyIds.map(id => ({ id, displayName: L.parties.get(id).displayName, before: before.get(id)?.balance ?? 0, after: L.parties.get(id).balance })),
+    expectedVersions,
+  };
+}
+
+// Saved values must be reproducible: replay every entry from zero and compare with what was stored.
+export function validateKhataState(state) {
+  const keys = ['allocations', 'applied', 'entries', 'merchant', 'parties', 'revision', 'schema'];
+  if (!state || typeof state !== 'object' || canonicalJson(Object.keys(state).sort()) !== canonicalJson(keys) || state.schema !== KHATA_SCHEMA || !Number.isSafeInteger(state.revision) || state.revision < 0
+    || !Array.isArray(state.applied) || !state.applied.every(id => typeof id === 'string' && ID.test(id)) || new Set(state.applied).size !== state.applied.length
+    || !Array.isArray(state.parties) || state.parties.length > 1000 || !Array.isArray(state.entries) || state.entries.length > 20000 || !Array.isArray(state.allocations)) fail('format', 'Saved khata has an unsupported format.');
+  if (canonicalJson(merchantInput(state.merchant)) !== canonicalJson(state.merchant)) fail('format', 'Saved business details are invalid.');
+  const L = working([]);
+  for (const party of state.parties) {
+    const input = partyInput(party);
+    if (!Number.isSafeInteger(party.version) || party.version < 1 || !Number.isSafeInteger(party.balance) || canonicalJson({ ...input, balance: party.balance, version: party.version }) !== canonicalJson(party)) fail('format', 'Saved customers and vendors are invalid.');
+    addParty(L, input, party.version);
+  }
+  for (const entry of state.entries) applyEntry(L, entry);
+  if (canonicalJson(L.entries) !== canonicalJson(state.entries) || canonicalJson(L.allocations) !== canonicalJson(state.allocations)) fail('format', 'Saved khata entries do not match their amounts.');
+  for (const party of state.parties) if (L.parties.get(party.id).balance !== party.balance) fail('format', 'Saved balances do not match the entries.');
+  return state;
+}
+
+// ---- Read-only helpers for screens and summaries.
+export function openAmounts(state) {
+  const paid = new Map();
+  for (const a of state.allocations) paid.set(a.targetId, (paid.get(a.targetId) ?? 0) + a.amount);
+  return new Map(state.entries.filter(e => isDebt(e) && e.status !== 'void').map(e => [e.id, e.amount - (paid.get(e.id) ?? 0)]));
+}
+export function outstanding(state, partyId, side) {
+  const open = openAmounts(state);
+  return state.entries.reduce((sum, e) => e.partyId === partyId && e.type === DEBT[side] ? sum + (open.get(e.id) ?? 0) : sum, 0);
+}
+export function partyVersions(state, partyIds) {
+  return Object.fromEntries(partyIds.map(id => [id, state.parties.find(p => p.id === id)?.version]));
+}
