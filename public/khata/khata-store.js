@@ -10,7 +10,7 @@ const STORAGE_FAILED = 'Could not save on this device. Storage may be full or bl
 // Khatas saved before a list existed gain it empty; nothing else changes. The demo shop also gains its vendors' saved
 // payout details (Phase 6), so the payout demo works without resetting.
 const LISTS = ['payouts', 'paymentRequests', 'paymentEvents', 'payees'];
-const upgrade = (state, now) => {
+export const upgradeKhata = (state, now) => {
   if (!state || typeof state !== 'object' || Array.isArray(state)) return state;
   const next = { ...state, ...Object.fromEntries(LISTS.filter(key => !(key in state)).map(key => [key, []])) };
   if (!('payees' in state) && state.merchant?.isDemo === true && Array.isArray(state.parties)) next.payees = demoPayees(state.parties, now);
@@ -26,7 +26,7 @@ export class LocalKhataStore {
     let raw;
     try {
       raw = this.storage.getItem(KHATA_KEY);
-      this.state = raw === null ? seedKhata(this.now()) : validateKhataState(upgrade(JSON.parse(raw), this.now()));
+      this.state = raw === null ? seedKhata(this.now()) : validateKhataState(upgradeKhata(JSON.parse(raw), this.now()));
       this.raw = raw; this.recoveryRaw = undefined; this.error = null;
     } catch {
       // The saved copy stays untouched for recovery; saving is paused until it is reset.
@@ -65,5 +65,81 @@ export class LocalKhataStore {
   reset() {
     if (this.read() !== (this.raw === undefined ? this.recoveryRaw : this.raw)) throw new KhataError('conflict', 'This khata changed in another tab. Reload before resetting.');
     return this.write(seedKhata(this.now()));
+  }
+}
+
+// CloudKhataStore (plan Phase 9): the same khata in the dedicated Mumbai project, one per signed-in owner. The copy on
+// this device is a cache, so the screen opens at once; saves go to the cloud by compare-and-swap, and Realtime brings
+// in changes made elsewhere (a phone paying a link). Until this device has connected once it behaves like the local
+// store; after that, a lost connection pauses saving rather than letting two copies drift apart.
+export const KHATA_CLOUD_KEY = 'myfingrid-voice-split:khata-cloud';
+const CLOUD_FAILED = 'Could not save to the cloud khata. Your preview is still here; nothing was saved.';
+const CLOUD_PAUSED = 'Could not reach the cloud khata. Showing the copy on this device; saving is paused.';
+const ATTEMPTS = 3;
+export class CloudKhataStore extends LocalKhataStore {
+  constructor(storage, now = () => new Date()) {
+    super(storage, now);
+    this.remote = null; this.version = null; this.merchantId = null; this.paused = false;
+  }
+  meta() { try { return JSON.parse(this.storage.getItem(KHATA_CLOUD_KEY)); } catch { return null; } }
+  load() {
+    super.load();
+    // Another tab may have saved to the cloud and updated the cache; its version came with it.
+    const meta = this.meta();
+    if (this.remote && meta?.merchantId === this.merchantId) this.version = meta.version;
+    return this.state;
+  }
+  // `remote` (or a promise of it) reads the owner's row, saves by version and reports new versions from Realtime.
+  async connect(remote, onChange = () => {}) {
+    try {
+      const cloud = await remote;
+      if (!cloud) return false;
+      const row = await cloud.read();
+      if (row) this.adopt(row);
+      else {
+        // First connection: this device's khata (or the fictional demo) becomes the cloud copy.
+        if (this.raw === undefined) throw new KhataError('blocked', this.error);
+        this.adopt({ ...await cloud.save(null, this.state), khata: this.state });
+      }
+      this.remote = cloud; this.paused = false;
+      cloud.subscribe(this.merchantId, version => { if (version > this.version) this.pull().then(onChange, () => {}); });
+      return true;
+    } catch {
+      if (this.meta()) { this.paused = true; this.error = CLOUD_PAUSED; }
+      return false;
+    }
+  }
+  adopt(row) {
+    this.write(upgradeKhata(row.khata, this.now()));
+    this.version = row.version; this.merchantId = row.merchant_id;
+    this.storage.setItem(KHATA_CLOUD_KEY, JSON.stringify({ merchantId: row.merchant_id, version: row.version }));
+  }
+  async pull() {
+    const row = await this.remote.read();
+    if (row && row.version !== this.version) this.adopt(row);
+    return this.state;
+  }
+  async commit(request) {
+    if (!this.remote) {
+      if (this.paused) throw new KhataError('blocked', CLOUD_PAUSED);
+      return super.commit(request);
+    }
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      let next;
+      try { next = commitKhata(this.state, request); }
+      catch (error) { if (error.code === 'conflict') error.state = this.state; throw error; }
+      if (next === this.state) return next;
+      let saved;
+      try { saved = await this.remote.save(this.version, next); }
+      catch (error) {
+        if (error?.code !== '40001') throw new KhataError('storage', CLOUD_FAILED);
+        // Changed elsewhere (say, a payment landed): re-read and redo the save, which re-checks the parties it touches.
+        try { await this.pull(); } catch { throw new KhataError('storage', CLOUD_FAILED); }
+        continue;
+      }
+      this.adopt({ ...saved, khata: next });
+      return this.state;
+    }
+    throw new KhataError('conflict', 'This khata changed somewhere else. Review again.', { state: this.state });
   }
 }

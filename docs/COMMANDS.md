@@ -183,6 +183,7 @@ AI error codes in Business mode: K1 unreadable result, K2 the entry's words were
 | Demo console → **Full payment** | Balance goes to ₹0; settled rows flash once; the link shows Paid in full |
 | Demo console → **Unknown payer** | ₹777 waits in Unidentified receipts on the Khata home: Assign to a customer or Ignore |
 | Open the pay link in another tab → **Pay (simulated)** | Same as Full payment; the first tab updates by itself |
+| Scan the QR with a phone → **Pay (simulated)** (only once the server khata is on; see HOSTING.md) | Same as Full payment; the laptop settles live, with no reload |
 
 Every simulated payment is a signed event with a UTR starting `SIM`. Nothing reaches a bank or UPI app.
 
