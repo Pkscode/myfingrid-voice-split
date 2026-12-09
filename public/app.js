@@ -5,6 +5,7 @@ import { accountEnabled, loadClerk, createAccount } from './account.js';
 import { normalizeHandle, handleProblem, normalizeDisplayName, displayNameProblem } from './profile-rules.js';
 import { normalizeUpi, upiProblem } from './upi-rules.js';
 import { createReceiptReview } from './receipt-review.js';
+import { createReceiptScanner, shrinkImage } from './receipt-scan.js';
 // Signed-in account and Voice Split profile (see the sign-in section at the end of this file).
 let account=null,profile=null;
 const ownHandle=(groupId,memberId)=>profile?.handle&&memberId&&actors.get(groupId)===memberId?`@${profile.handle}`:'';
@@ -726,11 +727,14 @@ function showReceiptLines(expense,group){
     ...expense.receipt.charges.map(charge=>element('li',`${charge.name} · ${money(charge.amount)} · ${scope[charge.scope]}`)),
     ...(expense.receipt.adjustment?[element('li',`${expense.receipt.adjustment>0?'Round-off':'Discount'} · ${money(Math.abs(expense.receipt.adjustment))} · by what each person had`)]:[]));
 }
-const receiptReview=createReceiptReview({money,today,memberName,onReview(value,event){
+// Bill photos use the same guest token and AI allowance as voice interpretation (one scan = one use).
+const receiptScanner=createReceiptScanner({getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
+const receiptReview=createReceiptReview({money,today,memberName,scanner:receiptScanner,shrinkImage,onReview(value,event){
   startEntry(event);flow.mode='expense';
   try{handle(flow.manual({...value,requestId:flow.requestId}));}catch(error){flow.message=error.message;showFlow();}
 }});
 $('splitBill').onclick=event=>{if(!saving)receiptReview.open(activeGroup,event,openDialog);};
+$('scanBill').onclick=event=>{if(!saving)receiptReview.open(activeGroup,event,openDialog,{scan:true});};
 function startRecurringEntry(item,event){
   if(saving)return;
   startEntry(event);handle(flow.prefillRecurring(item));$('transcript').focus();

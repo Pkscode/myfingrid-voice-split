@@ -44,6 +44,9 @@
     },
     "api/upi.js": {
       "maxDuration": 15
+    },
+    "api/receipt.js": {
+      "maxDuration": 30
     }
   }
 }

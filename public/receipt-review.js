@@ -7,14 +7,14 @@ import { planReceipt, toPaise, guessTag, chargeScope, CHARGE_TAG, MAX_ITEMS, Rec
 const TAG_LABELS = { ALCOHOL: '🍷 Drink (alcohol)', NON_VEG: '🍗 Non-veg', VEG: '🥗 Veg or shared', [CHARGE_TAG]: '🧾 Tax or charge' };
 const SCOPE_LABELS = { ALCOHOL: 'On drinks', FOOD: 'On food', ALL: 'On everything' };
 
-export function createReceiptReview({ doc = document, money, today, memberName = member => member.name, onReview }) {
+export function createReceiptReview({ doc = document, money, today, memberName = member => member.name, onReview, scanner = null, shrinkImage = null }) {
   const $ = id => doc.getElementById(id);
   const node = (tag, text = '', className = '') => { const el = doc.createElement(tag); if (text) el.textContent = text; if (className) el.className = className; return el; };
   let model = null, lineCount = 0;
 
   function fresh(group) {
     return {
-      groupId: group.id, group, lines: [], acceptGap: false, open: new Set(),
+      groupId: group.id, group, lines: [], acceptedGap: null, open: new Set(),
       people: group.members.map(member => member.id),
       // Defaults until S3 saves preferences: nobody drinks, everyone eats non-veg. A drink with no drinkers asks.
       preferences: Object.fromEntries(group.members.map(member => [member.id, { alcohol: false, diet: 'nonveg' }])),
@@ -25,7 +25,10 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     const items = model.lines.filter(line => line.tag !== CHARGE_TAG).map(({ id, name, amount, tag, people }) => ({ id, name, amount, tag, ...(people ? { people } : {}) }));
     const charges = model.lines.filter(line => line.tag === CHARGE_TAG).map(({ id, name, amount, scope }) => ({ id, name, amount, scope }));
     const printed = $('receiptTotal').value.trim() ? toPaise($('receiptTotal').value) : null;
-    return planReceipt({ items, charges, people: model.group.members.map(m => m.id).filter(id => model.people.includes(id)), preferences: model.preferences, printedTotal: printed, acceptGap: model.acceptGap, payerId: $('receiptPayer').value || null });
+    // An accepted difference holds only for the exact amount that was accepted: any later change re-opens it.
+    const input = { items, charges, people: model.group.members.map(m => m.id).filter(id => model.people.includes(id)), preferences: model.preferences, printedTotal: printed, payerId: $('receiptPayer').value || null };
+    const result = planReceipt(input);
+    return result.gap && result.gap === model.acceptedGap ? planReceipt({ ...input, acceptGap: true }) : result;
   }
 
   function toggle(label, pressed, onClick, title) {
@@ -58,7 +61,15 @@ export function createReceiptReview({ doc = document, money, today, memberName =
       const li = node('li', '', 'receipt-line' + (asking.has(line.id) ? ' asking' : '')), head = node('div', '', 'receipt-line-head');
       const remove = node('button', '×', 'icon-button small'); remove.type = 'button'; remove.setAttribute('aria-label', `Remove ${line.name}`);
       remove.onclick = () => { model.lines = model.lines.filter(other => other !== line); model.open.delete(line.id); update(); };
-      head.append(node('strong', line.name), node('span', money(line.amount), 'receipt-amount'), remove);
+      // Edit moves the line back into the add form, so a misread name or amount is fixed the same way it is typed.
+      const edit = node('button', 'Edit', 'text-button'); edit.type = 'button'; edit.setAttribute('aria-label', `Edit ${line.name}`);
+      edit.onclick = () => {
+        $('receiptItemName').value = line.name; $('receiptItemAmount').value = (line.amount / 100).toFixed(2); $('receiptItemTag').value = line.tag;
+        model.lines = model.lines.filter(other => other !== line); model.open.delete(line.id); update(); $('receiptItemAmount').focus();
+      };
+      head.append(node('strong', line.name));
+      if (line.check) head.append(node('span', 'Check amount', 'recurring-badge review'));
+      head.append(node('span', money(line.amount), 'receipt-amount'), edit, remove);
       const controls = node('div', '', 'receipt-line-controls');
       controls.append(select(TAG_LABELS, line.tag, `Type of ${line.name}`, tag => { line.tag = tag; if (tag === CHARGE_TAG) { line.scope = chargeScope(line.name); delete line.people; } update(); }));
       if (line.tag === CHARGE_TAG) {
@@ -99,11 +110,14 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     if (printed && toPaise(printed) === null) lines.push(node('p', 'Enter the bill total like 1,702 or 1702.50.', 'receipt-off'));
     else if (printed && !result.gap) lines.push(node('p', `${money(result.computed)} = bill ${money(result.total)} ✓`, 'receipt-match'));
     else if (printed) {
-      lines.push(model.acceptGap
-        ? node('p', `${money(result.computed)} ${result.gap > 0 ? '+' : '−'} ${money(Math.abs(result.gap))} ${result.gap > 0 ? 'round-off' : 'discount'} = bill ${money(result.total)} ✓`, 'receipt-match')
+      // A gap the bill itself prints as round-off is called that; any other shortfall reads as a discount.
+      const kind = result.gap > 0 || result.gap === model.roundOff ? 'round-off' : 'discount';
+      const accepted = result.gap === model.acceptedGap;
+      lines.push(accepted
+        ? node('p', `${money(result.computed)} ${result.gap > 0 ? '+' : '−'} ${money(Math.abs(result.gap))} ${kind} = bill ${money(result.total)} ✓`, 'receipt-match')
         : node('p', `The lines add up to ${money(result.computed)}, but the bill says ${money(result.total)} (${result.gap > 0 ? 'short by' : 'over by'} ${money(Math.abs(result.gap))}). Fix a line, or accept the difference.`, 'receipt-off'));
-      $('receiptGap').hidden = false; $('receiptAcceptGap').checked = model.acceptGap;
-      $('receiptGapLabel').textContent = `Spread ${money(Math.abs(result.gap))} as ${result.gap > 0 ? 'a round-off' : 'a discount'}, by what each person had`;
+      $('receiptGap').hidden = false; $('receiptAcceptGap').checked = accepted;
+      $('receiptGapLabel').textContent = `Spread ${money(Math.abs(result.gap))} as ${kind === 'round-off' ? 'a round-off' : 'a discount'}, by what each person had`;
     }
     if (result.questions.length) lines.push(node('p', `Choose who had ${result.questions.map(q => q.name).join(', ')}.`, 'receipt-off'));
     $('receiptSummary').replaceChildren(...lines);
@@ -118,7 +132,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     }
     renderLines(result); renderSummary(result);
     $('receiptReview').disabled = !result.draft || !$('receiptPayer').value;
-    $('receiptReviewHint').textContent = !model.lines.length ? 'Add the bill’s lines to see each person’s share.' : !$('receiptPayer').value ? 'Choose who paid the bill.' : result.questions.length ? 'Answer “Who had this?” first.' : result.gap && !model.acceptGap ? 'The lines must match the bill total.' : '';
+    $('receiptReviewHint').textContent = !model.lines.length ? 'Add the bill’s lines to see each person’s share.' : !$('receiptPayer').value ? 'Choose who paid the bill.' : result.questions.length ? 'Answer “Who had this?” first.' : result.gap && result.gap !== model.acceptedGap ? 'The lines must match the bill total.' : '';
     return result;
   }
 
@@ -137,9 +151,9 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     $('receiptItemName').value = ''; $('receiptItemAmount').value = ''; $('receiptItemTag').value = '';
     update(); $('receiptItemName').focus();
   };
-  $('receiptTotal').oninput = () => { model.acceptGap = false; update(); };
+  $('receiptTotal').oninput = () => { model.acceptedGap = null; update(); };
   $('receiptPayer').onchange = () => { model.payerId = $('receiptPayer').value || null; update(); };
-  $('receiptAcceptGap').onchange = () => { model.acceptGap = $('receiptAcceptGap').checked; update(); };
+  $('receiptAcceptGap').onchange = () => { model.acceptedGap = $('receiptAcceptGap').checked ? plan().gap : null; update(); };
   $('receiptForm').onsubmit = event => {
     event.preventDefault();
     const result = update(), description = $('receiptName').value.trim() || 'Bill', date = $('receiptDate').value || today();
@@ -149,15 +163,52 @@ export function createReceiptReview({ doc = document, money, today, memberName =
   };
   $('closeReceipt').onclick = () => $('receiptDialog').close();
 
+  // A photo replaces the lines with what the reader copied; the person still checks every line, the people and the
+  // total. A printed round-off that explains the whole gap is pre-accepted, visibly, and can be unticked.
+  function useReading(reading) {
+    model.lines = reading.lines.map(line => ({ id: `line-${++lineCount}`, name: line.name, amount: line.amount, tag: line.tag, ...(line.tag === CHARGE_TAG ? { scope: chargeScope(line.name) } : {}), ...(line.check ? { check: true } : {}) }));
+    model.open.clear();
+    if (reading.merchant) $('receiptName').value = reading.merchant;
+    if (reading.date) $('receiptDate').value = reading.date;
+    $('receiptTotal').value = reading.printedTotal ? (reading.printedTotal / 100).toFixed(2) : '';
+    model.acceptedGap = null; model.roundOff = reading.roundOff;
+    const result = update();
+    if (reading.roundOff && result?.gap === reading.roundOff) { model.acceptedGap = reading.roundOff; update(); }
+    const checks = model.lines.filter(line => line.check).length, s = n => n === 1 ? '' : 's';
+    return `Read ${model.lines.length} line${s(model.lines.length)} from your photo. Check each one against the bill${checks ? `; ${checks} marked “Check amount” ${checks === 1 ? 'doesn’t' : 'don’t'} match quantity × price` : ''}${reading.skipped ? `; ${reading.skipped} discount or zero line${s(reading.skipped)} left out, so accept the difference below if the total is right` : ''}.`;
+  }
+  let scanning = null;
+  if (scanner && shrinkImage) {
+    void scanner.enabled().then(on => { $('receiptScanRow').hidden = !on; for (const el of doc.querySelectorAll('[data-receipt-scan]')) el.hidden = !on; });
+    $('receiptScan').onclick = () => $('receiptPhoto').click();
+    $('receiptPhoto').onchange = async () => {
+      const file = $('receiptPhoto').files?.[0]; $('receiptPhoto').value = '';
+      if (!file || !model || scanning) return;
+      const controller = new AbortController(); scanning = controller;
+      $('receiptScanStatus').textContent = 'Reading your bill…'; $('receiptScan').disabled = true; $('receiptReview').disabled = true;
+      try {
+        const reading = await scanner.read(await shrinkImage(file), today(), controller.signal);
+        if (scanning === controller && $('receiptDialog').open) $('receiptScanStatus').textContent = useReading(reading);
+      } catch (error) {
+        if (scanning === controller) $('receiptScanStatus').textContent = controller.signal.aborted ? '' : error.message;
+      } finally {
+        if (scanning === controller) { scanning = null; $('receiptScan').disabled = false; if (model) update(); }
+      }
+    };
+    $('receiptDialog').addEventListener('close', () => { scanning?.abort(); scanning = null; $('receiptScan').disabled = false; });
+  }
+
   return {
     // The bill stays in memory while this page is open, so closing the preview and coming back keeps it.
-    open(group, event, show) {
-      if (!model || model.groupId !== group.id) { model = fresh(group); $('receiptName').value = ''; $('receiptTotal').value = ''; $('receiptDate').value = today(); }
+    open(group, event, show, { scan = false } = {}) {
+      if (!model || model.groupId !== group.id) { model = fresh(group); $('receiptName').value = ''; $('receiptTotal').value = ''; $('receiptDate').value = today(); $('receiptScanStatus').textContent = ''; }
       else model.group = group;
       $('receiptPayer').replaceChildren(Object.assign(node('option', 'Choose who paid'), { value: '' }), ...group.members.map(member => Object.assign(node('option', memberName(member)), { value: member.id })));
       $('receiptPayer').value = model.payerId ?? '';
       $('receiptGroup').textContent = group.name;
       update(); show($('receiptDialog'), event); $(model.lines.length ? 'receiptReview' : 'receiptItemName').focus();
+      // Opened from Scan a bill: the file picker needs the same tap, so it opens straight away.
+      if (scan && scanner) $('receiptPhoto').click();
     },
     clear() { model = null; },
     get model() { return model; },

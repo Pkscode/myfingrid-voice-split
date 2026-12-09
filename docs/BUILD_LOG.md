@@ -854,3 +854,55 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
     - After a reload the history check passed (8 blocks).
   - Flatmates: dosa ₹180, coffee ₹90, service ₹13.50 against a printed ₹283. Saving stayed off until the ₹0.50 discount was accepted, then ₹70.75 each saved.
 - **Not in S1:** photos and the receipt reader (S2), saved preferences and voice overrides (S3), PDFs (S4).
+
+## Bill photos read into the itemized review (receipt plan S2) — 10 December 2026
+
+- **New lib/receipt-reader.js:**
+  - `checkImage`: a JPEG, PNG or WEBP data URL whose first bytes match its type, at most 2.5 MB.
+  - The Groq request: vision model `meta-llama/llama-4-scout-17b-16e-instruct`, temperature 0, a JSON schema sent best-effort (Groq's docs list Scout with image input and JSON-schema output, not strict mode).
+  - The prompt treats the photo as data, copies printed values literally, and never computes, totals or splits.
+  - `checkReading`:
+    - tags must be one of the four;
+    - rupees only;
+    - money is read as text into paise;
+    - at most 80 items and ₹1 crore;
+    - zero and discount lines are counted and left out (the review's total check then shows the difference);
+    - quantity × unit price mismatches are flagged, never changed;
+    - control characters are removed and names cut to 60 characters;
+    - an impossible date becomes empty.
+- **New lib/receipt-endpoint.js (`/api/receipt`, api/receipt.js, router, vercel.json with a 30 s limit):**
+  - GET reports whether scanning is on.
+  - POST takes `{image, today}` only, same origin and JSON.
+  - It reserves one AI use through the same `reserve()` as `/api/interpret` (now exported) before calling Groq.
+  - Logs carry only request id, status, stage and time.
+- **New public/receipt-scan.js:**
+  - `shrinkImage`: `createImageBitmap` with the photo's orientation, at most 1600 px, JPEG at quality 0.82, then 0.65, then 0.5 to fit, which drops EXIF and location.
+  - `createReceiptScanner` uses the guest token.
+- **Review (receipt-review.js, index.html, app.js):**
+  - **Scan a bill** in the group and **📷 Scan a bill photo** in the review. Both are hidden unless scanning is on.
+  - The file picker offers camera or library; there's no `capture` attribute, so gallery photos work too.
+  - The note says the photo goes to Groq and isn't kept.
+  - Read lines replace the list, and the merchant, date and printed total fill in. A status says how many lines were read, how many need a check and how many were left out.
+  - **Edit** moves any line back into the add form.
+  - A printed round-off that explains the whole gap is pre-accepted, visibly.
+  - **Fix found while checking:** an accepted difference now holds only for that exact amount. Editing a line re-opens it, where before a ₹0.40 round-off stayed accepted after an edit made the gap ₹19.60.
+- **Docs:** AGENTS, README, HOSTING (same key and allowance, model check before an event).
+- **Tests:** new test/receipt-scan.test.js (6):
+  - image type and size checks;
+  - reading checks;
+  - the Groq request shape (model, temperature, image, prompt rules);
+  - safe logs;
+  - the guest allowance and token in production mode;
+  - bad requests, and Groq 429 or a cut-off reply;
+  - browser shrinking and token use.
+- `npm run check` passed; `npm test` passed (426); `npm run build` passed.
+- **Checked in the browser** (restarted local server, no Groq key):
+  - GET `/api/receipt` reports disabled, POST answers 503, and both Scan buttons are hidden.
+  - A 4000×3000 test image made in the page shrank to a 1600×1200 JPEG (22 KB from 275 KB).
+  - **With a stubbed reader** returning a fictional bill:
+    - the review filled its lines, name, date and total;
+    - it flagged one line and pre-accepted the −₹0.40 round-off;
+    - Edit moved the flagged line to the form;
+    - changing it re-opened the difference and turned saving off;
+    - restoring it handed the expected exact draft to the preview.
+- **Not checked:** a real Groq vision call or real-photo accuracy. No key is set here, and model accuracy on real bills can't be claimed until it is tried.
