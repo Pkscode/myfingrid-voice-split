@@ -11,7 +11,7 @@ import { createMandate, authorizeMandate, pauseMandate, resumeMandate, revokeMan
 const STATUS = {
   open: due => `Waiting for payment · ${money(due)} due`,
   partially_paid: (due, paid) => `Part paid: ${money(paid)} received, ${money(due)} still due`,
-  paid: () => 'Paid in full. Every udhaar on this link is settled.',
+  paid: () => 'Paid in full. Every उधार on this link is settled.',
   cleared: () => 'Settled another way, so nothing is due on this link.',
   expired: () => 'This link expired. Create a new one.',
 };

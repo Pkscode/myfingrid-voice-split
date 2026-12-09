@@ -2,7 +2,7 @@ import { balances, simplifyBalances, money, today, validateDraft, commitDraft, c
 import { balanceText } from './conversation.js';
 import {commitExpenseBatch,validateBatchDraft} from './expense-batch.js';
 import { WorkspaceFlow, commitWorkspaceExpense } from './workspace-voice.js';
-import { memberName, prompt, previewText, splitLabel } from './language.js';
+import { memberName, prompt, previewText, splitLabel, inHindi } from './language.js';
 import { createSpeech } from './speech.js';
 import { bestHearing, nameVariants } from './best-hearing.js';
 import { bindTapToSpeak } from './tap-to-speak.js';
@@ -10,7 +10,7 @@ import { createCaptureReview } from './capture-review.js';
 import {createInterpreter} from './ai-client.js';
 import {createAIRunner} from './ai-runner.js';
 import { prepareWords } from './auto-language.js';
-import { toDevanagari } from './hinglish.js';
+import { toDevanagari, shownWords, sourceWords } from './hinglish.js';
 import { connectCloud, connectKhataCloud, cloudEnabled } from './cloud.js';
 import { parseMoney } from './numbers.js';
 import { mountSplitEditor, editorState } from './split-editor.js';
@@ -178,9 +178,13 @@ function syncForm(value) {
   $('amount').value=value?.amount?(value.amount/100).toFixed(2):'';
   $('expenseDate').value=value?.date || today();fillMembers(value);
 }
-// Your words in Devanagari too (owner request): Hindi speech keeps the browser's own letters; Latin words are converted.
-let heardHindi='';
-function showHindi(id,text){const hindi=String(text||'').trim()?toDevanagari(text):'';$(id).textContent=hindi?`हिंदी: ${hindi}`:'';$(id).hidden=!hindi;return hindi;}
+// Hindi is written in Devanagari (owner request, 9 December 2026): the words box, live words and preview words show it,
+// while the app keeps reading the Latin words they were shown for unless the box is edited. English words also get a
+// हिंदी line, for reading only.
+let heardHindi='',boxWords={source:'',shown:''};
+function showHindi(id,text,words=language){const hindi=String(text||'').trim()&&!inHindi(words)?toDevanagari(text):'';$(id).textContent=hindi?`हिंदी: ${hindi}`:'';$(id).hidden=!hindi;return hindi;}
+function showWords(text,heard='',words=language){boxWords={source:text,shown:shownWords(text,words,heard)};$('transcript').value=boxWords.shown;$('transcript').lang=inHindi(words)?'hi':'en';}
+const transcriptText=()=>{const value=$('transcript').value;return value===boxWords.shown?boxWords.source:sourceWords(value,boxWords.source,boxWords.shown);};
 function clearLiveWords(){$('pageVoiceWords').hidden=true;$('pageVoiceText').textContent='';$('pageVoiceHindi').textContent='';}
 function resetPageVoice(){
   $('pageVoiceLabel').textContent='Tap to speak';$('addExpenseButton').disabled=false;$('addExpenseButton').setAttribute('aria-pressed','false');$('addExpenseButton').dataset.voice='idle';clearLiveWords();
@@ -193,16 +197,16 @@ const aiRunner=createAIRunner({client:aiClient,currentFlow:()=>flow,onAction:han
 void aiClient.enabled().then(enabled=>{$('aiAvailability').textContent=enabled?'Groq interpretation configured. Words and relevant group/member names are sent for interpretation.':'Groq key not set. Rule-based and manual entry remain available.';});
 function receiveWords(text,confidence,ticket,captureNotice=''){
   if(!flow||ticket?.generation!==flow.generation)return;
-  flow.captureNotice=captureNotice;flow.wordsChanged=false;heardHindi=showHindi('transcriptHindi',text);text=prepareTranscript(text,true);$('transcript').value=text;const captured=flow;void aiRunner.run(captured,text,ticket,{uncertain:!Number.isFinite(confidence)||confidence===null||confidence<.65,fallback:()=>handle(captured.receiveSpeech(text,confidence,ticket))});
+  flow.captureNotice=captureNotice;flow.wordsChanged=false;const heard=text;text=prepareTranscript(text,true);showWords(text,heard);heardHindi=showHindi('transcriptHindi',heard);const captured=flow;void aiRunner.run(captured,text,ticket,{uncertain:!Number.isFinite(confidence)||confidence===null||confidence<.65,fallback:()=>handle(captured.receiveSpeech(text,confidence,ticket))});
 }
 function speechError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
-// Business words are shown like Personal ones: Hindi in Latin letters, numeric amounts. The session language follows them.
-const khataWords=text=>{const words=prepareWords(text,{spoken:true,fallback:language});language=words.language;return words.text;};
+// Business words are shown like Personal ones: Hindi in Devanagari, numeric amounts. The session language follows them.
+const hearKhata=(text,confidence,ticket,notice)=>{const words=prepareWords(text,{spoken:true,fallback:language});language=words.language;khata.hear(words.text,confidence,ticket,notice,shownWords(words.text,language,text));};
 const pageCapture=createCaptureReview({
   show(result){
     resetPageVoice();$('pageVoiceStatus').hidden=true;
     // Business words go to the Khata dialog, which checks its own listening ticket.
-    if(appMode==='khata'){if(result.error)khata.error(result.error);else khata.hear(khataWords(result.text),null,result.ticket,result.captureNotice);return;}
+    if(appMode==='khata'){if(result.error)khata.error(result.error);else hearKhata(result.text,null,result.ticket,result.captureNotice);return;}
     if(!flow||result.ticket&&result.ticket.generation!==flow.generation)return;
     openDialog($('expenseDialog'));
     if(result.error)speechError(result.error);else receiveWords(result.text,null,result.ticket,result.captureNotice);
@@ -218,13 +222,13 @@ const voiceLabel=status=>status==='processing'?'Processing…':status==='ended'?
 const hearingNames=()=>appMode==='khata'||khata.isOpen?(khataStore?.state?.parties??[]).map(p=>nameVariants(p.displayName,p.aliases)):state.groups.flatMap(g=>g.members.filter(m=>m.id!=='you').map(m=>nameVariants(m.name)));
 const speech=createSpeech(window,{
   choose:candidates=>bestHearing(candidates,hearingNames()),
-  onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)khata.hear(khataWords(text),confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
+  onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)hearKhata(text,confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
   // Live words while recording: beside the page button, in the open dialog, or in the Khata dialog. Shown only; never read until the second tap.
   onPreview(text,ticket){
-    const shown=prepareWords(text,{spoken:true,fallback:language}).text;
-    if(pageCapture.active){$('pageVoiceWords').hidden=false;$('pageVoiceText').textContent=shown;showHindi('pageVoiceHindi',text);}
+    const words=prepareWords(text,{spoken:true,fallback:language}),shown=shownWords(words.text,words.language,text);
+    if(pageCapture.active){$('pageVoiceWords').hidden=false;$('pageVoiceText').textContent=shown;$('pageVoiceText').lang=inHindi(words.language)?'hi':'en';showHindi('pageVoiceHindi',text,words.language);}
     if(khata.isOpen){khata.interim(shown,ticket);return;}
-    if(flow&&ticket?.generation===flow.generation){$('transcript').value=shown;showHindi('transcriptHindi',text);}
+    if(flow&&ticket?.generation===flow.generation){showWords(words.text,text,words.language);showHindi('transcriptHindi',text,words.language);}
   },
   onState(status){
     voiceState=status;const active=RECORDING.includes(status);
@@ -276,7 +280,7 @@ function showFlow() {
   $('assistantText').textContent=flow.message;$('assistantText').hidden=!busy && !workspace && flow.phase==='identity' && !flow.pending;$('assistantDetail').textContent=flow.detail;
   $('useTranscript').textContent=flow.pending?'Good to go':'Continue';
   $('useTranscript').hidden=Boolean(flow.pending?.previewed&&!flow.wordsChanged);
-  $('transcript').placeholder=workspace?'Create a group called Goa trip with Priya and Rahul Sharma.':language==='hinglish'?'Maine 150 rupaye chai ke liye diye. Rahul Sharma aur me ke beech barabar baanto.':language==='hi'?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
+  $('transcript').placeholder=workspace?'Create a group called Goa trip with Priya and Rahul Sharma.':inHindi(language)?'मैंने 900 रुपये खाने के लिए दिए। राहुल शर्मा और मैं के बीच बराबर बांटो।':'I paid ₹900 for dinner. Split equally between Rahul Sharma and me.';
   $('clarificationChoices').replaceChildren(...(flow.pending || flow.phase==='identity'?[]:flow.choices).map(choice=>{
     const button=element('button',choice.label,choice.suggested?'button suggested':'button');button.type='button';button.disabled=busy;
     button.onclick=()=>{speech.stop();flow.invalidate();handle(flow.choose(choice.value));};return button;
@@ -301,11 +305,12 @@ function showFlow() {
     $('previewSummary').textContent=summary+(flow.expense?` ${attribution(flow.expense,flow.group)} · Correcting as ${name}`:'');
     sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group,draft.split,draft._assumed,Boolean(draft._split));
     // How the words were read, collapsed so the preview stays short; not shown for a form-built preview.
-    const words=flow.session?.manual?'':$('transcript').value.trim();
+    const words=flow.session?.manual?'':transcriptText().trim();
     $('previewWordsDetails').hidden=!words;showHindi('previewHindi',words&&(heardHindi||words));
     if(words)$('previewWords').replaceChildren(...wordRoles(words,draft,flow.group).map(piece=>{
-      if(!piece.role)return document.createTextNode(piece.text);
-      const mark=element('mark',piece.text,`w-${piece.role}`);mark.title=WORD_ROLES[piece.role];return mark;
+      const text=shownWords(piece.text,language);
+      if(!piece.role)return document.createTextNode(text);
+      const mark=element('mark',text,`w-${piece.role}`);mark.title=WORD_ROLES[piece.role];return mark;
     }));
     $('roundingNote').textContent=draft.split?'Any leftover paise go to the largest remainders, payer first.':'Any leftover paise go to the payer if included, otherwise the first participant.';
   }
@@ -346,7 +351,7 @@ function startEntry(event, expense=null,showDialog=true) {
   $('composerHeading').textContent=expense?'Correct expense':'What would you like to do?';$('composerGroup').textContent='INR · Smart split';
   $('entryGroup').replaceChildren(...state.groups.map(g=>{const o=element('option',g.name);o.value=g.id;return o;}));
   $('entryGroup').value=flow.groupId;$('entryGroup').disabled=Boolean(expense);
-  $('transcript').value='';heardHindi=showHindi('transcriptHindi','');$('voiceMemberInput').value='';$('micPrivacy').hidden=true;
+  showWords('');heardHindi=showHindi('transcriptHindi','');$('voiceMemberInput').value='';$('micPrivacy').hidden=true;
   $('manualDetails').open=false;$('commandForm').hidden=false;syncForm(expense);showFlow();
   $('voiceStatus').textContent=speech.supported?'Tap, wait for “Speak now”, speak, then tap again.':'Browser speech unavailable. Type or use device dictation.';
   if(showDialog)openDialog($('expenseDialog'),event);
@@ -395,8 +400,7 @@ $('editExpense').addEventListener('click',event=>{$('detailDialog').close();star
 $('transcriptForm').onsubmit=event=>{
   event.preventDefault();if(aiRunner.busy)return;speech.stop();flow.invalidate();
   if(manualDirty){flow.message=prompt('finish',language);showFlow();return;}
-  $('transcript').value=prepareTranscript($('transcript').value);
-  const text=$('transcript').value;
+  const text=prepareTranscript(transcriptText());showWords(text);
   if(flow.pending&&text===flow.pending.text){handle(flow.submitTranscript(text));return;}
   if(flow.pending?.before){const {actors,revision,generation}=flow;Object.assign(flow,flow.pending.before);flow.actors=actors;flow.language=language;flow.revision=revision+1;flow.generation=generation+1;flow.pending=null;}
   else flow.pending=null;
@@ -435,7 +439,7 @@ $('commandForm').addEventListener('submit',event=>{
   } catch(error){flow.detail=error.message;showFlow();}
 });
 $('backToEntry').onclick=()=>{
-  if(flow?.pending?.previewed)flow.acceptTranscript($('transcript').value);
+  if(flow?.pending?.previewed)flow.acceptTranscript(transcriptText());
   const value=flow?.editPreview();if(!value)return;
   speech.dispose();syncForm(value);draft=null;manualDirty=true;editingPreview=true;
   $('manualDetails').open=true;showFlow();$('description').focus();
@@ -463,7 +467,7 @@ async function saveExpense(value,batch=null){
     if(flow){$('entryGroup').disabled=Boolean(flow.expense);showFlow();}
   }
 }
-$('confirmExpense').onclick=()=>{if(!saving&&flow)handle(flow.confirmPreview($('transcript').value));};
+$('confirmExpense').onclick=()=>{if(!saving&&flow)handle(flow.confirmPreview(transcriptText()));};
 $('expenseDialog').addEventListener('close',()=>{aiRunner.cancel();speech.dispose();flow?.close();flow=null;draft=null;});
 $('reloadLedger').addEventListener('click',()=>{snapshot=load(storage);refresh();});
 window.addEventListener('storage',event=>{
@@ -657,7 +661,7 @@ $('batchForm').onsubmit=event=>{
   if(flow.workspaceAction){try{const names=addMemberNames(flow.workspaceAction.memberNames,$('voiceMemberInput').value);flow.updateBatchGroup($('voiceGroupName').value,names);if(!flow.batch.groupError){$('voiceMemberInput').value='';flow.batch.groupNameInput=null;}}catch(error){flow.batch.groupError=error.message;}}
   flow.batch.dirty=false;flow.batch.edits=flow.batch.errors.some(Boolean)?inputs:null;showFlow();
 };
-$('confirmBatch').onclick=()=>{if(!saving&&flow?.batch)handle(flow.confirmPreview($('transcript').value));};
+$('confirmBatch').onclick=()=>{if(!saving&&flow?.batch)handle(flow.confirmPreview(transcriptText()));};
 
 function renderWorkspacePreview(){
   const op=flow.workspaceAction,adding=op.kind==='members',combined=Boolean(flow.expenseText||flow.batch),busy=saving||aiRunner.busy||Boolean(flow.pending&&!flow.batch);
@@ -696,7 +700,7 @@ $('voiceGroupName').oninput=()=>{if(!flow?.workspaceAction||saving||(flow.pendin
 $('confirmWorkspace').onclick=()=>{
   if(!flow||saving||(flow.pending&&!flow.pending.previewed))return;
   if($('voiceMemberInput').value.trim()){addVoiceMembers();return;}
-  handle(flow.confirmPreview($('transcript').value));
+  handle(flow.confirmPreview(transcriptText()));
 };
 async function saveWorkspace(operation){
   if(saving||flow?.phase!=='saving')return;

@@ -2,7 +2,7 @@ import { amountIn, parseMoney, withoutCurrencyAmounts, numberToken } from './num
 import { today, validateDraft, money, balances } from './domain.js';
 import { computeSplit, SplitError } from './split-engine.js';
 import { matchNames } from './name-match.js';
-import { clean, digits, memberName, matchMember, participantNames, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference, selfNamed } from './language.js';
+import { clean, digits, memberName, matchMember, participantNames, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference, selfNamed, inHindi } from './language.js';
 export { matchMember, isConfirm, isCancel, previewText };
 export const namedGroup=(text,groups)=>{const found=mentionedGroups(text,groups);return found.length===1?found[0]:null;};
 const equal = text => !/\bnot\s+(?:split\s+)?(?:equally|evenly)|barabar\s+(?:mat|nahi)|बराबर\s+(?:मत|नहीं)/iu.test(text) && /\b(?:equal(?:ly)?|evenly|barabar|samaan)\b|बराबर|समान/iu.test(text);
@@ -247,8 +247,8 @@ function question(draft,field,language,choices=[],detail='') {return {draft,fiel
 // The split question offers every way to split. An unequal one then asks for the numbers, with an example built
 // from this expense's people (the payer last, taking the rest), and reads short replies like “Tyagi 200, Piyush 300”.
 const UNEQUAL=['exact','percent','shares'];
-const METHOD_LABELS={equal:['Split equally','बराबर बांटो','Barabar baanto'],exact:['Unequal amounts','अलग-अलग रकम','Alag-alag rakam'],percent:['By percentage','प्रतिशत से','Percentage se'],shares:['By shares','हिस्सों से','Hisson se']};
-const inLanguage=(list,language)=>list[language==='hi'?1:language==='hinglish'?2:0];
+const METHOD_LABELS={equal:['Split equally','बराबर बांटो'],exact:['Unequal amounts','अलग-अलग रकम'],percent:['By percentage','प्रतिशत से'],shares:['By shares','हिस्सों से']};
+const inLanguage=(list,language)=>list[inHindi(language)?1:0];
 const methodChoices=(language,except=null)=>['equal',...UNEQUAL].filter(k=>k!==except).map(k=>({label:inLanguage(METHOD_LABELS[k],language),value:k==='equal'?'equally':`__method:${k}`}));
 function unequalExample(draft,group,kind,language){
   const ids=[...(draft.participants||[])];
@@ -258,12 +258,12 @@ function unequalExample(draft,group,kind,language){
   let parts;
   if(kind==='exact'){
     const part=i=>Math.max(100,Math.floor((draft.amount||0)*(names.length===2?0.4:i===0?0.3:0.1)/1000)*1000);
-    parts=shown.map((n,i)=>i===shown.length-1?`${more}${n} ${inLanguage(['the rest','baaki','baaki'],language)}`:`${n} ${money(part(i))}`);
+    parts=shown.map((n,i)=>i===shown.length-1?`${more}${n} ${inLanguage(['the rest','बाकी'],language)}`:`${n} ${money(part(i))}`);
   }else if(kind==='percent'){
     const first=names.length===2?60:names.length===3?50:40,other=Math.floor((100-first)/(names.length-1)),last=100-first-other*(names.length-2);
     parts=shown.map((n,i)=>`${i===shown.length-1?more:''}${n} ${i===0?first:i===shown.length-1?last:other}%`);
   }else parts=shown.map((n,i)=>`${i===shown.length-1?more:''}${n} ${i===0?2:1}`);
-  return `${inLanguage(['For example','जैसे','Jaise'],language)} “${parts.join(', ')}”.`;
+  return `${inLanguage(['For example','जैसे'],language)} “${parts.join(', ')}”.`;
 }
 function unequalQuestion(draft,group,kind,language,detail=''){
   return {...question(draft,'unequal',language,methodChoices(language,kind),detail||unequalExample(draft,group,kind,language)),prompt:prompt(`unequal_${kind}`,language),splitKind:kind};
@@ -434,7 +434,7 @@ export function answer(session,text,groups,language='en') {
       }
       case 'participants':if(draft._names!==session.draft._names)break;draft._names=namesIn(text,group,draft.actorId) || text.split(/\s*(?:,|&|\band\b|\baur\b|और)\s*/iu);draft.participants=null;if(draft._split)draft._split=null;break;
       case 'method':if(draft.method||draft._split!==session.draft._split)break;if(!/^(?:yes|haan|han|हाँ|हां)$/u.test(clean(text)))return question(draft,'method',language,methodChoices(language),METHOD_HELP);draft.method='equal';break;
-      case 'unequal':if(draft.method||draft._split!==session.draft._split)break;return unequalQuestion(session.draft,group,session.splitKind,language,`${inLanguage(['Say each name with their part.','हर नाम के साथ उसका हिस्सा बोलें।','Har naam ke saath uska hissa boliye.'],language)} ${unequalExample(session.draft,group,session.splitKind,language)}`);
+      case 'unequal':if(draft.method||draft._split!==session.draft._split)break;return unequalQuestion(session.draft,group,session.splitKind,language,`${inLanguage(['Say each name with their part.','हर नाम के साथ उसका हिस्सा बोलें।'],language)} ${unequalExample(session.draft,group,session.splitKind,language)}`);
       case 'split':if(JSON.stringify(draft)===JSON.stringify(session.draft))return {...session};break;
       case 'date':draft.date=digits(text).trim();draft.needsDate=false;break;
       default:if(JSON.stringify(draft)===JSON.stringify(session.draft))return {...session,prompt:prompt(session.ready?'preview':'repair',language),detail:prompt('repair',language)};
@@ -446,8 +446,8 @@ export function balanceText(state,groupId,actorId,language='en') {
   const group=state.groups.find(g=>g.id===groupId),rows=balances(state,groupId);
   if(!rows.some(m=>m.id===actorId))throw new Error('Select your identity in this group first.');
   const mine=rows.find(m=>m.id===actorId);
-  const label=language==='hi'?(mine.net<0?'आपको देना है':'आपको मिलना है'):language==='hinglish'?(mine.net<0?'Aapko dena hai':'Aapko milna hai'):(mine.net<0?'You owe':'You are owed');
-  return `${group.name}. ${memberName(mine)}: ${label} ${money(Math.abs(mine.net))}. `+rows.filter(m=>m.id!==actorId).map(m=>`${memberName(m)}: ${language==='hi'?(m.net<0?'देना':'मिलना'):language==='hinglish'?(m.net<0?'dena':'milna'):(m.net<0?'owes':'is owed')} ${money(Math.abs(m.net))}`).join('. ');
+  const label=inHindi(language)?(mine.net<0?'आपको देना है':'आपको मिलना है'):(mine.net<0?'You owe':'You are owed');
+  return `${group.name}. ${memberName(mine)}: ${label} ${money(Math.abs(mine.net))}. `+rows.filter(m=>m.id!==actorId).map(m=>`${memberName(m)}: ${inHindi(language)?(m.net<0?'देना':'मिलना'):(m.net<0?'owes':'is owed')} ${money(Math.abs(m.net))}`).join('. ');
 }
 
 // Owns conversational state only; persistence remains in the existing ledger controller.

@@ -19,8 +19,8 @@ const PAYABLE_KINDS = ['vendor', 'both'], RECEIVABLE_KINDS = ['customer', 'both'
 const SIDE = { credit_sale: 'receivable', payment_received: 'receivable', purchase_credit: 'payable', payment_made: 'payable' };
 const KIND_FOR = { credit_sale: 'customer', payment_received: 'customer', purchase_credit: 'vendor', payment_made: 'vendor', expense: 'vendor', payout_request: 'vendor' };
 const INTENT_CHOICES = [
-  ['credit_sale', 'Udhaar diya (sold on credit)'], ['payment_received', 'Payment aaya (received)'], ['purchase_credit', 'Maal liya udhaar (bought on credit)'],
-  ['payment_made', 'Payment kiya (paid a supplier)'], ['payout_request', 'Dena hai (queue a payout)'],
+  ['credit_sale', 'उधार दिया (sold on credit)'], ['payment_received', 'पेमेंट आया (received)'], ['purchase_credit', 'माल लिया उधार (bought on credit)'],
+  ['payment_made', 'पेमेंट किया (paid a supplier)'], ['payout_request', 'देना है (queue a payout)'],
 ];
 // A spoken approval is refused (plan section 6.5): it is not a second factor and could be replayed or imitated.
 const APPROVE = /\b(?:approve[ds]?|approval|manzoo?r|manjoo?r|sanction|authori[sz]e)\b|मंज़ूर|मंजूर|अप्रूव/iu;
@@ -51,7 +51,7 @@ export class KhataFlow {
     this.generation = 0; this.revision = 0; this.wordsChanged = false; this.captureNotice = '';
     this.reset();
   }
-  reset(message = 'Bolo ya likho: “Sharma Traders ko 15,000 ka maal udhaar diya, 15 din baad due”.') {
+  reset(message = 'बोलो या लिखो: “शर्मा ट्रेडर्स को 15,000 का माल उधार दिया, 15 दिन बाद ड्यू”।') {
     this.phase = 'entry'; this.d = null; this.question = null; this.preview = null; this.pending = null; this.unverified = false;
     this.largeOk = false; this.message = message; this.detail = ''; this.note = ''; this.requestId = this.newId();
   }
@@ -134,7 +134,7 @@ export class KhataFlow {
     const command = parseKhata(text);
     if (!command || command.intent === 'unknown') {
       if (unclear) return this.hold(text);
-      this.reset('I could not read an entry there. Try “Ramesh se 4,500 UPI pe aaye” or type it.');
+      this.reset('I could not read an entry there. Try “रमेश से 4,500 UPI पे आए” or type it.');
       this.detail = `Heard: “${text}”`;
       return {};
     }
@@ -174,7 +174,7 @@ export class KhataFlow {
     }
     if (d.intent === 'reversal') return this.reversal();
     if (!d.intent || d.uncertain.includes('intent')) {
-      return this.ask('intent', `What happened${d.amount ? ` with ${money(d.amount)}` : ''}? Diya, liya, aaya ya dena hai?`, INTENT_CHOICES.map(([value, label]) => ({ value: `__k:intent:${value}`, label })));
+      return this.ask('intent', `What happened${d.amount ? ` with ${money(d.amount)}` : ''}? दिया, लिया, आया या देना है?`, INTENT_CHOICES.map(([value, label]) => ({ value: `__k:intent:${value}`, label })));
     }
     if (d.intent !== 'party_balance_query' && (d.amount === null || d.uncertain.includes('amount'))) {
       const options = (d.amounts?.length > 1 ? d.amounts : d.amount !== null ? [{ paise: d.amount }] : []).map(a => ({ value: `__k:amount:${a.paise}`, label: `${money(a.paise)} · ${amountWords(a.paise)}` }));
@@ -193,7 +193,7 @@ export class KhataFlow {
     if (party && !this.d.newParty) {
       const kinds = d.intent === 'payout_request' || d.intent === 'expense' || SIDE[d.intent] === 'payable' ? PAYABLE_KINDS : RECEIVABLE_KINDS;
       if (!kinds.includes(party.kind)) {
-        const what = d.intent === 'payout_request' ? 'Payouts go to vendors' : kinds === PAYABLE_KINDS ? 'Purchases and supplier payments need a vendor' : 'Udhaar and money received need a customer';
+        const what = d.intent === 'payout_request' ? 'Payouts go to vendors' : kinds === PAYABLE_KINDS ? 'Purchases and supplier payments need a vendor' : 'उधार and money received need a customer';
         return this.ask('party', `${what}, and ${party.displayName} is a ${party.kind}. Choose another name or say it again.`, [], 'Nothing was saved.');
       }
     }
@@ -249,7 +249,7 @@ export class KhataFlow {
     }
     if (d.roleText) {
       if (tagged.length === 1) { d.partyId = tagged[0].id; return null; }
-      if (tagged.length > 1) return this.ask('party', `Which ${d.roleText} wale?`, pick(tagged));
+      if (tagged.length > 1) return this.ask('party', `Which ${d.roleText} वाले?`, pick(tagged));
       return this.ask('party', `No vendor is tagged “${d.roleText}”. Say their name.`);
     }
     return this.ask('party', 'Kiske saath? Say the customer or vendor name.');
@@ -258,7 +258,7 @@ export class KhataFlow {
   resolveGave(party) {
     const d = this.d;
     if (d.gaveAs) { d.intent = d.gaveAs; return null; }
-    const choices = [{ value: '__k:gave:credit_sale', label: 'Udhaar diya (customer)' }, { value: '__k:gave:payment_made', label: 'Paid against dues (vendor)' }, { value: '__k:gave:expense', label: 'Expense (vendor service)' }];
+    const choices = [{ value: '__k:gave:credit_sale', label: 'उधार दिया (customer)' }, { value: '__k:gave:payment_made', label: 'Paid against dues (vendor)' }, { value: '__k:gave:expense', label: 'Expense (vendor service)' }];
     if (this.d.newParty) {
       d.intent = this.d.newParty.kind === 'customer' ? 'credit_sale' : 'expense';
       return null;
@@ -379,7 +379,7 @@ export class KhataFlow {
     if (field === 'due') {
       if (/^(?:no|none|no due date|koi nahi|nahi)$/iu.test(words.trim())) return this.apply('due:none');
       const due = parseDue(words), on = due?.kind ? resolveDue(due, this.today) : /^20\d\d-\d\d-\d\d$/u.test(words.trim()) && words.trim() >= this.today ? words.trim() : null;
-      if (!on) return this.again('Say a due date like “15 din baad” or “mahine ke end tak”, or tap a choice.');
+      if (!on) return this.again('Say a due date like “15 दिन बाद” or “महीने के एंड तक”, or tap a choice.');
       d.dueOn = on; d.uncertain = d.uncertain.filter(f => f !== 'due'); return this.advance();
     }
     if (field === 'gave') { const intent = intentAnswer(text); return intent === 'credit_sale' || intent === 'expense' ? this.apply(`gave:${intent}`) : /expense|kharcha|service/iu.test(words) ? this.apply('gave:expense') : /dues|payment/iu.test(words) ? this.apply('gave:payment_made') : this.again(); }
@@ -489,7 +489,7 @@ export class KhataFlow {
 
   summary(period) {
     const day = this.today, { from } = periodRange(period, day);
-    const sentence = summarySentence(khataSummary(this.state, day, { from, period }), this.language === 'en' ? 'en' : 'hinglish');
+    const sentence = summarySentence(khataSummary(this.state, day, { from, period }), this.language === 'en' ? 'en' : 'hi');
     this.reset(sentence); this.detail = 'Nothing was saved.';
     return { summary: period };
   }
@@ -498,7 +498,7 @@ export class KhataFlow {
     if (!party || this.d.newParty) { this.reset(`${this.d.partyText ?? 'That name'} is not in your khata.`); return {}; }
     const b = party.balance;
     const id = party.id;
-    this.reset(b > 0 ? `${party.displayName}: Lena hai ${money(b)}.` : b < 0 ? `${party.displayName}: Dena hai ${money(-b)}.` : `${party.displayName}: hisaab clear, nothing due.`);
+    this.reset(b > 0 ? `${party.displayName}: लेना है ${money(b)}.` : b < 0 ? `${party.displayName}: देना है ${money(-b)}.` : `${party.displayName}: hisaab clear, nothing due.`);
     this.question = { field: 'ledger', choices: [{ value: `__k:ledger:${id}`, label: `Open ledger: ${party.displayName}` }] };
     this.phase = 'clarification';
     return { partyBalance: id, quiet: true };

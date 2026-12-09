@@ -28,20 +28,20 @@
       <p id="ledgerStatus" class="composer-notice" role="status">Fictional samples · Saved only on this device.</p>
       <button id="reloadLedger" class="text-button" hidden>Load latest saved data</button>
       <nav class="bottom-nav" aria-label="Main navigation"><button id="groupsTab" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M19 20v-2a6 6 0 0 0-2-4"/></svg>Groups</button><button id="activityTab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="m6 13 4-4 3 6 3-4h2"/></svg>Activity</button><button id="aboutTab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg>About</button></nav>
-      <div class="page-heading"><div class="personal-heading"><p class="eyebrow">SHARED EXPENSES, SIMPLY</p><h1 id="pageTitle">Your groups</h1></div><div class="khata-heading"><p class="eyebrow">BUSINESS KHATA</p><h1>Khata</h1></div><div class="page-actions"><button id="createGroupButton" class="button">Create group</button><button id="addExpenseButton" class="button primary" aria-describedby="pageVoicePrivacy pageVoiceStatus" aria-pressed="false"><span aria-hidden="true">◉</span> <span id="pageVoiceLabel">Tap to speak</span></button></div></div>
+      <div class="page-heading"><div class="personal-heading"><p class="eyebrow">SHARED EXPENSES, SIMPLY</p><h1 id="pageTitle">Your groups</h1></div><div class="khata-heading"><p class="eyebrow">BUSINESS खाता</p><h1>खाता</h1></div><div class="page-actions"><button id="createGroupButton" class="button">Create group</button><button id="addExpenseButton" class="button primary" aria-describedby="pageVoicePrivacy pageVoiceStatus" aria-pressed="false"><span aria-hidden="true">◉</span> <span id="pageVoiceLabel">Tap to speak</span></button></div></div>
       <p id="pageVoicePrivacy" class="field-hint">Browser speech may send audio to an external service. Groq, when enabled, receives your words and relevant group/member names; processing may occur outside India. On first use, allow microphone access, then tap again if the prompt interrupts. <button id="typeCommand" class="text-button" type="button">Type instead</button></p>
       <p id="pageVoiceStatus" class="field-hint" role="status" aria-live="polite" hidden></p>
       <div id="pageVoiceWords" class="live-words" hidden><p class="eyebrow">HEARING</p><p id="pageVoiceText"></p><p id="pageVoiceHindi" class="hindi-words" lang="hi"></p></div>
       <section id="groupDirectory" class="group-directory" aria-label="Your sample groups"><p class="directory-intro">Shared expenses, in one place.</p><div id="groupCards"></div><p class="list-note">Choose a group to view expenses and balances.</p></section>
       <button id="backToGroups" class="back-button">← All groups</button>
       <section id="activityPanel" class="activity-panel" aria-label="Recent expenses" hidden><p class="directory-intro">Expenses across your groups.</p><div id="activityList"></div></section>
-      <section id="khataPanel" class="khata-panel" aria-label="Business khata">
+      <section id="khataPanel" class="khata-panel" aria-label="Business खाता">
         <p id="khataMerchant" class="khata-merchant"></p>
-        <div class="khata-totals"><div class="khata-total receivable"><span>Lena hai</span><strong id="khataReceivable">₹0</strong><small>Customers owe you</small></div><div class="khata-total payable"><span>Dena hai</span><strong id="khataPayable">₹0</strong><small>You owe suppliers</small></div></div>
+        <div class="khata-totals"><div class="khata-total receivable"><span>लेना है</span><strong id="khataReceivable">₹0</strong><small>Customers owe you</small></div><div class="khata-total payable"><span>देना है</span><strong id="khataPayable">₹0</strong><small>You owe suppliers</small></div></div>
         <section id="khataToday" class="khata-today" aria-labelledby="khataTodayHeading">
-          <div class="section-heading"><h3 id="khataTodayHeading">Aaj Ka Hisaab</h3><button id="speakSummary" class="text-button" type="button">Speak summary</button></div>
+          <div class="section-heading"><h3 id="khataTodayHeading">आज का हिसाब</h3><button id="speakSummary" class="text-button" type="button">Speak summary</button></div>
           <p id="khataTodaySentence" class="khata-today-sentence"></p>
-          <dl class="khata-today-figures"><div><dt>Udhaar diya</dt><dd id="todayGiven">₹0</dd></div><div><dt>Wapas aaye</dt><dd id="todayReceived">₹0</dd></div><div><dt>Settle hua</dt><dd id="todaySettled">₹0</dd></div><div><dt>Kharcha</dt><dd id="todayExpenses">₹0</dd></div></dl>
+          <dl class="khata-today-figures"><div><dt>उधार दिया</dt><dd id="todayGiven">₹0</dd></div><div><dt>वापस आए</dt><dd id="todayReceived">₹0</dd></div><div><dt>सेटल हुआ</dt><dd id="todaySettled">₹0</dd></div><div><dt>खर्चा</dt><dd id="todayExpenses">₹0</dd></div></dl>
           <p class="field-hint">Speak summary reads this card aloud on this device, only when you tap it.</p>
         </section>
         <section id="khataInbox" class="khata-inbox" aria-labelledby="khataInboxHeading" hidden>
@@ -67,7 +67,7 @@
         <div class="section-heading"><h3>Customers &amp; vendors</h3><span id="khataPartyCount">0 parties</span></div>
         <div id="khataParties" class="khata-parties" role="list" aria-label="Customers and vendors"></div>
         <p id="khataStatus" class="list-note" role="status" hidden></p>
-        <p class="list-note">Tap to speak or <button id="khataType" class="text-button" type="button">type an entry</button>, for example “Ramesh se 4,500 UPI pe aaye”. Say “personal mode” or use the switch above to go back.</p>
+        <p class="list-note">Tap to speak or <button id="khataType" class="text-button" type="button">type an entry</button>, for example “रमेश से 4,500 UPI पे आए”. Say “personal mode” or use the switch above to go back.</p>
       </section>
       <section id="groupPanel" class="group-panel" aria-labelledby="groupHeading">
         <p class="identity-bar"><span id="actorLabel">Who’s adding this expense?</span> <button id="switchIdentity" class="text-button">Choose member</button></p><div class="group-heading"><span id="groupInitial" class="group-icon" aria-hidden="true"></span><div><h2 id="groupHeading"></h2><p id="groupMeta"></p></div><span id="groupType" class="group-type"></span></div>
@@ -137,7 +137,7 @@
   </dialog>
   <dialog id="khataDialog" aria-labelledby="khataDialogHeading" aria-describedby="khataSafety">
     <div class="voice-dialog-body">
-    <div class="dialog-heading"><div><p class="eyebrow">BUSINESS · KHATA</p><h2 id="khataDialogHeading">Khata entry</h2></div><button id="closeKhataButton" class="icon-button" aria-label="Close khata entry">×</button></div>
+    <div class="dialog-heading"><div><p class="eyebrow">BUSINESS · खाता</p><h2 id="khataDialogHeading">खाता entry</h2></div><button id="closeKhataButton" class="icon-button" aria-label="Close खाता entry">×</button></div>
     <p id="khataSafety" class="field-hint">Fictional demo shop · Saved only on this device. Voice can queue a payout, never approve or send money.</p>
     <p id="khataCaptureNotice" class="composer-notice" role="status" hidden></p>
     <p id="khataAiStatus" class="field-hint" role="status"></p>
@@ -153,7 +153,7 @@
       <button id="khataConfirm" class="button primary full" type="button">Good to go</button>
     </section>
     <form id="khataForm">
-      <label for="khataWords">Your words</label><textarea id="khataWords" rows="2" maxlength="800" placeholder="Sharma Traders ko 15,000 ka maal udhaar diya, 15 din baad due"></textarea>
+      <label for="khataWords">Your words</label><textarea id="khataWords" rows="2" maxlength="800" placeholder="शर्मा ट्रेडर्स को 15,000 का माल उधार दिया, 15 दिन बाद ड्यू"></textarea>
       <button id="khataContinue" class="button full" type="submit">Continue</button>
     </form>
     <p class="field-hint">Groq, when enabled, receives only your words and today’s date, never customer names or balances.</p>
@@ -169,13 +169,13 @@
     <p id="khataLedgerBalance" class="dialog-intro"></p>
     <button id="ledgerCollect" class="button primary full" type="button" hidden>Collect</button>
     <ol id="khataLedgerRows" class="khata-ledger"></ol>
-    <p class="field-hint">Newest first. Settled udhaar shows the date it was cleared.</p>
+    <p class="field-hint">Newest first. Settled उधार shows the date it was cleared.</p>
   </dialog>
   <dialog id="khataCollectDialog" aria-labelledby="collectHeading">
     <div class="dialog-heading"><div><p class="eyebrow">COLLECT · <span class="sim-badge">SIMULATED</span></p><h2 id="collectHeading"></h2></div><button id="closeCollect" class="icon-button" aria-label="Close collect">×</button></div>
     <p class="khata-preview-amount"><strong id="collectAmount"></strong> <span id="collectWords"></span></p>
     <p id="collectStatus" class="composer-notice" role="status" aria-live="polite"></p>
-    <ul id="collectEntries" class="khata-ledger" aria-label="Udhaar on this link"></ul>
+    <ul id="collectEntries" class="khata-ledger" aria-label="उधार on this link"></ul>
     <button id="createLink" class="button primary full" type="button">Create pay link</button>
     <section id="collectLink" class="collect-link" aria-label="Pay link" hidden>
       <div class="collect-qr"><svg id="collectQr" role="img" aria-label="QR code for the simulated pay link" xmlns="http://www.w3.org/2000/svg"></svg></div>

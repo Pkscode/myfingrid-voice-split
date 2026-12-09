@@ -64,7 +64,7 @@ export function createPayoutsScreen({ doc, getStore, openDialog, pins, now = () 
       info.append(actions);
       row.append(info);
       return row;
-    }) : [element('li', 'Nothing is waiting for approval. Say “Distributor ko 25,000 settle karna hai” to queue one.', 'list-note')]));
+    }) : [element('li', 'Nothing is waiting for approval. Say “डिस्ट्रीब्यूटर को 25,000 सेटल करना है” to queue one.', 'list-note')]));
     const sum = picked.reduce((total, id) => total + s.payouts.find(p => p.id === id).amount, 0);
     $('approveSelected').hidden = !pending.length || Boolean(pinMode);
     $('approveSelected').disabled = busy || !picked.length;

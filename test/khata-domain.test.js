@@ -65,7 +65,7 @@ test('overpayment becomes an advance that later udhaar uses up', () => {
   let s = fresh();
   s = add(s, { id: 'sale', type: 'credit_sale', partyId: 'c2', amount: rupees(300) });
   s = add(s, { id: 'pay', type: 'payment_received', partyId: 'c2', amount: rupees(500), occurredOn: '2026-12-02' });
-  assert.equal(party(s, 'c2').balance, -rupees(200)); // the shop now owes Bala ₹200 (Dena hai)
+  assert.equal(party(s, 'c2').balance, -rupees(200)); // the shop now owes Bala ₹200 (देना है)
   const preview = previewKhata(s, { requestId: 'p', entries: [{ id: 'sale2', type: 'credit_sale', partyId: 'c2', amount: rupees(150), occurredOn: '2026-12-03', createdAt: '2026-12-03T05:00:00.000Z', source: 'voice' }] });
   assert.equal(preview.entries[0].status, 'settled');
   assert.deepEqual(preview.parties, [{ id: 'c2', displayName: 'Bala', before: -rupees(200), after: -rupees(50) }]);

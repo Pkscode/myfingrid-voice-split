@@ -126,7 +126,7 @@ function entryInput(draft) {
     input.method = draft.method;
   }
   if (draft.dueOn != null) {
-    if (!isDebt(input)) fail('due', 'Only udhaar entries have a due date.');
+    if (!isDebt(input)) fail('due', 'Only उधार entries have a due date.');
     if (!validDate(draft.dueOn) || draft.dueOn < occurredOn) fail('due', 'The due date must be on or after the entry date.');
     input.dueOn = draft.dueOn;
   }
@@ -148,7 +148,7 @@ function entryInput(draft) {
   } else if (draft.reversesId != null) fail('invalid', 'Only a reversal names an entry to reverse.');
   if (draft.targets != null) {
     const t = draft.targets;
-    if (!paymentLike || !Array.isArray(t) || !t.length || t.length > 20 || new Set(t).size !== t.length || !t.every(x => typeof x === 'string' && ID.test(x))) fail('targets', 'A payment can name 1–20 udhaar entries to settle.');
+    if (!paymentLike || !Array.isArray(t) || !t.length || t.length > 20 || new Set(t).size !== t.length || !t.every(x => typeof x === 'string' && ID.test(x))) fail('targets', 'A payment can name 1–20 उधार entries to settle.');
     input.targets = [...t];
   }
   if (draft.tax != null) input.tax = taxInput(draft.tax, input);
@@ -438,7 +438,7 @@ function applyEntry(L, draft) {
   if (input.type !== 'reversal') {
     if (!party && input.type !== 'expense') fail('party', 'Choose a customer or vendor.');
     const kinds = input.type === 'expense' ? KINDS.payable : KINDS[side];
-    if (party && !kinds.includes(party.kind)) fail('party', side === 'receivable' ? 'Udhaar and payments from a party need a customer.' : 'Purchases, payments and expenses need a vendor.');
+    if (party && !kinds.includes(party.kind)) fail('party', side === 'receivable' ? 'उधार and payments from a party need a customer.' : 'Purchases, payments and expenses need a vendor.');
   }
   if (input.type === 'adjustment') {
     const owed = outstandingIn(L, party.id, side);
@@ -446,7 +446,7 @@ function applyEntry(L, draft) {
   }
   if (input.targets) for (const id of input.targets) {
     const target = entryOf(L, id);
-    if (!target || target.partyId !== input.partyId || target.type !== DEBT[side] || target.status === 'void') fail('targets', 'A payment can only settle this party’s own udhaar.');
+    if (!target || target.partyId !== input.partyId || target.type !== DEBT[side] || target.status === 'void') fail('targets', 'A payment can only settle this party’s own उधार.');
   }
   let balanceAfter = null;
   if (party) {
@@ -480,7 +480,7 @@ function requestInput(request) {
   if (typeof partyId !== 'string' || !ID.test(partyId)) fail('party', 'Choose a saved customer.');
   if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_AMOUNT) fail('amount', 'Enter an amount from ₹0.01 to ₹1,00,00,000.');
   if (typeof referenceId !== 'string' || !REFERENCE.test(referenceId) || typeof token !== 'string' || !TOKEN.test(token)) fail('invalid', 'Invalid payment reference.');
-  if (!Array.isArray(entryIds) || !entryIds.length || entryIds.length > 20 || new Set(entryIds).size !== entryIds.length || !entryIds.every(x => typeof x === 'string' && ID.test(x))) fail('targets', 'A payment request covers 1–20 udhaar entries.');
+  if (!Array.isArray(entryIds) || !entryIds.length || entryIds.length > 20 || new Set(entryIds).size !== entryIds.length || !entryIds.every(x => typeof x === 'string' && ID.test(x))) fail('targets', 'A payment request covers 1–20 उधार entries.');
   if (typeof createdAt !== 'string' || !INSTANT.test(createdAt) || !Number.isFinite(Date.parse(createdAt)) || !validDate(expiresOn) || expiresOn < createdAt.slice(0, 10)) fail('invalid', 'Invalid payment request dates.');
   if (!SOURCES.includes(source)) fail('invalid', 'Invalid payment request source.');
   return { id, partyId, amount, referenceId, entryIds: [...entryIds], token, createdAt, expiresOn, source };
@@ -492,7 +492,7 @@ function addRequest(L, request) {
   if (!party || !KINDS.receivable.includes(party.kind)) fail('party', 'Payment links are for customers.');
   for (const id of input.entryIds) {
     const debt = entryOf(L, id);
-    if (!debt || debt.type !== 'credit_sale' || debt.partyId !== input.partyId) fail('targets', 'A payment link can only collect this customer’s own udhaar.');
+    if (!debt || debt.type !== 'credit_sale' || debt.partyId !== input.partyId) fail('targets', 'A payment link can only collect this customer’s own उधार.');
   }
   L.requests.push(input);
   return input;
@@ -552,7 +552,7 @@ function run(state, request, checkVersions) {
   const mandates = request.mandates ?? [], mandateUpdates = request.mandateUpdates ?? [];
   const lists = [drafts, newParties, payouts, asks, events, updates, payees, moves, mandates, mandateUpdates];
   if (!lists.every(list => Array.isArray(list) && list.length <= 5) || (lists.every(list => !list.length) && request.merchant === undefined)) fail('invalid', 'A khata save has 1–5 entries.');
-  if (!Number.isSafeInteger(state.revision + 1)) fail('limit', 'Khata revision limit reached. Export your data.');
+  if (!Number.isSafeInteger(state.revision + 1)) fail('limit', 'खाता revision limit reached. Export your data.');
   const L = working(state.parties, state.entries, state.allocations, state.payouts, state.paymentRequests ?? [], state.paymentEvents ?? [], state.payees ?? [], state.mandates ?? []);
   // Turning GST on saves a GSTIN; null turns it off. Entries already saved keep their tax.
   let merchant = state.merchant;

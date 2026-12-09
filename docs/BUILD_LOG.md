@@ -587,3 +587,18 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - `npm run check` passed; `npm run build` passed; `npm test` passed (373).
 - Checked in the browser with the recognizer replaced by a stand-in (the pane blocks the microphone): tap → red **Listening… (tap to stop)** with live words and the Hindi line → the exact sentence → tap → **Processing…** → **Review group & split**: Guwahati Trip, Sahu and Tyagi, adding as Sahu, ₹3000 paid by Sahu, ₹1,500 each, Hindi line in the transcript and in How your words were read → Good to go saved the group and expense together (Tyagi → Sahu ₹1,500). Phone size (375×812): the red floating button and the live words fit.
 - Not checked: a real microphone, how Chrome on a phone actually pauses and resumes, and a real Groq call (no key locally).
+
+## Fix: Hindi is written in Devanagari — 9 December 2026
+
+Owner request: “wherever hindi is written or spoken, make sure it should be written in Hindi”. Stacked on #19 (and #18).
+
+- language.js `inHindi`: Hindi and Hinglish sessions use the Devanagari wording for prompts, preview labels, split labels, the split question, balances and workspace questions; the Latin Hinglish variants are removed. The type-instead placeholder is Devanagari.
+- hinglish.js `shownWords` / `sourceWords`: heard and typed Hindi is shown in Devanagari (the Hindi recognizer's own letters are kept); the parser keeps reading the Latin words. Edited Devanagari words map back to the Latin words they were shown for, so names keep their spelling; new Devanagari words are romanized as before. Capitals such as UPI stay as written; English loanwords, Business words and the sample names were added to the word list; “aur me” is मैं.
+- app.js: the words box, live words and How your words were read show Devanagari; confirm, accept and Continue use the source words. The हिंदी line now appears only for English words.
+- auto-language.js: common Hindi function and Business words (ko, se, ka, hai, diya, udhaar, aaye…) mark words as Hinglish, so Business entries are shown in Devanagari too.
+- Business: उधार दिया / जमा / उधार लिया labels, the intent choices and questions, लेना है / देना है, आज का हिसाब and its Devanagari summary sentence, amounts in words (पंद्रह हज़ार), the home and dialog headings (खाता), and उधार in messages. The words box keeps the Latin source in the same way. Speak summary reads Devanagari with hi-IN.
+- Saved names and descriptions are unchanged, so voice matching of groups, members and past expenses keeps working.
+- Tests: new test/hindi-script.test.js (3); updated expectations in demo-readiness, khata-parse, khata-voice, khata-domain, unequal-split-choice and batch-ui (the vm harness gets `transcriptText`).
+- `npm run check` passed; `npm run build` passed; `npm test` passed (376).
+- Checked in the browser with the recognizer replaced by a stand-in: the Guwahati sentence shows in Devanagari while listening and in the words box, and still gives Guwahati Trip with Sahu and Tyagi; editing 3000 → 4000 and adding मीना gives ₹4000 and three members; the Business home and a spoken Business entry are in Devanagari with the right party, amount and due date; a typed Hinglish entry turns Devanagari after Continue with role highlights intact.
+- Not checked: a real microphone or real Groq. Letter-by-letter spelling of unknown words is approximate.
