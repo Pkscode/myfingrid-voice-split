@@ -82,6 +82,8 @@ Keep the browser's built-in speech recognition as the main path. It is free, sho
 
 This extends the current format (a single `expenses` array), so multi-expense commands and "create group plus expense" keep working. It meets Groq's strict-mode rules: every field is required, optional values are `null`, and no extra fields are allowed.
 
+> **As built (Phase 8):** a smaller, additive version shipped. Each expense keeps its earlier fields and gains `shares`: `null`, or up to 20 items of `{nameText, kind: amount|percent|shares|rest, valueText}`. `splitMethod` also accepts `exact`, `percent` and `shares`. Currency, merchant, category and `uncertain` are not in the schema. Exclusions and fractions stay `unsupported` and are left to the rule parser. A reply without `shares` is still accepted and read as `shares: null`. The app checks that every name is in the words, every value was copied from the words, and every spoken number is used exactly once ("each" may reuse one). The rule parser's own split wins whenever it found one.
+
 ```jsonc
 {
   "kind": "create_group | add_members | expense | unknown",

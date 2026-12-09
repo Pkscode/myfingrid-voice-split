@@ -1,6 +1,7 @@
 import { amountIn, parseMoney, withoutCurrencyAmounts, numberToken } from './numbers.js';
 import { today, validateDraft, money, balances } from './domain.js';
 import { computeSplit, SplitError } from './split-engine.js';
+import { matchNames } from './name-match.js';
 import { clean, digits, memberName, matchMember, participantNames, mentionedGroups, prompt, previewText, isConfirm, isCancel, isAccept, isBalanceQuery, isSelfReference } from './language.js';
 export { matchMember, isConfirm, isCancel, previewText };
 export const namedGroup=(text,groups)=>{const found=mentionedGroups(text,groups);return found.length===1?found[0]:null;};
@@ -209,6 +210,13 @@ function parseFields(text,draft,group) {
 }
 function question(draft,field,language,choices=[],detail='') {return {draft,field,ready:false,choices,prompt:prompt(field,language),detail};}
 const choicesFor = members => members.map(m=>({label:memberName(m),value:m.id}));
+// An unknown name: sound-alike members first as “Did you mean …?” taps (never applied silently), then everyone else.
+export function memberChoices(name,group,candidates=[]){
+  if(candidates.length)return choicesFor(candidates);
+  const {exact,suggestions}=matchNames(name||'',group.members.map(m=>({id:m.id,name:memberName(m)})));
+  const liked=[...exact,...suggestions.map(s=>s.person)].map(p=>group.members.find(m=>m.id===p.id));
+  return [...liked.map(m=>({label:`Did you mean ${memberName(m)}?`,value:m.id,suggested:true})),...choicesFor(group.members.filter(m=>!liked.includes(m)))];
+}
 // “Use ₹X as the total” is offered only when every named person has a fixed amount.
 function partsTotal(draft){
   const s=draft._split;
@@ -224,7 +232,7 @@ function resolveSplitPeople(draft,group,language){
   for(let i=0;i<draft._names.length;i++){
     if(everyone(draft._names[i])){ids.push(null);continue;}
     const candidates=matchMember(draft._names[i],group,draft.actorId);
-    if(candidates.length!==1)return {question:{...question(draft,'member',language,choicesFor(candidates.length?candidates:group.members),draft._names[i]),nameIndex:i}};
+    if(candidates.length!==1)return {question:{...question(draft,'member',language,memberChoices(draft._names[i],group,candidates),draft._names[i]),nameIndex:i}};
     ids.push(candidates[0].id);
   }
   const listed=[],excluded=new Set(s.excluded.map(i=>ids[i]));
@@ -295,7 +303,7 @@ export function advance(draft,groups,language='en') {
   if(!draft.paidById){
     const candidates=draft._payer?matchMember(draft._payer,group,draft.actorId):[];
     if(candidates.length===1)draft={...draft,paidById:candidates[0].id};
-    else return question(draft,'payer',language,choicesFor(candidates.length?candidates:group.members),draft._payer || '');
+    else return question(draft,'payer',language,draft._payer?memberChoices(draft._payer,group,candidates):choicesFor(group.members),draft._payer || '');
   }
   if(!draft.participants){
     if(!draft._names?.length)return question(draft,'participants',language,[{label:'Everyone in this group',value:'everyone'}]);
@@ -305,7 +313,7 @@ export function advance(draft,groups,language='en') {
       const participants=[];
       for(let i=0;i<draft._names.length;i++){
         const candidates=matchMember(draft._names[i],group,draft.actorId);
-        if(candidates.length!==1)return {...question(draft,'member',language,choicesFor(candidates.length?candidates:group.members),draft._names[i]),nameIndex:i};
+        if(candidates.length!==1)return {...question(draft,'member',language,memberChoices(draft._names[i],group,candidates),draft._names[i]),nameIndex:i};
         if(participants.includes(candidates[0].id))return question({...draft,_names:null},'participants',language,[],'A participant was repeated.');
         participants.push(candidates[0].id);
       }
@@ -343,7 +351,7 @@ export function answer(session,text,groups,language='en') {
         if(session.field==='payer'&&draft._payer!==session.draft._payer)break;
         if(session.field==='member'&&draft._names!==session.draft._names)break;
         const matches=matchMember(text,group,draft.actorId);
-        if(matches.length!==1)return {...session,choices:choicesFor(matches.length?matches:group.members),detail:text};
+        if(matches.length!==1)return {...session,choices:memberChoices(text,group,matches),detail:text};
         if(session.field==='payer')draft.paidById=matches[0].id;
         else{draft._names=[...draft._names];draft._names[session.nameIndex]=memberName(matches[0]);}
         break;
@@ -393,7 +401,9 @@ export class VoiceFlow {
     if(this.phase==='identity')return this.selectIdentity(value,true);
     const choice=this.choices.find(c=>c.value===value);if(!choice)return {};
     if(value.startsWith('__split:'))return this.phase==='clarification'?this.parse(value):{};
-    const text=['payer','member'].includes(this.session?.field)?choice.label:value;
+    // A “Did you mean …?” tap answers with that member's name.
+    const member=this.group?.members.find(m=>m.id===value);
+    const text=['payer','member'].includes(this.session?.field)?(member?memberName(member):choice.label):value;
     return this.submit(text);
   }
   selectIdentity(text,byId=false){
@@ -416,10 +426,11 @@ export class VoiceFlow {
   }
   manual(draft){
     if(draft.groupId!==this.groupId)throw new Error('Choose this draft’s group.');
-    // The form edits equal splits only (the split editor is Phase 8), so per-person values are dropped here.
-    const {split:_split,_split:_phrases,_assumed,_ids,_listed,_tip,_base,...plain}=draft;
-    const value={...plain,actorId:this.actorId||undefined,method:'equal'};validateDraft(value,this.groups);
-    this.session={draft:value,field:null,choices:[],ready:true};this.phase='preview';this.revision++;this.pending=null;this.detail='';this.message=prompt('preview',this.language);return {preview:true};
+    // The split editor sets method and, for a non-equal split, split; it is checked exactly like a spoken one.
+    // Spoken-only working fields are dropped: an edited split has explicit values, so nothing is assumed.
+    const {split,_split:_phrases,_assumed,_ids,_listed,_tip,_base,...plain}=draft,method=draft.method||'equal';
+    const value={...plain,actorId:this.actorId||undefined,method,...(method!=='equal'&&split?{split}:{})};validateDraft(value,this.groups);
+    this.session={draft:value,field:null,choices:[],ready:true,manual:true};this.phase='preview';this.revision++;this.pending=null;this.detail='';this.message=prompt('preview',this.language);return {preview:true};
   }
   submit(text,ticket={phase:this.phase,revision:this.revision},skipGroup=false){
     if(typeof text!=='string' || !text.trim() || text.length>800)return {};

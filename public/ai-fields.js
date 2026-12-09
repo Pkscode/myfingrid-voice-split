@@ -1,9 +1,14 @@
-import {parseMoney,amountIn} from './numbers.js';
+import {parseMoney,amountIn,numericAmounts} from './numbers.js';
 import {canonicalJson} from './domain.js';
 import {clean,digits,normalizedName,isSelfReference,mentionedGroups,memberName,isMultiExpenseCommand} from './language.js';
 import {prepareWords} from './auto-language.js';
 const nullable={type:['string','null']};
-const expenseProperties={amountText:nullable,description:nullable,payerText:nullable,participantTexts:{anyOf:[{type:'null'},{type:'array',items:{type:'string'}}]},splitMethod:{type:['string','null'],enum:['equal','unsupported',null]},dateText:nullable};
+// Schema v2 adds shares: each person's clause copied literally from the words. The app's calculator does all the maths.
+const shareItem={type:'object',additionalProperties:false,required:['nameText','kind','valueText'],properties:{nameText:{type:'string'},kind:{type:'string',enum:['amount','percent','shares','rest']},valueText:nullable}};
+const expenseProperties={amountText:nullable,description:nullable,payerText:nullable,participantTexts:{anyOf:[{type:'null'},{type:'array',items:{type:'string'}}]},splitMethod:{type:['string','null'],enum:['equal','exact','percent','shares','unsupported',null]},shares:{anyOf:[{type:'null'},{type:'array',maxItems:20,items:shareItem}]},dateText:nullable};
+const METHODS=[null,'equal','exact','percent','shares','unsupported'],SHARE_KIND={exact:'amount',percent:'percent',shares:'shares'};
+// A v1 expense (no shares key) still validates; it simply has no per-person clauses.
+const withShares=item=>item&&typeof item==='object'&&!Array.isArray(item)&&!Object.hasOwn(item,'shares')?{...item,shares:null}:item;
 const expenseSchema={type:'object',additionalProperties:false,required:Object.keys(expenseProperties),properties:expenseProperties};
 export const interpretationSchema={type:'object',additionalProperties:false,required:['kind','groupName','memberNames','speakerText','expenses'],properties:{
   kind:{type:'string',enum:['create_group','add_members','expense','unknown']},groupName:nullable,memberNames:{type:'array',items:{type:'string'}},speakerText:nullable,
@@ -21,6 +26,8 @@ export function validateInterpretation(value,text){
   const hasSingle=Object.hasOwn(value,'expense'),hasList=Object.hasOwn(value,'expenses');
   object(value,['kind','groupName','memberNames','speakerText',...(hasSingle?['expense']:[]),...(hasList?['expenses']:[])]);
   if(!hasSingle&&!hasList)throw Error('Invalid interpretation format.');
+  if(hasSingle&&value.expense)value={...value,expense:withShares(value.expense)};
+  if(hasList&&Array.isArray(value.expenses))value={...value,expenses:value.expenses.map(withShares)};
   if(hasList&&(!Array.isArray(value.expenses)||value.expenses.length>5))throw Error('Use at most five expenses in one review.');
   value={...value,...(!hasSingle?{expense:null}:{})};
   if(value.expenses?.length){
@@ -65,21 +72,58 @@ export function validateInterpretation(value,text){
   }
   if(isMultiExpenseCommand(text)&&value.kind!=='unknown')throw Error('Multiple requested expenses need separate proposals.');
   const expense=value.expense;if(expense===null){if(value.kind==='create_group'&&amountIn(text)!==null)throw Error('The expense was omitted.');return structuredClone(value);}
-  object(expense,['amountText','description','payerText','participantTexts','splitMethod','dateText']);
-  if(!string(expense.amountText,100)||!string(expense.description,120)||!string(expense.payerText,60)||!string(expense.dateText,80)||![null,'equal','unsupported'].includes(expense.splitMethod)||!(expense.participantTexts===null||Array.isArray(expense.participantTexts)&&expense.participantTexts.length<=20&&expense.participantTexts.every(n=>string(n,60)&&n!==null)))throw Error('Invalid expense fields.');
+  object(expense,Object.keys(expenseProperties));
+  if(!string(expense.amountText,100)||!string(expense.description,120)||!string(expense.payerText,60)||!string(expense.dateText,80)||!METHODS.includes(expense.splitMethod)||!(expense.participantTexts===null||Array.isArray(expense.participantTexts)&&expense.participantTexts.length<=20&&expense.participantTexts.every(n=>string(n,60)&&n!==null)))throw Error('Invalid expense fields.');
+  sharesShape(expense);
   if(expense.description&&!appears(expense.description,text))throw Error('The description was not in your words.');
-  for(const name of [expense.payerText,...expense.participantTexts||[]].filter(Boolean)){
-    if(isSelfReference(name)){if(!text.split(/[\s,।.!?;]+/u).some(isSelfReference)&&!(/\b(?:split|share|divide)\b.*\bwith\b/iu.test(text)))throw Error('Unverified personal reference.');}
+  for(const name of [expense.payerText,...expense.participantTexts||[],...(expense.shares||[]).map(s=>s.nameText)].filter(Boolean)){
+    if(isSelfReference(name)){if(!text.split(/[\s,।.!?;—–]+/u).some(isSelfReference)&&!(/\b(?:split|share|divide)\b.*\bwith\b/iu.test(text)))throw Error('Unverified personal reference.');}
     else if(/^(?:everyone|all members)$/iu.test(name)){if(value.kind!=='create_group'&&!/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|सभी|सब लोग/iu.test(text))throw Error('Participants were not explicit.');}
     else if(!appears(name,text))throw Object.assign(Error('A named person was not in your words.'),{field:name===expense.payerText?'payer':'participants'});
   }
-  if(expense.amountText){
+  if(expense.shares)shareValues(expense,text);
+  else if(expense.amountText){
     const amount=parseMoney(expense.amountText),source=amountIn(text);
-    const numbers=[...digits(text).replace(/\b20\d\d-\d\d-\d\d\b/g,' ').matchAll(/(?<![\p{L}\p{N}])\d[\d,]*(?:\.\d+)?(?![\p{L}\p{N}])/gu)].map(m=>parseMoney(m[0]));
+    const numbers=[...digits(text).replace(/\b20\d\d-\d\d-\d\d\b/g,' ').matchAll(/(?<![\p{L}\p{N}])\d(?:[\d,]*\d)?(?:\.\d+)?(?![\p{L}\p{N}])/gu)].map(m=>parseMoney(m[0]));
     if(source!==null?source!==amount:numbers.length!==1||numbers[0]!==amount)throw Error('The amount could not be verified against your words.');
   }
-  if(expense.splitMethod!=='unsupported'&&/\b(?:unequal|unequally|percent|percentage|half|quarter|not equally|do not split|barabar nahi|barabar mat|except|excluding|without|chhodkar)\b|%|प्रतिशत|असमान|बराबर\s+(?:नहीं|मत)|छोड़कर/iu.test(text))throw Error('Unsupported split intent.');
+  // Exclusions and fractions stay unsupported; uneven words are fine only when every clause was copied into shares.
+  if(expense.splitMethod!=='unsupported'&&(/\b(?:half|quarter|except|excluding|without|chhodkar)\b|छोड़कर/iu.test(text)||!expense.shares&&/\b(?:unequal|unequally|percent|percentage|not equally|do not split|barabar nahi|barabar mat)\b|%|प्रतिशत|असमान|बराबर\s+(?:नहीं|मत)/iu.test(text)))throw Error('Unsupported split intent.');
   return structuredClone(value);
+}
+function sharesShape(expense){
+  const shares=expense.shares,method=expense.splitMethod;
+  if(shares===null){if(SHARE_KIND[method])throw Error('Invalid split shares.');return;}
+  if(!Array.isArray(shares)||!shares.length||shares.length>20||!SHARE_KIND[method])throw Error('Invalid split shares.');
+  const seen=new Set();
+  for(const item of shares){
+    object(item,['nameText','kind','valueText']);
+    if(!string(item.nameText,60)||item.nameText===null||/^(?:everyone|all members)$/iu.test(item.nameText.trim()))throw Error('Invalid split shares.');
+    if(item.kind==='rest'?item.valueText!==null||method==='shares':item.kind!==SHARE_KIND[method]||typeof item.valueText!=='string')throw Error('Invalid split shares.');
+    const key=isSelfReference(item.nameText)?'me':normalizedName(item.nameText);if(seen.has(key))throw Error('Invalid split shares.');seen.add(key);
+  }
+  if(shares.every(s=>s.kind==='rest'))throw Error('Invalid split shares.');
+}
+const SHARE_WORDS={1:/\b(?:one|ek|single)\b|एक/iu,2:/\b(?:two|do|double|twice)\b|दो/iu,3:/\b(?:three|teen|triple)\b|तीन/iu,4:/\b(?:four|chaar|char)\b|चार/iu,5:/\b(?:five|paanch)\b|पांच|पाँच/iu};
+// Every number the model copied must be in the words, and every spoken number must land somewhere: nothing invented, nothing dropped.
+function shareValues(expense,text){
+  const spoken=numericAmounts(text).replace(/\b20\d\d-\d\d-\d\d\b/g,' '),pool=[],percents=[];
+  for(const m of spoken.matchAll(/(?<![\p{L}\p{N}.,])(\d(?:[\d,]*\d)?(?:\.\d+)?)(?![\p{L}\p{N}])(\s*(?:%|percent\b|per\s*cent\b|pratishat\b|प्रतिशत))?/giu)){
+    if(m[2]){percents.push(Number(m[1]));continue;}
+    try{pool.push({raw:m[1].replace(/,/g,''),paise:parseMoney(m[1])});}catch{pool.push({raw:m[1],paise:null});}
+  }
+  const each=/\b(?:each|both|har\s+ek|dono|donon|per\s+head)\b|दोनों|प्रत्येक|हर\s+एक/iu.test(text),used=new Set();
+  const take=(list,match)=>{const i=list.findIndex(match);return i<0?false:(list.splice(i,1),true);};
+  if(expense.amountText){const total=parseMoney(expense.amountText);if(!take(pool,n=>n.paise===total))throw Error('The amount could not be verified against your words.');}
+  for(const {kind,valueText:v} of expense.shares){
+    if(kind==='rest'){if(!/\b(?:rest|remaining|remainder|balance|baaki|baki|bacha|bachi)\b|बाकी|बाक़ी|बचा/iu.test(text))throw Error('A split value was not in your words.');continue;}
+    let found;
+    if(kind==='amount'){if(!/^\d[\d,]*(?:\.\d{1,2})?$/u.test(v))throw Error('Invalid split shares.');const paise=parseMoney(v);found=take(pool,n=>n.paise===paise)||each&&used.has('a'+paise);used.add('a'+paise);}
+    else if(kind==='percent'){if(!/^\d{1,3}(?:\.\d{1,2})?$/u.test(v)||!(Number(v)>0&&Number(v)<=100))throw Error('Invalid split shares.');found=take(percents,n=>n===Number(v))||each&&used.has('p'+v);used.add('p'+Number(v));}
+    else{if(!/^\d{1,2}$/u.test(v)||!(Number(v)>0))throw Error('Invalid split shares.');found=take(pool,n=>/^\d+$/u.test(n.raw)&&Number(n.raw)===Number(v))||SHARE_WORDS[v]?.test(text)||each&&used.has('s'+v);used.add('s'+Number(v));}
+    if(!found)throw Error('A split value was not in your words.');
+  }
+  if(pool.length||percents.length)throw Error('Each spoken amount must be used once.');
 }
 export function interpretationContext(flow,text=''){
   const relevant=mentionedGroups(text,flow.ledger.groups);

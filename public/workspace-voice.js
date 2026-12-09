@@ -5,8 +5,26 @@ import {commitGroup,commitMembers,commitDraft} from './domain.js';
 import {parseMoney} from './numbers.js';
 import {batchItemId,validateBatchDraft} from './expense-batch.js';
 import {validateInterpretation} from './ai-fields.js';
+import {computeSplit} from './split-engine.js';
 import {modeCommand} from './mode.js';
 
+const CLAUSE_VALUE={amount:parseMoney,percent:v=>Math.round(Number(v)*100),shares:Number};
+// AI shares become the same name list and split phrases the rule parser makes, so the calculator and its questions run unchanged.
+function aiSplit(value){
+  if(!value.shares?.length)return null;
+  const names=[],key=name=>isSelfReference(name)?'me':normalizedName(name);
+  const at=name=>{const i=names.findIndex(n=>key(n)===key(name));return i<0?names.push(name)-1:i;};
+  for(const name of value.participantTexts||[])at(name);
+  const listCount=names.length,clauses=value.shares.map(s=>({index:at(s.nameText),kind:s.kind,...(s.kind==='rest'?{}:{value:CLAUSE_VALUE[s.kind](s.valueText)})}));
+  return {_names:names,_split:{listCount,clauses,excluded:[],ratio:null}};
+}
+// A saved split, written back as literal AI shares (a tip on an exact split becomes each person's final amount).
+function sharesOf(draft,name){
+  const split=draft.method&&draft.method!=='equal'?draft.split:null;if(!split)return null;
+  if(split.extra)return computeSplit(draft.amount,split,draft.paidById).map(s=>({nameText:name(s.memberId),kind:'amount',valueText:(s.amount/100).toFixed(2)}));
+  const kind={exact:'amount',percent:'percent',shares:'shares'}[split.method];
+  return split.entries.map(e=>({nameText:name(e.memberId),kind:e.rest?'rest':kind,valueText:e.rest?null:split.method==='exact'?(e.amount/100).toFixed(2):split.method==='percent'?String(e.basisPoints/100):String(e.weight)}));
+}
 const trim = text => text.trim().replace(/^[,।.!\s]+|[,।.!\s]+$/gu,'');
 const list = text => {
   if(/\b(?:paid|spent|split|confirm|rupees|kharcha)\b|खर्च|पुष्टि/iu.test(text))throw Error('The member list still contains expense words. Check the words below or edit the member list; nothing has been saved.');
@@ -106,7 +124,9 @@ export class WorkspaceFlow extends VoiceFlow {
     const compound=this.operation?.kind==='group';
     const sourcePayer=source._payer&&matchMember(source._payer,this.group,this.actorId),modelPayer=value.payerText&&matchMember(value.payerText,this.group,this.actorId);
     if(sourcePayer?.length===1&&modelPayer?.length===1&&sourcePayer[0].id!==modelPayer[0].id)throw Error('Payer disagrees with the explicit words.');
-    const draft={groupId:this.groupId,requestId:this.requestId,actorId:this.actorId||undefined,amount:value.amountText?parseMoney(value.amountText):source.amount,description:value.description||source.description||(compound?'Shared expense':''),paidById:null,participants:null,_payer:isSelfReference(source._payer||'')?source._payer:value.payerText||source._payer,_names:sourceSession?.detail==='A participant was repeated.'?[]:source._split?source._names:participantNames(source._names,this.group,this.actorId,value.participantTexts)||(compound&&!partialBatch?['everyone']:null),method:source._split?null:value.splitMethod||source.method||(compound&&!partialBatch?'equal':null),...(source._split?{_split:source._split}:{}),...(source._tip?{_tip:source._tip,_base:source._base}:{}),date:source.date,needsDate:source.needsDate||Boolean(value.dateText&&!/^20\d\d-\d\d-\d\d$/.test(value.dateText))};
+    // The rules' own split phrases win; otherwise the model's literal shares are used.
+    const modelSplit=source._split?null:aiSplit(value),split=source._split?{_names:source._names,_split:source._split}:modelSplit;
+    const draft={groupId:this.groupId,requestId:this.requestId,actorId:this.actorId||undefined,amount:value.amountText?parseMoney(value.amountText):source.amount,description:value.description||source.description||(compound?'Shared expense':''),paidById:null,participants:null,_payer:isSelfReference(source._payer||'')?source._payer:value.payerText||source._payer,_names:sourceSession?.detail==='A participant was repeated.'?[]:split?split._names:participantNames(source._names,this.group,this.actorId,value.participantTexts)||(compound&&!partialBatch?['everyone']:null),method:split?null:value.splitMethod||source.method||(compound&&!partialBatch?'equal':null),...(split?{_split:split._split}:{}),...(source._tip?{_tip:source._tip,_base:source._base}:{}),date:source.date,needsDate:source.needsDate||Boolean(value.dateText&&!/^20\d\d-\d\d-\d\d$/.test(value.dateText))};
     if(value.dateText&&/^20\d\d-\d\d-\d\d$/.test(value.dateText)){if(!this.aiManual&&!text.includes(value.dateText))draft.needsDate=true;else draft.date=value.dateText;}
     this.session=value.splitMethod==='unsupported'?{draft:{...draft,method:null},ready:false,field:'method',choices:[],prompt:prompt('unsupported',this.language),detail:''}:advance(draft,this.groups,this.language);
     this.mode='expense';this.phase=this.session.ready?'preview':this.session.field==='identity'?'identity':'clarification';this.message=this.session.prompt;this.detail=this.session.detail;this.revision++;
@@ -114,7 +134,7 @@ export class WorkspaceFlow extends VoiceFlow {
   }
   manual(draft){
     const action=super.manual(draft);
-    if(this.aiExpense){const name=id=>this.group.members.find(member=>member.id===id)?.name;this.aiManual=true;this.aiExpense={amountText:(draft.amount/100).toFixed(2),description:draft.description,payerText:name(draft.paidById),participantTexts:draft.participants.map(name),splitMethod:'equal',dateText:draft.date};}
+    if(this.aiExpense){const name=id=>this.group.members.find(member=>member.id===id)?.name;this.aiManual=true;const shares=sharesOf(draft,name);this.aiExpense={amountText:(draft.amount/100).toFixed(2),description:draft.description,payerText:name(draft.paidById),participantTexts:draft.participants.map(name),splitMethod:shares?draft.split.method:'equal',shares,dateText:draft.date};}
     return action;
   }
   resolveBatchNames(draft){
@@ -133,7 +153,7 @@ export class WorkspaceFlow extends VoiceFlow {
       this.requestId=batchItemId(root,index);
       const words=item.sourceText.replace(/\b(?:among|between)\s+(?:(?:all|the)\s+)*(?:group\s+)?members\b/giu,'between everyone');
       const partial=item.amountText===null,explicitSplit=/\b(?:equal(?:ly)?|evenly|barabar|samaan|between|among|with|beech|mein)\b|बराबर|समान|बीच|में/iu.test(words);
-      const value=partial&&!explicitSplit?{...item,participantTexts:null,splitMethod:null}:item;
+      const value=partial&&!explicitSplit?{...item,participantTexts:null,splitMethod:null,shares:null}:item;
       this.populateAIExpense(value,words,undefined,{partialBatch:partial});
       const draft=this.resolveBatchNames(this.draft);drafts.push(structuredClone(draft));
       try{validateBatchDraft(draft,this.groups);errors.push('');}catch(error){errors.push(this.session.field==='identity'?this.session.prompt:error.message);}
