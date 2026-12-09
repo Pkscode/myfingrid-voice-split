@@ -113,10 +113,14 @@ test('events without a known reference are not routed to any khata', async () =>
   assert.deepEqual(await send((await paid(link, { preset: 'unknown' })).signed), { status: 'unrouted' });
   assert.deepEqual(await send((await paid(link, { referenceId: 'KHZZZZZZZZZZ' })).signed), { status: 'unrouted' });
   assert.equal(project.saves(), 0);
-  // Two khatas claiming the same link: refused rather than guessed.
+  // Two khatas holding the same link (only a link disputed before the link-claims migration can be): refused rather
+  // than guessed, and not with a 200, so the provider retries once the owner settles it. The pay page refuses it too.
   const twin = fakeProject([rows[0], { ...structuredClone(rows[0]), merchant_id: '00000000-0000-4000-8000-000000000002' }]);
   const response = await handleWebhook(webhook((await paid(link)).signed), { env: ENV, fetcher: twin.fetcher, now: () => NOW, logger: quiet });
-  assert.deepEqual(await response.json(), { status: 'unrouted' });
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /held by two khatas, so nothing was applied/u);
+  const checkout = await demo('checkout', { token: link.token }, { project: twin });
+  assert.equal(checkout.status, 409);
   assert.equal(twin.saves(), 0);
 });
 

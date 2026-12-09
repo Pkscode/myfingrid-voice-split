@@ -245,6 +245,8 @@ Everything is still simulated: the mock rail is the only rail, and no money move
 | Service role (webhook and demo handlers only) | `khata_service_find(reference, link_token)`: the khata holding exactly that pay link; `khata_service_save(merchant, expected_version, new_khata)`: the same version check |
 | Realtime | `public.khata_heads` (merchant, owner, version) only, so a device hears that a new version exists and then reads its own row |
 
+**One pay link, one khata.** With `20261209180000_khata_link_claims.sql`, the first khata to save a link's reference or token claims it in `private.khata_link_claims`, which no user can read or write. A save that adds a link another khata already holds is refused as a whole (SQLSTATE 23505; the device says nothing was saved), so nobody can copy a reference off a pay page into their own khata and divert its payments. Lookups follow the claim. A link that two khatas already held before the migration is marked disputed: the webhook and the pay page refuse it with 409, the provider retries, and both holders keep saving everything else until the owner settles it (the SQL is at the end of the migration).
+
 shortcut: one snapshot per merchant instead of the relational tables of plan section 5.6; move to tables when staff accounts or heavy multi-device writing arrive.
 
 **On the device.** The copy in the browser is a cache, so the Khata opens at once.
