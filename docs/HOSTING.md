@@ -83,7 +83,7 @@ Server settings (Vercel → Settings → Environment Variables → Production; n
 
 Order, each step only with the owner's explicit go-ahead:
 
-1. Apply the pending migrations to project `jedpanaruusromvzvuzv` in filename order: `20261209120000_guest_ledger_schema_3.sql` (Phase 2, if not yet applied) and `20261209140000_khata_server.sql`.
+1. Apply the pending migrations to project `jedpanaruusromvzvuzv` in filename order: `20261209120000_guest_ledger_schema_3.sql` (Phase 2, if not yet applied), `20261209140000_khata_server.sql` and `20261209180000_khata_link_claims.sql` (one pay link per khata; it must come after the khata migration).
 2. Run `supabase/tests/khata_rls.sql` in the SQL editor. It must finish without an error; it rolls everything back.
 3. Set the four settings above for Production, then deploy (merge to `main`).
 4. Check on the deployment: open the Khata once on the laptop (it uploads the demo shop), create a pay link, scan its QR with a phone and tap Pay; the laptop should settle without a reload.
