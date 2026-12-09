@@ -102,6 +102,8 @@ Hold the microphone, speak after “Speak now”, release, then review the words
 | Task | English | Hindi / Hinglish |
 | --- | --- | --- |
 | Create group | Create a group called Goa trip with Priya and Rahul Sharma | Goa trip naam ka group banao. Priya aur Rahul Sharma ko add karo. / गोवा यात्रा नाम का ग्रुप बनाओ। प्रिया और राहुल शर्मा को जोड़ो। |
+| Create group (any tense, name after the verb) | — | Ek naya group banega Bengaluru ka, usme Piyush aur Tyagi honge. / नया ग्रुप बनेगा बेंगलुरु का और उसमें प्रिया और राहुल शर्मा होंगे। ("mera" or "main" among the members: the app asks for real names) |
+| An expense with no group named | Rahul Sharma paid 900 for dinner → **New group** | The which-group question lists the groups plus **New group**: name it, add members, and the same words become its first expense |
 | Add members | Add Asha Rao and Kabir Sen to Flatmates | Flatmates mein Asha Rao aur Kabir Sen ko add karo / Flatmates में आशा राव और कबीर सेन को जोड़ो |
 | Open group | Open Flatmates | Flatmates kholo |
 | Simplify | Simplify balances in Flatmates | Flatmates balances simplify karo |
