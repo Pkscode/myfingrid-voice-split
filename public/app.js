@@ -1,5 +1,6 @@
 import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup, commitMembers, seedState } from './domain.js';
 import { sealChain, restartChain, verifyChain, deviceSigner } from './ledger-chain.js';
+import { dueOccurrences, nextDueDate, commitRecurring, updateRecurring, skipOccurrence, setPaused } from './recurring.js';
 import { balanceText } from './conversation.js';
 import { balanceView, paymentView } from './balance-view.js';
 import {commitExpenseBatch,validateBatchDraft} from './expense-batch.js';
@@ -122,6 +123,7 @@ function render(group) {
     return row;
   }));
   if(!expenses.length)$('expenses').append(element('p','No expenses yet. Add one to get started.','list-note'));
+  renderRecurring(group);
 }
 function renderLists() {
   $('groups').replaceChildren(); $('groupCards').replaceChildren(); $('activityList').replaceChildren();
@@ -371,7 +373,7 @@ function handle(action={}) {
 function startEntry(event, expense=null,showDialog=true) {
   aiRunner.cancel();$('aiInterpretationStatus').textContent='';
   entryRaw=snapshot.raw;manualDirty=false;draft=null;editingPreview=false;
-  flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:document.body.dataset.view==='groups'&&document.body.dataset.groupOpen==='true',groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language});
+  flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:document.body.dataset.view==='groups'&&document.body.dataset.groupOpen==='true',groupId:expense?.groupId || activeGroup.id,actors,requestId:crypto.randomUUID(),expense,language,due:expense?[]:dueOccurrences(state)});
   delete $('expenseDialog').dataset.previousPhase;
   $('composerSafety').textContent=cloudEnabled?'Fictional members · Saved here with private cloud backup.':'Fictional members · Saved only on this device.';
   $('composerHeading').textContent=expense?'Correct expense':'What would you like to do?';$('composerGroup').textContent='INR · Smart split';
@@ -399,7 +401,7 @@ $('switchIdentity').onclick=event=>{startEntry(event);switchMember();};
 $('entryGroup').addEventListener('change',()=>{
   speech.stop();flow.invalidate();
   if(flow.dirty || manualDirty || flow.pending){$('entryGroup').value=flow.groupId;flow.message=prompt('finish',language);showFlow();return;}
-  flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:true,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language});syncForm();showFlow();
+  flow=new WorkspaceFlow({state,groups:state.groups,contextGroup:true,groupId:$('entryGroup').value,actors,requestId:flow.requestId,language,due:dueOccurrences(state)});syncForm();showFlow();
 });
 bindTapToSpeak([$('addExpenseButton'),$('startVoice'),$('khataVoice')],{
   recording:()=>RECORDING.includes(voiceState),
@@ -669,6 +671,110 @@ $('createGroupForm').onsubmit=async event=>{
   finally{saving=false;for(const control of $('groupDialog').querySelectorAll('button,input,textarea'))control.disabled=false;}
 };
 $('groupDialog').addEventListener('close',()=>{groupRequest=null;});
+
+// Recurring expenses (recurring.js): the open group's waiting drafts and its templates. A waiting draft is worked out
+// from the template each time and never saved, so it can't touch balances; “Add who paid” opens the usual entry with
+// name, people, split and date filled in, and only the confirmed expense is saved.
+let recurringRequest=null,recurringEditing=null;
+const shortDate=date=>new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(date+'T00:00:00Z'));
+const peopleIn=(group,ids)=>ids.map(id=>memberName(group.members.find(m=>m.id===id))).join(', ');
+function recurringButton(label,onclick){const button=element('button',label,'text-button');button.type='button';button.onclick=onclick;return button;}
+function renderRecurring(group){
+  const due=dueOccurrences(state).filter(item=>item.groupId===group.id);
+  $('recurringDue').replaceChildren(...due.map(item=>{
+    const card=element('article','','recurring-card due'),head=element('header','');
+    head.append(element('strong',`${item.name} · ${shortDate(item.dueDate)}`),element('span',item.review?'Review split':'Awaiting payment details',`recurring-badge${item.review?' review':''}`));
+    const actions=element('div','','recurring-actions');
+    actions.append(recurringButton('Add who paid',event=>startRecurringEntry(item,event)),recurringButton('Skip this one',()=>changeRecurring(skipOccurrence,{id:item.recurringId,dueDate:item.dueDate},`${item.name} for ${shortDate(item.dueDate)} skipped.`)));
+    card.append(head,element('small',`${splitLabel(item.draft.method)} · ${peopleIn(group,item.draft.participants)}${item.review?' · Members changed since this was set up':''}`),actions);
+    return card;
+  }));
+  $('recurringList').replaceChildren(...(state.recurring??[]).filter(template=>template.groupId===group.id).map(template=>{
+    const card=element('article','','recurring-card'),head=element('header',''),next=nextDueDate(template);
+    head.append(element('strong',template.name));
+    if(template.paused)head.append(element('span','Paused','recurring-badge paused'));
+    const when=`${template.frequency==='weekly'?'Every week':'Every month'} from ${shortDate(template.startDate)}`;
+    const actions=element('div','','recurring-actions');
+    actions.append(recurringButton('Edit',event=>openRecurring(template,event)),recurringButton(template.paused?'Resume':'Pause',()=>changeRecurring(setPaused,{id:template.id,paused:!template.paused},template.paused?`${template.name} resumed. The next draft appears on its next due date.`:`${template.name} paused. No drafts until you resume.`)));
+    card.append(head,element('small',`${when} · ${splitLabel(template.split?.method||'equal')} · ${peopleIn(group,template.participants)}${!template.paused&&next?` · Next ${shortDate(next)}`:''}`),actions);
+    return card;
+  }));
+}
+function startRecurringEntry(item,event){
+  if(saving)return;
+  startEntry(event);handle(flow.prefillRecurring(item));$('transcript').focus();
+}
+async function changeRecurring(change,args,done){
+  const group=activeGroup,actorId=actors.get(group.id),expected=snapshot.raw;
+  if(saving)return;
+  if(!actorId){$('ledgerStatus').textContent='Choose who’s adding in this group first.';return;}
+  saving=true;
+  try{
+    await locked(async()=>{
+      const current=load(storage);if(current.error)throw Error(current.error);
+      const next=await sealed(current.state,change(current.state,{...args,requestId:crypto.randomUUID(),actorId}),'recurring');
+      const raw=next===current.state?current.raw:persist(storage,next,expected);
+      snapshot={state:next,raw,error:null};
+    });
+    refresh();$('ledgerStatus').textContent=done;if(cloudEnabled)cloudStatus('pending');void cloud?.sync();
+  }catch(error){$('ledgerStatus').textContent=error.message;}
+  finally{saving=false;}
+}
+function recurringValues(){
+  const method=$('recurringMethod').value,group=activeGroup;
+  const chosen=[...$('recurringPeople').querySelectorAll('input:checked')].map(input=>input.value);
+  const old=new Map([...$('recurringValues').querySelectorAll('input')].map(input=>[input.dataset.member,input.value]));
+  $('recurringValues').replaceChildren(...(method==='equal'?[]:chosen.map(id=>{
+    const label=element('label',memberName(group.members.find(m=>m.id===id))),input=element('input','');
+    Object.assign(input,{type:'number',inputMode:'decimal',min:method==='percent'?'0.01':'1',max:method==='percent'?'100':'1000',step:method==='percent'?'0.01':'1',required:true});
+    input.dataset.member=id;input.value=old.get(id)??(method==='shares'?'1':'');input.setAttribute('aria-label',`${method==='percent'?'Percentage':'Shares'} for ${label.textContent}`);
+    label.append(input);return label;
+  })));
+}
+function openRecurring(template,event){
+  const group=activeGroup,actorId=actors.get(group.id);
+  if(!actorId){$('ledgerStatus').textContent='Choose who’s adding in this group first.';return;}
+  recurringEditing=template;recurringRequest=crypto.randomUUID();
+  $('recurringTitle').textContent=template?'Edit recurring expense':'Add a recurring expense';
+  $('recurringName').value=template?.name??'';$('recurringFrequency').value=template?.frequency??'monthly';
+  $('recurringStart').value=template?.startDate??today();$('recurringStart').disabled=Boolean(template);
+  $('recurringEditNote').hidden=!template;$('recurringError').textContent='';
+  const chosen=new Set(template?.participants??group.members.map(m=>m.id));
+  $('recurringPeople').replaceChildren(element('legend','Split between'),...group.members.map(member=>{
+    const label=element('label',''),input=element('input','');input.type='checkbox';input.value=member.id;input.checked=chosen.has(member.id);
+    input.onchange=recurringValues;label.append(input,element('span',memberName(member)));return label;
+  }));
+  $('recurringMethod').value=template?.split?.method??'equal';$('recurringValues').replaceChildren();recurringValues();
+  for(const entry of template?.split?.entries??[]){const input=$('recurringValues').querySelector(`input[data-member="${CSS.escape(entry.memberId)}"]`);if(input)input.value=entry.basisPoints!==undefined?String(entry.basisPoints/100):String(entry.weight);}
+  openDialog($('recurringDialog'),event);$('recurringName').focus();
+}
+$('addRecurring').onclick=event=>openRecurring(null,event);
+$('recurringMethod').onchange=recurringValues;
+$('closeRecurring').onclick=()=>$('recurringDialog').close();
+$('recurringDialog').addEventListener('close',()=>{recurringRequest=null;recurringEditing=null;});
+$('recurringForm').onsubmit=async event=>{
+  event.preventDefault();if(saving||!recurringRequest)return;
+  const group=activeGroup,actorId=actors.get(group.id),method=$('recurringMethod').value,editing=recurringEditing,expected=snapshot.raw;
+  const participants=[...$('recurringPeople').querySelectorAll('input:checked')].map(input=>input.value);
+  if(!participants.length){$('recurringError').textContent='Choose at least one person.';return;}
+  const entries=[...$('recurringValues').querySelectorAll('input')].map(input=>method==='percent'?{memberId:input.dataset.member,basisPoints:Math.round(Number(input.value)*100)}:{memberId:input.dataset.member,weight:Number(input.value)});
+  if(method==='percent'&&entries.reduce((sum,entry)=>sum+entry.basisPoints,0)!==10000){$('recurringError').textContent='The percentages must add up to 100%.';return;}
+  const fields={requestId:recurringRequest,name:$('recurringName').value,frequency:$('recurringFrequency').value,participants,split:method==='equal'?null:{method,entries},actorId};
+  saving=true;$('recurringError').textContent='';
+  for(const control of $('recurringDialog').querySelectorAll('button,input,select'))control.disabled=true;
+  try{
+    await locked(async()=>{
+      const current=load(storage);if(current.error)throw Error(current.error);
+      const changed=editing?updateRecurring(current.state,{...fields,id:editing.id,baseVersion:editing.version}):commitRecurring(current.state,{...fields,groupId:group.id,startDate:$('recurringStart').value});
+      const next=await sealed(current.state,changed,'recurring');
+      const raw=next===current.state?current.raw:persist(storage,next,expected);
+      snapshot={state:next,raw,error:null};
+    });
+    $('recurringDialog').close();refresh();$('ledgerStatus').textContent=editing?'Recurring expense updated. Changes apply from today.':'Recurring expense saved. A draft appears on each due date.';
+    if(cloudEnabled)cloudStatus('pending');void cloud?.sync();
+  }catch(error){$('recurringError').textContent=error.message;}
+  finally{saving=false;for(const control of $('recurringDialog').querySelectorAll('button,input,select'))control.disabled=false;if(recurringEditing)$('recurringStart').disabled=true;}
+};
 
 function markBatchInput(){
   if(!flow?.batch||saving)return;

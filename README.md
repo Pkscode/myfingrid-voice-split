@@ -78,6 +78,10 @@ Balance questions use validated saved entries only, excluding drafts. Participan
 
 Every confirmed Personal change adds a block that is hash-linked to the one before and signed with a key kept in this browser (it can’t be exported). **About & privacy → Change history** shows whether the history verifies, and spots data changed outside the app. It is tamper-evident history, not a cryptocurrency or public blockchain, and needs no login. A reset keeps the history. The cloud backup accepts history that grows, never a rewrite. History before the first block isn’t covered, and an edit keeps only a fingerprint of the old version.
 
+## Recurring expenses
+
+Each group has **Recurring expenses** for things like rent, Wi-Fi or a weekly dinner. A template keeps the name, how often (weekly or monthly), the start date, who shares it and how (equally, or saved percentages or shares); it never stores an amount or who paid. On each due date the group shows one draft marked *Awaiting payment details*. It changes no balance until you say who paid and how much (“Shivam paid ₹1,200 for Wi-Fi”, or tap **Add who paid**) and confirm the usual preview. You can skip one date, pause and resume (missed dates don’t pile up), or edit a template; edits apply from today on and saved expenses keep their split.
+
 ## Speech privacy and device limitations
 
 Browser recognition may send audio to an external service and may need internet access. The app does not record or store audio. Typed transcripts and unsaved drafts stay in page memory; confirmed descriptions and identities stay in this browser’s local storage. Microphone permission normally requires HTTPS or localhost. Unsupported browsers and denied permissions retain typing/manual entry.

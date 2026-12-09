@@ -423,7 +423,7 @@ export function answer(session,text,groups,language='en') {
     // Read every supplied field before asking the next question; a reply may be a complete expense.
     draft=parseFields(text,draft,group);
     switch(session.field){
-      case 'amount':if(draft.amount===session.draft.amount)draft=withTotal(draft,amountIn(text) ?? parseMoney(text));break;
+      case 'amount':if(draft.amount===session.draft.amount)draft=withTotal(draft,amountIn(text) ?? soleNumber(text) ?? parseMoney(text));break;
       case 'description':if(!descriptionIn(text))draft.description=text.trim();break;
       case 'payer':case 'member':{
         if(session.field==='payer'&&draft._payer!==session.draft._payer)break;
@@ -563,3 +563,5 @@ export class VoiceFlow {
   close(){this.phase='cancelled';this.pending=null;this.invalidate();}
 }
 function amountInSafely(text){try{return amountIn(text);}catch{return null;}}
+// Answering “how much?”, one plain number among other words is the amount (“Shivam ne 1200 diye”).
+function soleNumber(text){const found=text.match(/(?<![\p{L}\p{N}.,])\d[\d,]*(?:\.\d{1,2})?(?![\p{L}\p{N}])/gu);return found?.length===1?parseMoney(found[0]):null;}
