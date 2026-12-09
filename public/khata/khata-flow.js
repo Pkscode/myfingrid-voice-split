@@ -3,7 +3,7 @@ import { matchNames } from '../name-match.js';
 import { modeCommand } from '../mode.js';
 import { parseKhata, isCompleteKhata, khataAmounts, isKhataConfirm, isKhataCancel, methodIn, prepareKhataText } from './khata-parse.js';
 import { previewKhata, outstanding, KhataError, METHODS, payeeFor, payoutMode } from './khata-domain.js';
-import { MODE_LABELS } from './payouts.js';
+import { MODE_LABELS, LIVE as LIVE_PAYOUTS } from './payouts.js';
 import { GST_TYPES, gstIn, hsnValid, inclusiveAnswer, rateAnswer, rateProblem, rateText, ratesOn, splitGst } from './gst.js';
 import { addDays, parseDue, resolveDue } from './due-dates.js';
 import { khataContext } from './khata-fields.js';
@@ -14,7 +14,7 @@ import { khataSummary, summarySentence, periodRange } from './summary.js';
 // questions fill what is missing; only a complete preview confirmed by a button or an exact phrase is saved.
 // Listening tickets go stale on every change, and unclear words must be accepted before they are used.
 const indiaDay = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-const DUPLICATE_MS = 10 * 60 * 1000;
+const DUPLICATE_MS = 10 * 60 * 1000, LINK_TWIN_MS = 48 * 60 * 60 * 1000;
 const PAYABLE_KINDS = ['vendor', 'both'], RECEIVABLE_KINDS = ['customer', 'both'];
 const SIDE = { credit_sale: 'receivable', payment_received: 'receivable', purchase_credit: 'payable', payment_made: 'payable' };
 const KIND_FOR = { credit_sale: 'customer', payment_received: 'customer', purchase_credit: 'vendor', payment_made: 'vendor', expense: 'vendor', payout_request: 'vendor' };
@@ -221,8 +221,9 @@ export class KhataFlow {
       d.settle = 'exact';
     }
     if (d.gst) { const asked = this.resolveGst(); if (asked) return asked; }
-    if (!d.repeatOk && this.repeated()) {
-      return this.ask('repeat', 'Looks like a repeat of an entry from the last 10 minutes. Add again?', [{ value: '__k:repeat:yes', label: 'Add again' }, { value: '__k:repeat:no', label: 'Cancel' }]);
+    const repeat = d.repeatOk ? null : this.repeated();
+    if (repeat) {
+      return this.ask('repeat', repeat, [{ value: '__k:repeat:yes', label: 'Add again' }, { value: '__k:repeat:no', label: 'Cancel' }]);
     }
     return this.showPreview();
   }
@@ -270,10 +271,14 @@ export class KhataFlow {
   }
   repeated() {
     const d = this.d, since = this.now().getTime() - DUPLICATE_MS, type = d.intent, amount = this.tax()?.total ?? d.amount;
-    if (!d.partyId) return false;
-    const recent = time => Date.parse(time) >= since;
-    if (type === 'payout_request') return this.state.payouts.some(p => p.partyId === d.partyId && p.amount === amount && recent(p.createdAt));
-    return this.state.entries.some(e => e.partyId === d.partyId && e.amount === amount && e.type === type && e.status !== 'void' && recent(e.createdAt));
+    if (!d.partyId) return null;
+    const recent = time => Date.parse(time) >= since, again = 'Looks like a repeat of an entry from the last 10 minutes. Add again?';
+    if (type === 'payout_request') return this.state.payouts.some(p => p.partyId === d.partyId && p.amount === amount && recent(p.createdAt)) ? again : null;
+    if (this.state.entries.some(e => e.partyId === d.partyId && e.amount === amount && e.type === type && e.status !== 'void' && recent(e.createdAt))) return again;
+    // The same UPI money may already be in from a payment link (up to 48 hours back, like the webhook's own twin check).
+    const linked = type === 'payment_received' && (!d.method || d.method === 'upi') && this.state.entries.find(e => e.partyId === d.partyId && e.amount === amount && e.type === type
+      && e.status !== 'void' && ['webhook', 'simulation'].includes(e.source) && this.now().getTime() - Date.parse(e.createdAt) <= LINK_TWIN_MS);
+    return linked ? `${money(amount)} already came in by UPI on a payment link (${shortDate(linked.occurredOn)}). Add it again?` : null;
   }
   // GST said in the words (plan section 5.5): only on sales, purchases and expenses, and only while a GSTIN is saved.
   // A missing rate, a removed slab (“12% was removed…”), inside-or-on-top and a bad HSN length become questions.
@@ -391,12 +396,20 @@ export class KhataFlow {
   }
   again(hint = 'Tap a choice, or say it again.') { this.detail = hint; this.revision++; return {}; }
 
+  payoutRoom(partyId) {
+    const waiting = this.state.payouts.reduce((sum, p) => p.partyId === partyId && LIVE_PAYOUTS.includes(p.status) ? sum + p.amount : sum, 0);
+    return { waiting, room: (partyId ? outstanding(this.state, partyId, 'payable') : 0) - waiting };
+  }
   // Builds the save request and checks it against the ledger. A failure keeps the draft and says why.
   request() {
     const d = this.d, party = this.party(), createdAt = this.now().toISOString(), occurredOn = addDays(this.today, -(d.daysAgo ?? 0));
     const request = { requestId: this.requestId, entries: [], newParties: d.newParty ? [d.newParty] : [], payouts: [] };
     const partyId = party?.id ?? null;
     if (d.intent === 'payout_request') {
+      // One payout may be an advance (shown in the preview), but payouts never stack past what the vendor is owed:
+      // with one already waiting, a second can only cover what is left.
+      const { waiting, room } = this.payoutRoom(partyId);
+      if (waiting && d.amount > room) throw new KhataError('payout-limit', room > 0 ? `${party.displayName} is owed ${money(room)} more after ${money(waiting)} already waiting for approval. Queue at most that.` : `Nothing more is owed to ${party.displayName}: ${money(waiting)} is already waiting for approval.`);
       request.payouts.push({ id: `q-${this.requestId}`, partyId, amount: d.amount, requestedOn: this.today, createdAt, source: 'voice' });
       return request;
     }
@@ -425,7 +438,8 @@ export class KhataFlow {
       return this.ask('repair', error.message, [{ value: '__k:settle:edit', label: 'Edit amount' }], 'Nothing was saved. Change the words or cancel.');
     }
     const after = result.parties.find(p => p.id === party?.id);
-    const advance = Object.values(result.advance ?? {}).reduce((a, b) => a + b, 0);
+    // A payout above what the vendor is owed shows its extra as an advance before anyone approves it.
+    const advance = d.intent === 'payout_request' ? Math.max(0, d.amount - Math.max(0, this.payoutRoom(party?.id).room)) : Object.values(result.advance ?? {}).reduce((a, b) => a + b, 0);
     const settled = result.allocations.reduce((sum, a) => request.entries.some(e => e.id === a.paymentId) ? sum + a.amount : sum, 0);
     const amount = request.entries[0]?.amount ?? d.amount, tax = this.tax();
     // GST said but not recorded is shown, so “plus GST” never quietly becomes a smaller entry.

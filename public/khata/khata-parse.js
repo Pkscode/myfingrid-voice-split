@@ -1,7 +1,7 @@
 import { numberToken, parseMoney } from '../numbers.js';
 import { clean, digits, isConfirm, isCancel } from '../language.js';
 import { toHinglish } from '../hinglish.js';
-import { parseDue } from './due-dates.js';
+import { parseDue, decimalMoney } from './due-dates.js';
 
 // Rule-based fast path for Business voice entries (plan sections 5.1–5.2). It reads Hinglish and simple English
 // into the same shape as the AI's khata_command entry, so both paths are checked and resolved the same way.
@@ -25,6 +25,7 @@ const REVERSAL = '(?:pichli|pichhli|picchli|last|previous|aakhri|akhri|abhi\\s+w
 const ROLE_SUFFIX = /^(?:wale|wala|waale|waala|wali|waali|walo|walon|vale|vala|waley)$/iu;
 // Words that end a name when reading backwards from ko/se/ne/ka (fillers, verbs, money, goods, time).
 const STOP = new Set(('maine mene humne hamne hum main mai mein me aaj kal parso abhi aur and phir then toh to ki ka ke ne se ko hai hain tha the bhi i we today yesterday ok okay haan please a an is '
+  + 'um umm uh uhh hmm hmmm erm acha accha achha '
   + 'maal saman samaan stock goods udhaar udhar udhari udhaari credit wapas baaki baad purana hisaab hisab clear due payment paise paisa entry din hafte mahine week month '
   + 'diya diye di de dena liya liye li le lena aaye aaya mile mila jama bheja bhej kiya kiye kar karo gave paid received got pay from for on of with by my our sold bought '
   + 'cash nakad nagad upi bank cheque card online rupaye rupaya rupees rs inr hazaar hazar lakh crore sau pe par').split(' '));
@@ -75,7 +76,8 @@ export function khataAmounts(input) {
   let text = digits(String(input ?? '')).normalize('NFC');
   text = mask(text, parseDue(text)?.phraseText);
   text = text.replace(/(?<![\p{L}\p{N}])(?:utr|ref(?:erence)?|invoice|bill)\s*(?:no\.?|number|#)?\s*[a-z0-9-]{4,}/giu, m => ' '.repeat(m.length));
-  text = text.replace(/(?<![\p{N}])(?:20\d\d-\d\d-\d\d|\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?)(?![\p{N}])/gu, m => ' '.repeat(m.length));
+  // Dates are not amounts, but a decimal with a multiplier or rupee cue is: “4.5k”, “4.5 hazaar”, “₹99.50” (not 4 May).
+  text = text.replace(/(?<![\p{N}])(?:20\d\d-\d\d-\d\d|\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?)(?![\p{N}])/gu, (m, at, whole) => decimalMoney(m, whole.slice(0, at), whole.slice(at + m.length)) ? m : ' '.repeat(m.length));
   // Rates (“18% GST”, “5 percent”) and HSN codes are never amounts.
   text = text.replace(/(?<![\p{L}\p{N}])hsn\s*(?:code|no\.?|number)?\s*[:#-]?\s*\d+/giu, m => ' '.repeat(m.length));
   text = text.replace(/(?<![\p{N}.,])\d{1,3}(?:\.\d{1,2})?\s*(?:%|percent(?!\p{L})|per\s+cent(?!\p{L})|pratishat(?!\p{L}))/giu, m => ' '.repeat(m.length));

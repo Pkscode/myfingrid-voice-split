@@ -284,7 +284,7 @@ function mandateInput(m) {
 }
 function debitRecord(mandate, debit) {
   const { id, dueOn, amount, notifiedAt, status } = debit ?? {};
-  if (typeof id !== 'string' || !ID.test(id) || !validDate(dueOn) || amount !== mandate.amount || !instant(notifiedAt) || !(status in DEBIT_FIELDS)) fail('invalid', 'Invalid AutoPay debit.');
+  if (typeof id !== 'string' || !ID.test(id) || !validDate(dueOn) || amount !== mandate.amount || !instant(notifiedAt) || notifiedAt < mandate.createdAt || !(status in DEBIT_FIELDS)) fail('invalid', 'Invalid AutoPay debit.');
   const extra = Object.keys(debit).filter(key => !['id', 'dueOn', 'amount', 'notifiedAt', 'status'].includes(key));
   if (canonicalJson(extra.sort()) !== canonicalJson([...DEBIT_FIELDS[status]].sort())) fail('invalid', 'Invalid AutoPay debit.');
   // On the mandate's day, inside its dates, and at least a day after the notice was sent (India dates).
@@ -311,7 +311,7 @@ function mandateRecord(m, status) {
 function checkMandate(L, m) {
   const party = L.parties.get(m.partyId);
   if (!party || !KINDS.receivable.includes(party.kind)) fail('party', 'AutoPay is for customers.');
-  const ids = new Set();
+  const ids = new Set(), paid = new Set();
   m.debits.forEach((d, i) => {
     if (ids.has(d.id)) fail('invalid', 'Duplicate AutoPay debit.');
     ids.add(d.id);
@@ -319,6 +319,9 @@ function checkMandate(L, m) {
     if (d.status === 'link' && !L.requests.some(r => r.id === d.requestId && r.partyId === m.partyId)) fail('invalid', 'This AutoPay debit’s pay link is missing.');
     if (d.status === 'success') {
       const entry = entryOf(L, d.entryId);
+      // One payment entry is one debit's money: two debits can never point at the same entry.
+      if (paid.has(d.entryId)) fail('invalid', 'An AutoPay debit must match its own payment entry.');
+      paid.add(d.entryId);
       if (!entry || entry.type !== 'payment_received' || entry.partyId !== m.partyId || entry.amount !== d.amount || entry.utr !== d.utr || entry.reference !== m.reference) fail('invalid', 'An AutoPay debit must match its payment entry.');
     }
   });

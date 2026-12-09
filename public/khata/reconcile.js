@@ -65,6 +65,9 @@ export function matchEvent(state, event, { now }) {
   if (event.type === 'payment.failed' || event.type === 'refund.processed') {
     const original = event.utr && state.entries.find(e => e.type === 'payment_received' && live(e) && e.utr === event.utr);
     if (!original) return finish('ignored', null);
+    // Only a full failure or refund of that same payment reverses it; a partial refund or another link's reference
+    // changes nothing by itself. shortcut: partial refunds are not recorded; add them with a real rail.
+    if (event.amount !== original.amount || (event.referenceId && original.reference && event.referenceId !== original.reference)) return finish('ignored', null);
     const reversal = { id: safeId('rev', event.eventId), type: 'reversal', reversesId: original.id, partyId: original.partyId, amount: original.amount, occurredOn: indiaDay(event.occurredAt), createdAt: receivedAt, source, description: event.type === 'refund.processed' ? 'Refunded' : 'Payment failed' };
     return finish('applied', 'T1', { entryId: reversal.id, partyId: original.partyId }, [reversal], original.partyId);
   }
@@ -73,8 +76,13 @@ export function matchEvent(state, event, { now }) {
   if (link) {
     const partyId = link.partyId, at = Date.parse(event.occurredAt);
     const twin = state.entries.find(e => e.partyId === partyId && e.type === 'payment_received' && live(e) && !e.utr && e.amount === event.amount && ['voice', 'manual'].includes(e.source)
-      && Math.abs(Date.parse(e.createdAt) - at) <= TWIN_MS && !state.paymentEvents.some(x => x.status === 'attached' && x.entryId === e.id));
+      && (!e.method || e.method === 'upi') && Math.abs(Date.parse(e.createdAt) - at) <= TWIN_MS && !state.paymentEvents.some(x => x.status === 'attached' && x.entryId === e.id));
     if (twin) return finish('attached', 'T3', { entryId: twin.id, partyId });
+    // Only an open link settles by itself, and only up to what it still has due. A payment on a link that is paid,
+    // cleared or expired, or more than is left on it (another link already took that udhaar), waits in Unidentified
+    // receipts for the merchant, so a second tap, a replayed checkout or an old QR never settles the same udhaar twice.
+    const { status, due } = requestStatus(state, link, indiaDay(event.occurredAt));
+    if (!['open', 'partially_paid'].includes(status) || event.amount > due) return finish('unmatched', 'T5');
     const open = openAmounts(state), targets = link.entryIds.filter(id => (open.get(id) ?? 0) > 0);
     const entry = { id: safeId('pay', event.eventId), type: 'payment_received', partyId, amount: event.amount, occurredOn: indiaDay(event.occurredAt), createdAt: receivedAt, source, method: 'upi', utr: event.utr ?? undefined, reference: link.referenceId, ...(targets.length ? { targets } : {}) };
     if (!entry.utr) delete entry.utr;
