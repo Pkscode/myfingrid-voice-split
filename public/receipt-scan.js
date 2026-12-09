@@ -14,11 +14,16 @@ export async function shrinkImage(file, { maxSide = 1600, doc = globalThis.docum
   canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close?.();
+  return encodeCanvas(canvas);
+}
+
+// JPEG at quality 0.82, then 0.65, then 0.5, until it fits the server's 2.5 MB limit. Also used for PDF pages.
+export function encodeCanvas(canvas, tooLarge = 'That photo is too detailed to send. Crop it to the bill and try again.') {
   for (const quality of [0.82, 0.65, 0.5]) {
     const data = canvas.toDataURL('image/jpeg', quality);
     if (data.length <= MAX_DATA_URL) return data;
   }
-  throw new Error('That photo is too detailed to send. Crop it to the bill and try again.');
+  throw new Error(tooLarge);
 }
 
 export function createReceiptScanner({ fetcher = fetch, getToken = async () => null } = {}) {

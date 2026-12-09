@@ -17,6 +17,8 @@ for(const name of ['@supabase/supabase-js','@supabase/auth-js','@supabase/functi
 const qr=new URL('../node_modules/qrcode-generator/dist/qrcode.mjs',import.meta.url);
 await cp(qr,new URL('vendor/qrcode.js',output));
 await writeFile(new URL('vendor/licenses/qrcode-generator.txt',output),(await readFile(qr,'utf8')).split('\n').slice(0,17).join('\n')+'\n');
+// PDF bills: Mozilla pdf.js (Apache-2.0), its legacy build for older phone browsers, with its licence.
+for(const [from,to] of [['legacy/build/pdf.min.mjs','pdf.js'],['legacy/build/pdf.worker.min.mjs','pdf.worker.js'],['LICENSE','licenses/pdfjs-dist.txt']])await cp(new URL('../node_modules/pdfjs-dist/'+from,import.meta.url),new URL('vendor/'+to,output));
 const url=process.env.SUPABASE_URL, publishableKey=process.env.SUPABASE_PUBLISHABLE_KEY;
 if(url || publishableKey){
   if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url || '') || !/^sb_publishable_[\w-]+$/.test(publishableKey || ''))throw Error('Use a Supabase project URL and public publishable key. Secret/service-role keys are forbidden.');

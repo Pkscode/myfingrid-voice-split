@@ -137,7 +137,7 @@ Everything here is simulated. The only payment rail that runs is the mock rail (
 | Expired | Past the expiry date with money still due |
 | Open | Nothing paid yet |
 
-**QR and pay page.** The QR encodes the link `/pay/?t=<token>`, drawn on the device from the bundled qrcode-generator library (MIT, licence in vendor/licenses). The pay page is a simulated checkout labelled SIMULATED. Without the server khata it works only in the browser that created the link; with it (Phase 9, below) a phone that scans the QR can pay. A real UPI deep link (`upi://pay?pa=…&am=…&tr=…`, public/khata/upi.js) is used only once a merchant saves a UPI ID; the demo shop has none. A UPI app gives no confirmation back to the app, which is why the demo uses the mock rail.
+**QR and pay page.** The QR encodes the link `/pay/?t=<token>`, drawn on the device from the bundled qrcode-generator library (MIT, licence in vendor/licenses; pdf.js for PDF bills is bundled the same way, Apache-2.0). The pay page is a simulated checkout labelled SIMULATED. Without the server khata it works only in the browser that created the link; with it (Phase 9, below) a phone that scans the QR can pay. A real UPI deep link (`upi://pay?pa=…&am=…&tr=…`, public/khata/upi.js) is used only once a merchant saves a UPI ID; the demo shop has none. A UPI app gives no confirmation back to the app, which is why the demo uses the mock rail.
 
 **Reminders.** WhatsApp and SMS buttons open the merchant's own app with a prefilled message ("Namaste Sharma Traders ji, Demo Kirana Store ka ₹47,000 baaki hai…"). The merchant sends it; the app never sends a message itself.
 

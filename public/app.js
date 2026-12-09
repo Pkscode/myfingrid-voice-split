@@ -7,6 +7,7 @@ import { normalizeUpi, upiProblem } from './upi-rules.js';
 import { createReceiptReview } from './receipt-review.js';
 import { createReceiptScanner, shrinkImage } from './receipt-scan.js';
 import { preferencesFor, rememberPreferences } from './meal-preferences.js';
+import { pdfPageImage } from './receipt-pdf.js';
 // Signed-in account and Voice Split profile (see the sign-in section at the end of this file).
 let account=null,profile=null;
 const ownHandle=(groupId,memberId)=>profile?.handle&&memberId&&actors.get(groupId)===memberId?`@${profile.handle}`:'';
@@ -732,7 +733,7 @@ function showReceiptLines(expense,group){
 }
 // Bill photos use the same guest token and AI allowance as voice interpretation (one scan = one use).
 const receiptScanner=createReceiptScanner({getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
-const receiptReview=createReceiptReview({money,today,memberName,scanner:receiptScanner,shrinkImage,saved:group=>preferencesFor(state,group),actorFor:group=>actors.get(group.id)||null,prepare:text=>prepareWords(text,{spoken:true,fallback:'en'}).text,onReview(value,event){
+const receiptReview=createReceiptReview({money,today,memberName,scanner:receiptScanner,shrinkImage,readPdf:pdfPageImage,saved:group=>preferencesFor(state,group),actorFor:group=>actors.get(group.id)||null,prepare:text=>prepareWords(text,{spoken:true,fallback:'en'}).text,onReview(value,event){
   startEntry(event);flow.mode='expense';
   try{handle(flow.manual({...value,requestId:flow.requestId}));}catch(error){flow.message=error.message;showFlow();}
 }});
