@@ -13,9 +13,11 @@ import { connectCloud, cloudEnabled } from './cloud.js';
 import { parseMoney } from './numbers.js';
 import { addMemberNames } from './member-entry.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
+import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
 
 const $ = id => document.getElementById(id);
 const storage = { removeItem: key => window.localStorage.removeItem(key), getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) };
+let appMode = loadMode(storage);
 let snapshot = load(storage);
 let state = snapshot.state;
 let activeGroup = state.groups[0];
@@ -178,10 +180,20 @@ function receiveWords(text,confidence,ticket,captureNotice=''){
   flow.captureNotice=captureNotice;flow.wordsChanged=false;text=prepareTranscript(text,true);$('transcript').value=text;const captured=flow;void aiRunner.run(captured,text,ticket,{uncertain:!Number.isFinite(confidence)||confidence===null||confidence<.65,fallback:()=>handle(captured.receiveSpeech(text,confidence,ticket))});
 }
 function speechError(message){$('voiceStatus').textContent=message;$('voiceStatus').dataset.state='error';if(flow){flow.message=prompt('speechError',language);showFlow();}}
+// Phase 1: in Business mode the voice core only understands mode commands; Khata entries arrive in Phase 4.
+function businessWords(result){
+  flow?.close();flow=null;
+  const status=$('pageVoiceStatus');status.hidden=false;
+  if(result.error){status.textContent=result.error;return;}
+  const words=prepareWords(result.text,{spoken:true,fallback:language}).text,target=modeCommand(result.text)||modeCommand(words);
+  if(target){setMode(target);return;}
+  status.textContent=`Heard “${words}”. Business voice entries are not available yet, so nothing was saved. Say “personal mode” or use the switch above.`;
+}
 const pageCapture=createCaptureReview({
   show(result){
     resetPageVoice();$('pageVoiceStatus').hidden=true;
     if(!flow||result.ticket&&result.ticket.generation!==flow.generation)return;
+    if(appMode==='khata'){businessWords(result);return;}
     openDialog($('expenseDialog'));
     if(result.error)speechError(result.error);else receiveWords(result.text,null,result.ticket,result.captureNotice);
     $('transcriptDetails').open=true;
@@ -278,6 +290,7 @@ function handle(action={}) {
     if(action.navigate==='groups')showGroups();
     else if(action.navigate==='activity')showView('activity');
     else if(action.navigate==='about')openDialog($('aboutDialog'));
+    else if(action.navigate==='mode')setMode(action.mode);
     else {showView('groups');render(group);if(action.navigate==='simplify'){$('simplifyDetails').open=true;$('simplifyDetails').scrollIntoView({block:'center'});}}
     return;
   }
@@ -331,6 +344,7 @@ bindHoldToSpeak([$('addExpenseButton'),$('startVoice')],{
     if(saving||aiRunner.busy)return false;
     if(source===$('addExpenseButton')){
       if(pageCapture.active)return false;
+      if(appMode==='khata'&&!speech.supported){$('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent='Browser speech is unavailable here. Use the Personal | Business switch above.';return false;}
       const ready=speech.supported;if(ready)micConsent=true;startEntry(undefined,null,!ready);
       if(ready)pageCapture.begin();
     }
@@ -439,6 +453,21 @@ for(const [button,dialog] of [['closeExpenseButton','expenseDialog'],['closeGrou
 $('groupsTab').addEventListener('click',showGroups);
 $('backToGroups').addEventListener('click',()=>{showGroups();$('groupsTab').focus();});
 $('activityTab').addEventListener('click',()=>showView('activity'));
+function applyMode(){
+  document.body.dataset.mode=appMode;
+  for(const button of document.querySelectorAll('[data-mode-option]'))button.setAttribute('aria-pressed',String(button.dataset.modeOption===appMode));
+}
+// Mode is remembered per device. It never changes while a draft is open or saving: the entry dialog is modal,
+// and the voice command is refused by WorkspaceFlow until the draft is finished or cancelled.
+function setMode(mode){
+  if(saving||pageCapture.active||!Object.hasOwn(MODES,mode))return false;
+  const changed=mode!==appMode;appMode=mode;saveMode(storage,mode);applyMode();
+  $('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent=changed?`Switched to ${MODES[mode].label}.`:`Already in ${MODES[mode].label}.`;
+  if(changed)window.scrollTo(0,0);
+  return true;
+}
+for(const button of document.querySelectorAll('[data-mode-option]'))button.addEventListener('click',()=>setMode(button.dataset.modeOption));
+applyMode();
 refresh();showGroups();
 
 for (const id of ['expenseDialog','aboutDialog','groupDialog']) $(id).addEventListener('cancel',event=>{if(saving)event.preventDefault();});

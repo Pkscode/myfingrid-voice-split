@@ -5,6 +5,7 @@ import {commitGroup,commitMembers,commitDraft} from './domain.js';
 import {parseMoney} from './numbers.js';
 import {batchItemId,validateBatchDraft} from './expense-batch.js';
 import {validateInterpretation} from './ai-fields.js';
+import {modeCommand} from './mode.js';
 
 const trim = text => text.trim().replace(/^[,।.!\s]+|[,।.!\s]+$/gu,'');
 const list = text => {
@@ -19,6 +20,8 @@ function groupParts(name,names){
 }
 export function workspaceIntent(text){
   const value=trim(text).replace(/^(?:(?:so|okay|ok|well)[,\s]+)+/iu,'').replace(/^(?:(?:(?:I\s+)?want to|I would like to|I'd like to|can you|could you|please)\s+)+/iu,'');
+  const mode=modeCommand(value);
+  if(mode)return {kind:'mode',target:mode};
   const narrative=value.match(/^(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group\s+(?:and\s+)?(?:it\s+will\s+contain|that\s+contains|containing)\s+(.+?)\s+and\s+(?:it\s+will\s+be\s+(?:named|called)|its\s+name\s+(?:will\s+be|is))\s+(?:as\s+)?(.+)$/iu);
   if(narrative){const parts=groupParts('',narrative[2]);return {...parts,name:trim(parts.names),names:narrative[1]};}
   let named=value.match(/^(?:create|make|start)\s+(?:(?:a|new|a new)\s+)?group\s+with\s+(.+?)\s+(?:with\s+(?:the\s+)?name|named|called)\s+(.+)$/iu);
@@ -60,7 +63,7 @@ export class WorkspaceFlow extends VoiceFlow {
   get dirty(){return Boolean(this.batch||this.operation)||super.dirty;}
   get choices(){return this.mode==='expense'?super.choices:this.actionChoices;}
   get workspaceAction(){return this.operation;}
-  canInterpret(text=''){return !this.pending&&!this.expense&&!this.session&&!this.operation&&!['preview','saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!isBalanceQuery(text)&&!['groups','activity','about','open','simplify','correction'].includes(workspaceIntent(text).kind);}
+  canInterpret(text=''){return !this.pending&&!this.expense&&!this.session&&!this.operation&&!['preview','saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!isBalanceQuery(text)&&!['groups','activity','about','open','simplify','correction','mode'].includes(workspaceIntent(text).kind);}
   receiveInterpretation(value,text,ticket,uncertain=false){
     if(ticket?.generation!==this.generation||!this.canInterpret())return {};
     const proposal=validateInterpretation(value,text),before=structuredClone({...this});
@@ -300,7 +303,7 @@ export class WorkspaceFlow extends VoiceFlow {
     }
     if(this.mode==='expense'){
       const next=workspaceIntent(text);
-      if(['group','members','groups','activity','about','open','simplify','correction'].includes(next.kind)&&!(next.kind==='correction'&&this.dirty)){
+      if(['group','members','groups','activity','about','open','simplify','correction','mode'].includes(next.kind)&&!(next.kind==='correction'&&this.dirty)){
         if(this.dirty){this.message=prompt('finish',this.language);return {};}
         this.mode='route';return this.submit(text,ticket,skipGroup);
       }
@@ -348,6 +351,8 @@ export class WorkspaceFlow extends VoiceFlow {
     const intent=workspaceIntent(text);
     if(intent.kind==='unknown'){this.say('welcome');this.detail='Try “Create a group called Goa trip with Priya and Rahul Sharma”.';return {};}
     if(['groups','activity','about'].includes(intent.kind)){this.say('welcome');return {navigate:intent.kind};}
+    // Switching modes is navigation only. An open draft blocks it above (“finish or cancel this draft”).
+    if(intent.kind==='mode'){this.say('welcome');return {navigate:'mode',mode:intent.target};}
     if(intent.kind==='group'){
       this.aiExpense=null;
       this.mode='group';this.operation={kind:'group',requestId:this.requestId,name:'',memberNames:[]};

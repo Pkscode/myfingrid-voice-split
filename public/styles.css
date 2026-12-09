@@ -304,3 +304,29 @@ body[data-view=activity] #createGroupButton { display:none; }
   #batchExpenses { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
   .batch-expense { margin:18px 0 0; }
 }
+
+/* Personal | Business mode switch. Business hides the Personal screens; Personal data stays untouched. */
+.mode-switch { display:flex; gap:4px; padding:4px; background:#ffffff8a; border:1px solid white; border-radius:26px; }
+.mode-switch button { min-height:40px; padding:8px 16px; border-radius:22px; background:transparent; color:var(--muted); font-size:13px; font-weight:600; }
+.mode-switch button[aria-pressed=true] { background:var(--moss); color:white; }
+.khata-heading, .khata-panel { display:none; }
+body[data-mode=khata] .khata-heading, body[data-mode=khata] .khata-panel { display:block; }
+body[data-mode=khata] :is(.personal-heading, .sidebar, .bottom-nav, .group-directory, .group-panel, .activity-panel, .back-button, #createGroupButton, #typeCommand, #ledgerStatus, #reloadLedger) { display:none !important; }
+body[data-mode=khata] .workspace { grid-template-columns:minmax(0,1fr); }
+.khata-panel { padding:26px; background:var(--glass); border:1px solid #ffffffed; border-radius:24px; box-shadow:inset 0 1px white, 0 16px 44px #284b3207; }
+.khata-totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:26px; }
+.khata-total { padding:20px 22px; border:1px solid var(--line); border-radius:17px; background:#ffffffb0; }
+.khata-total span, .khata-total strong, .khata-total small { display:block; }
+.khata-total span { font-size:13px; font-weight:650; }
+.khata-total strong { margin-top:6px; font-size:30px; font-weight:500; letter-spacing:-.6px; font-variant-numeric:tabular-nums; }
+.khata-total small { margin-top:6px; color:var(--muted); font-size:12px; }
+.khata-total.receivable { color:#315a37; }
+.khata-total.payable { color:#965021; }
+@media (max-width:700px) {
+  .demo-badge { display:none; }
+  .mode-switch button { padding:8px 12px; }
+  .khata-panel { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+  .khata-totals { gap:10px; }
+  .khata-total { padding:16px; }
+  .khata-total strong { font-size:24px; }
+}
