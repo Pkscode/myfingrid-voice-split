@@ -14,7 +14,11 @@ function namesIn(text,group,actorId) {
   let value=text.match(/\b(?:between|among)\s+(.+?)(?=[।!?;]|\.(?!\d)|\s+(?:equally|evenly|paid by|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];
   if(!value){
     const before=text.match(/(.+?)\s+(?:ke\s+|के\s+)?(?:beech|बीच|mein|में)\s+(?:barabar|बराबर|equally|evenly|samaan|समान)/iu)?.[1];
-    if(before)value=before.split(/[।.!?;]/u).at(-1).replace(/^.*?(?:^|\s)(?:diye|diya|kiye|kiya|paid|spent|covered|दिए|दिये|दिया|किए|किया)(?=[\s,]|$)[\s,]*(?:(?:aur|and|और)\s+)?/iu,'');
+    // The list starts after the expense words: a verb (“diye”), a purpose (“khane ke liye,”), or a money phrase before
+    // a comma (“₹500 ka add karna hai, Piyush aur Tyagi …”), which can never be a name.
+    if(before)value=before.split(/[।.!?;]/u).at(-1).replace(/^.*?(?:^|\s)(?:diye|diya|kiye|kiya|paid|spent|covered|दिए|दिये|दिया|किए|किया)(?=[\s,]|$)[\s,]*(?:(?:aur|and|और)\s+)?/iu,'')
+      .replace(/^.*?(?:^|\s)(?:ke\s+liye|के\s+लिए)(?=[\s,]|$)[\s,]*(?:(?:aur|and|और)\s+)?/iu,'')
+      .split(/\s*,\s*/u).filter(part=>!/[\p{N}₹]/u.test(part)).join(', ');
   }
   if(!value){value=text.match(/\bwith\s+(.+?)(?=[।!?;]|\.(?!\d)|\s+(?:equally|evenly|paid by|in the|in group|in flatmates|in goa|in studio)|$)/iu)?.[1];withOnly=Boolean(value);}
   if(!value)return null;
@@ -33,7 +37,9 @@ function cleanDescription(text){
     .replace(/^(?:maine|mene|मैंने|मैने)\s+/iu,'')
     .replace(/^(?:the|a|an)\s+/iu,'')
     .replace(/\s+(?:kaa? bill|का बिल|bill)$/iu,'')
-    .replace(/^[,:\s]+|[,:\s]+$/gu,'').trim();
+    .replace(/^[,:\s]+|[,:\s]+$/gu,'')
+    .replace(/^(?:(?:ka|ki|ke|का|की|के)\s+)?(?:(?:kharcha|expense|खर्च|खर्चा)\s+)?(?:add|jod|likh|ऐड|एड|जोड़|जोड|लिख)[\p{L}\p{M}]*(?:\s+(?:karna|karni|karo|kar\s+do|kariye|kar\s+dijiye|dijiye|do|hai|hain|है|हैं|करना|करनी|करो|कर\s+दो|दो))*(?:\s+|$)/iu,'')
+    .replace(/\s+/gu,' ').trim();
 }
 function descriptionIn(text) {
   const end='(?=[।!?;—–]|,\\s*[^,;.!?।]*\\b(?:paid|spent|covered)\\b|\\.(?!\\d)|\\s+(?:and\\s+it|that)\\s+is\\s+(?:to|going to)\\b|\\s+(?:split|divide|share|spread|between|among|with|paid by|equally|evenly|in flatmates|in goa|in studio)|$)';
@@ -45,8 +51,9 @@ function descriptionIn(text) {
   if(on && !/^(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|christmas|diwali|eid|holi|my birthday|the \d|\d)/iu.test(on))return cleanDescription(on);
   const bill=text.match(/(?:^|[।.!?;])\s*(.+?)\s+(?:bill\s+(?:was|is)|costs?|kaa? bill|का बिल)\s+/iu)?.[1];
   if(bill)return cleanDescription(bill);
-  const before=text.match(/(.+?)\s+(?:ke liye|के लिए|pe|par|पर|पे)(?:\s|$)/iu)?.[1];
-  return before?cleanDescription(before.split(/[।.!?;]/u).at(-1)):null;
+  // “… khane ke liye, Piyush aur Tyagi …”: a comma may follow; a split said first (“… ke beech barabar”) is not the purpose.
+  const before=text.match(/(.+?)\s+(?:ke liye|के लिए|pe|par|पर|पे)(?=[\s,]|$)/iu)?.[1];
+  return before?cleanDescription(before.split(/[।.!?;]/u).at(-1).replace(/^.*(?:^|\s)(?:barabar|बराबर|equally|evenly|baanto|baanta|बांटो)(?=\s|$)/iu,'')):null;
 }
 // ---- Split grammar. Each phrase names people and a literal value; the split engine does all arithmetic.
 // Matched phrases are blanked before the total, description, payer and between-list are read.
@@ -171,8 +178,29 @@ function mergeSplit(draft,list,found,group){
   const excluded=[...new Set([...(old?.excluded||[]).map(i=>prior[i]),...found.excluded].map(at))];
   return {_names:names,_split:{listCount,clauses,excluded,ratio:found.ratio??old?.ratio??null}};
 }
+// “Piyush naam se”, “Piyush ke naam par”, “पीयूष के नाम से”: the expense goes in Piyush's name, so Piyush paid.
+// The name is the longest of the 1–3 words before it that is one member; otherwise the last word, unless that is a
+// filler (“hai”, “karna”), so the payer question can offer “Did you mean …?”. “Mere/apne naam se” is the speaker.
+const NAAM=/((?:[\p{L}\p{M}'’.-]+\s+){1,4})(?:naam|naame|nam|नाम)\s+(?:se|say|par|pe|पर|से|पे)(?![\p{L}\p{M}])/iu;
+const NAAM_FILLER=/^(?:ke|ki|ka|के|की|का|hai|hain|है|हैं|add|karna|karni|karo|kar|do|dena|ek|yeh|ye|is|iss|us|uss|kharcha|expense|rupaye|rupees?|rupay|group|sab|sabke)$/iu;
+function naamPayer(text,group,actorId){
+  const m=NAAM.exec(text);if(!m)return null;
+  const words=m[1].trim().split(/\s+/u),end=m.index+m[0].length,from=word=>m.index+m[1].lastIndexOf(word);
+  while(words.length&&/^(?:ke|ki|ka|के|की|का)$/iu.test(words.at(-1)))words.pop();
+  if(!words.length)return null;
+  const last=words.at(-1);
+  if(isSelfReference(last)||/^(?:apne|apni|अपने|अपनी)$/iu.test(last))return {payer:'me',span:[from(last),end]};
+  for(let n=Math.min(3,words.length);n>0;n--){
+    const picked=words.slice(-n),name=picked.join(' ');
+    if(!picked.some(w=>NAAM_FILLER.test(w))&&group&&matchMember(name,group,actorId).length===1)return {payer:name,span:[from(picked[0]),end]};
+  }
+  // No name before it (“… add karna hai naam se …”): only the phrase is blanked, and the payer is asked as usual.
+  return NAAM_FILLER.test(last)?{payer:null,span:[m.index+m[1].length,end]}:{payer:last,span:[from(last),end]};
+}
 function parseFields(text,draft,group) {
   const next={...draft};
+  // Read “X naam se” first and blank it, so the name is neither the description nor a participant.
+  const naam=naamPayer(text,group,draft.actorId);if(naam)text=blank(text,[[...naam.span,' ']]);
   const found=splitIn(text,group,draft.actorId),named=found.clauses.length>0||found.ratio!==null;
   text=found.spans.length?blank(text,found.spans):text;
   if(!named&&unsupportedSplit(text))throw Object.assign(new Error(METHOD_HELP),{field:'method'});
@@ -186,6 +214,7 @@ function parseFields(text,draft,group) {
   const description=descriptionIn(text);if(description)next.description=description;
   else if(!next.description&&amount!==null&&/\btransaction\s+(?:done|paid)\s+by\b/iu.test(text))next.description='Shared expense';
   const payer=text.match(/\b(?:paid by|payer(?: to| is)?)\s+(.+?)(?=[।,.!?;]|\s+(?:split|between|for|on)|$)/iu)?.[1]
+    || naam?.payer
     || text.match(/\btransaction\s+(?:done|paid)\s+by\s+(.+?)\s+(?:was|is|of|worth)\s+/iu)?.[1]
     || text.match(/\btransaction\s+(?:(?:worth|of)\s+)?\d[\d,.]*\s+(?:done|paid)\s+by\s+(.+?)(?=\s+(?:that\s+is|split|for|on)\b|[।,.!?;]|$)/iu)?.[1]
     || text.match(/\btransaction\s+by\s+(.+?)(?=\s+(?:rupees?\b|rupaye\b|₹|rs\.?\s|inr\s|रुपये))/iu)?.[1]

@@ -549,3 +549,13 @@ Owner requested simpler myFinGrid styling, glass surfaces and public source publ
 - New test/unequal-split-choice.test.js (5): the buttons in English and Hinglish, the reported case end to end (₹500 → Tyagi ₹200, Piyush ₹300), amounts, percentages (33.33% + 33.33% + the rest) and shares adding up to the paisa, an unclear reply, a total that doesn't add up, and look-alikes.
 - `npm run check` passed; `npm run build` passed; `npm test` passed (359). Checked in the browser on the Demo group: the four buttons show, **Alag-alag rakam** asks with “Jaise “Neha ₹200, Amit baaki””, and “Neha 200, Amit 300” reaches the review as Tay rakam, Amit ₹300, Neha ₹200 (cancelled, nothing saved).
 - Seen on the same sentence, not changed here: “₹500 ka add karna hai Piyush naam se khane ke liye” reads the description as “ka add karna hai Piyush naam se khane”, and “Piyush naam se” is not taken as the payer.
+
+## Fix: “X naam se” names the payer — 9 December 2026
+
+- Owner report (same screenshot): “₹500 ka add karna hai Piyush naam se khane ke liye” gave the description “ka add karna hai Piyush naam se khane” and then asked who paid.
+- conversation.js: “X naam se”, “X ke naam se/par/pe” and “X के नाम से” now set the payer. The name is the longest run of one to three words before “naam” that is exactly one group member; otherwise the last word goes to the payer question, which shows it (“Mohan”) and asks, never guesses. “Mere/apne naam se” is the speaker. With no name before it, only the phrase is removed and the payer is asked as before.
+- The description drops a leading instruction (“ka add karna hai”, “ka kharcha jodo”, “का ऐड करना है”) and keeps the spoken word (“khane”, “खाने”), as other descriptions do.
+- The between-list reader now also starts after “… ke liye,” and drops a money phrase before a comma, so “₹500 ka add karna hai khane ke liye, Piyush aur Tyagi ke beech barabar” lists Piyush and Tyagi, not “₹500 ka add karna hai khane ke liye”. A split said first (“Piyush, Tyagi aur Neha ke beech barabar ₹900 khane ke liye”) no longer leaks into the description.
+- New test/naam-se-payer.test.js (4): the reported sentence end to end (Piyush ₹250, Tyagi ₹250), ke naam se/par/pe, a two-word name, mere/apne naam se, an unknown name, no name, Devanagari, and the between-list cases.
+- `npm run check` passed; `npm run build` passed; `npm test` passed (363). Checked in the browser on the Demo group: “₹500 ka add karna hai Amit naam se khane ke liye” asks only who shares it; “Amit aur Neha ke beech barabar” reaches the review as Kharcha khane, Paise dene wale Amit, Amit ₹250, Neha ₹250 (cancelled, nothing saved).
+- Not checked: real speech. Whether the browser hears “naam se” as two words is up to the speech service.
