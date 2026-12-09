@@ -30,6 +30,7 @@ voice or typing ─▶ "Payout queued" preview ─▶ Good to go (pending approv
 ```
 
 - Voice can queue a payout but never approve or send one. "Approve" spoken or typed is refused.
+- A shop on a Voice Split account approves only on the server: the owner, the device PIN, and an email code from the last 5 minutes.
 - Money goes only to saved payee details entered on the Payouts screen, never to details heard by voice. New or changed details wait 24 hours.
 - Limits: UPI up to ₹1,00,000; IMPS up to ₹5,00,000, then NEFT; ₹2,00,000 approved per India day.
 

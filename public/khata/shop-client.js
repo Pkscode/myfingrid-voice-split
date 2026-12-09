@@ -19,6 +19,8 @@ export function createShopClient({ getToken, fetcher = fetch, doc = globalThis.d
     shop: () => call('GET'),
     create: (start, name) => call('POST', start === 'demo' ? { action: 'create', start } : { action: 'create', start, name }),
     adopt: guestToken => call('POST', { action: 'adopt', guestToken }),
+    // Plan B2′: the server approves, with its own time, for the owner after a recent email code (403 code 'reauth').
+    approve: payoutIds => call('POST', { action: 'approve', payoutIds }),
     remote: {
       async read() {
         const shop = await call('GET');

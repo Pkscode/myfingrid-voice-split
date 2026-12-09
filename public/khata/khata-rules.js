@@ -1,8 +1,8 @@
 // What a save from the browser may change in a shop on a Voice Split account (plan B1′, 10 December 2026).
 // /api/khata runs this on every save, comparing the stored khata with the new one before its compare-and-swap write,
 // so a changed browser can't rewrite history, swap payout details or approve a payout. Answers are codes and plain
-// messages, never names or amounts. Payout approval for these shops moves to the server (plan B2′); until then a
-// browser save that approves is refused.
+// messages, never names or amounts. Payout approval for these shops happens only on the server (plan B2′,
+// /api/khata action 'approve'), so a browser save that approves is always refused.
 import { canonicalJson } from '../domain.js';
 
 const same = (a, b) => (a === undefined) === (b === undefined) && (a === undefined || canonicalJson(a) === canonicalJson(b));
@@ -16,7 +16,7 @@ export const CHANGE_MESSAGES = {
   payees: 'Saved payout details can be added, not changed or removed.',
   payouts: 'A payout can’t be removed.',
   newPayout: 'A new payout must wait for approval.',
-  approval: 'Payouts for a shop on your account are approved on the server. Approving here isn’t available yet.',
+  approval: 'Payouts for a shop on your account are approved on the server, with your PIN and a recent email code.',
   entries: 'Saved entries can’t be changed or removed. Add a correcting entry instead.',
 };
 

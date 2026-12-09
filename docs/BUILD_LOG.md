@@ -1012,3 +1012,36 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - a real Clerk sign-in, the migration, or the SQL test (owner-only);
   - a real guest move;
   - the 30-second check across two devices.
+
+## Payout approval on the server for shops (plan B2′) — 10 December 2026
+
+- **`/api/khata` action `approve`** (lib/khata-endpoint.js):
+  - Takes `{action: 'approve', payoutIds}`, 1–5 ids.
+  - Only the shop's owner; staff get 403.
+  - Needs Clerk's factor-verification age (`fva`) to show an email code within the last 5 minutes (`freshSignIn`). Otherwise it answers 403 `{code: 'reauth'}` and approves nothing.
+  - Runs the same `approvePayouts()` as the browser demo, with the server's clock: payee wait, daily limit, mode and batch checks are unchanged.
+  - Saves with compare-and-swap and tries again (3 times) if the khata changed meanwhile.
+  - Logs: request id, status, stage, time.
+- **The browser can still never approve a shop's payout.** `khata-rules.js` refuses any save that adds or changes approval details; its message now points to the PIN and email code.
+- **Client:**
+  - `approveStep()` in public/khata/payouts-ui.js. The demo khata approves in the browser after the PIN, as before.
+  - A shop: PIN first, then the server.
+    - If the server asks for a recent sign-in, Clerk emails a code (`session.startVerification({level: 'first_factor'})`, then `prepareFirstFactorVerification` with `email_code`), and the PIN form switches to “Email code”.
+    - The code is checked by Clerk (`attemptFirstFactorVerification`), the next token is fetched fresh, and the server approves.
+  - Clerk versions without re-verification ask the person to sign out and in again.
+  - `account.startReverify()` / `confirmReverify(code)` were added.
+  - The B1′ “approval blocked” stop is removed.
+- **Voice still can't approve:** the Payouts screen never listens to the microphone.
+- **Tests:** test/khata-shops.test.js now has 8 tests. The new ones cover:
+  - `fva` freshness, stale and missing `fva`;
+  - server time;
+  - already handled, empty list, no shop, staff;
+  - the version-conflict retry;
+  - the approval step for the demo and for a shop with an email code;
+  - Clerk re-verification calls and the sign-in-again route.
+- `npm run check` passed; `npm test` passed (445); `npm run build` passed.
+- **Checked in the browser** (local server, no Clerk): the guest demo still sets a PIN, approves and pays through the simulated bank, and the prompt and label read as before.
+- **Not checked:**
+  - a real Clerk re-verification email;
+  - the `fva` claim on a real token: decode one after an email code and confirm `fva[0]` is 0;
+  - approval against real Supabase.
