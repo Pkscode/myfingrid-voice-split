@@ -3,6 +3,7 @@ import { sealChain, restartChain, verifyChain, deviceSigner } from './ledger-cha
 import { dueOccurrences, nextDueDate, commitRecurring, updateRecurring, skipOccurrence, setPaused } from './recurring.js';
 import { accountEnabled, loadClerk, createAccount } from './account.js';
 import { normalizeHandle, handleProblem, normalizeDisplayName, displayNameProblem } from './profile-rules.js';
+import { normalizeUpi, upiProblem } from './upi-rules.js';
 // Signed-in account and Voice Split profile (see the sign-in section at the end of this file).
 let account=null,profile=null;
 const ownHandle=(groupId,memberId)=>profile?.handle&&memberId&&actors.get(groupId)===memberId?`@${profile.handle}`:'';
@@ -954,12 +955,14 @@ $('codeForm').onsubmit=async event=>{
   if(await busy($('codeForm'),async()=>{await account.verifyCode($('signInCode').value);return true;},$('signInError'))!==true)return;
   $('signInDialog').close();$('ledgerStatus').textContent='Signed in. Everything on this device stays as it was.';
   await loadProfile();
-  if(profile&&!profile.handle)openProfile(true);
+  if(profile&&!profile.handle){onboardingUpi=true;openProfile(true);}
+  else if(profile)void offerUpi();
 };
 function openProfile(onboarding,event){
   $('profileTitle').textContent=onboarding?'Choose your @username':'Your profile';
   $('profileName').value=profile?.displayName??'';$('profileHandle').value=profile?.handle??'';
   $('profileError').textContent='';$('profileLater').hidden=!onboarding;
+  $('upiRow').hidden=onboarding;if(!onboarding)void showUpi();
   openDialog($('profileDialog'),event);(onboarding||!profile?.handle?$('profileHandle'):$('profileName')).focus();
 }
 $('closeProfile').onclick=()=>$('profileDialog').close();
@@ -979,4 +982,60 @@ $('signOut').onclick=async()=>{
   await busy($('profileForm'),()=>account.signOut(),$('profileError'));
   profile=null;$('profileDialog').close();$('ledgerStatus').textContent='Signed out. Everything on this device stays as it was.';accountChanged();
 };
+// Optional UPI ID (upi-rules.js, /api/upi): offered once after the first sign-in (skippable), and added, changed,
+// shown or removed from Profile Settings. It is masked unless the owner taps Show, is never prefilled into a form,
+// and is never part of the ledger, voice words or AI requests. Nothing here pays, requests money or settles.
+let onboardingUpi=false,upiTimer=null;
+function renderUpi(upi){
+  clearTimeout(upiTimer);
+  $('upiMasked').textContent=!upi?'Not added':upi.unreadable?'Saved, but it can’t be read now. Remove it and add it again.':upi.masked;
+  $('upiShow').hidden=!upi?.masked;$('upiShow').textContent='Show';
+  $('upiRemove').hidden=!upi;$('upiEdit').textContent=upi?'Change':'Add';$('upiEdit').hidden=false;
+  $('upiMasked').dataset.masked=upi?.masked??'';
+}
+async function showUpi(){
+  for(const id of ['upiShow','upiEdit','upiRemove'])$(id).hidden=true;
+  $('upiMasked').textContent='Checking…';
+  try{renderUpi(await account.upi());}
+  catch(error){$('upiMasked').textContent=error.status===503?'UPI IDs aren’t set up on this site yet.':error.message;}
+}
+async function offerUpi(){
+  onboardingUpi=false;
+  try{if(!(await account.upi()))openUpiDialog(true);}catch{/* Not set up on this site: nothing to offer. */}
+}
+function openUpiDialog(onboarding,event){
+  $('upiTitle').textContent=onboarding||$('upiEdit').textContent==='Add'?'Add your UPI ID':'Change your UPI ID';
+  $('upiSkip').textContent=onboarding?'Skip for now':'Cancel';
+  $('upiInput').value='';$('upiError').textContent='';
+  openDialog($('upiDialog'),event);$('upiInput').focus();
+}
+$('upiEdit').onclick=event=>openUpiDialog(false,event);
+$('closeUpi').onclick=()=>$('upiDialog').close();
+$('upiSkip').onclick=()=>$('upiDialog').close();
+$('upiShow').onclick=async()=>{
+  if($('upiShow').textContent==='Hide'){renderUpi({masked:$('upiMasked').dataset.masked});return;}
+  const upi=await busy($('profileDialog'),()=>account.revealUpi(),$('profileError'));
+  if(!upi?.upiId)return;
+  $('upiMasked').textContent=upi.upiId;$('upiShow').textContent='Hide';
+  upiTimer=setTimeout(()=>renderUpi({masked:upi.masked}),30000);
+};
+$('upiRemove').onclick=async()=>{
+  if(await busy($('profileDialog'),async()=>{await account.removeUpi();return true;},$('profileError'))!==true)return;
+  renderUpi(null);$('ledgerStatus').textContent='UPI ID removed.';
+};
+$('upiForm').onsubmit=async event=>{
+  event.preventDefault();
+  const upiId=normalizeUpi($('upiInput').value),problem=upiProblem(upiId);
+  if(problem){$('upiError').textContent=problem;$('upiInput').focus();return;}
+  const saved=await busy($('upiForm'),()=>account.saveUpi(upiId),$('upiError'));
+  if(!saved)return;
+  $('upiInput').value='';$('upiDialog').close();
+  if($('profileDialog').open)renderUpi(saved);
+  $('ledgerStatus').textContent='UPI ID saved. It’s stored encrypted and shown masked.';
+};
+$('upiDialog').addEventListener('close',()=>{$('upiInput').value='';});
+$('profileDialog').addEventListener('close',()=>{
+  renderUpi(null);$('upiMasked').textContent='';
+  if(onboardingUpi&&account?.signedIn)void offerUpi();
+});
 void startAccount();

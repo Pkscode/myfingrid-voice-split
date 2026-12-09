@@ -41,6 +41,9 @@
     },
     "api/profile.js": {
       "maxDuration": 15
+    },
+    "api/upi.js": {
+      "maxDuration": 15
     }
   }
 }

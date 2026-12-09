@@ -86,6 +86,8 @@ Each group has **Recurring expenses** for things like rent, Wi-Fi or a weekly di
 
 Voice Split works without an account. When the site is set up with Clerk, **Sign in** (top right) sends a 6-digit code to your email; Clerk handles the sign-in and session. After signing in you can choose an **@username** (or skip and choose one later in your profile). It is how people can tell you apart in Voice Split, separate from your sign-in email, Splitwise or UPI ID, and it shows beside the member you are adding as. Signing in or out never changes what is saved on your device.
 
+You can also add an optional **UPI ID** (like `username@okaxis`) so people can pay you back in their own UPI app. You can skip it, or add, change, show or remove it later in your profile. It is stored encrypted and shown masked. Voice Split doesn't check that it's yours, never sends or requests money with it, and never marks anything as paid.
+
 ## Speech privacy and device limitations
 
 Browser recognition may send audio to an external service and may need internet access. The app does not record or store audio. Typed transcripts and unsaved drafts stay in page memory; confirmed descriptions and identities stay in this browser’s local storage. Microphone permission normally requires HTTPS or localhost. Unsupported browsers and denied permissions retain typing/manual entry.
