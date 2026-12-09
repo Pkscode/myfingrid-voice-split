@@ -29,7 +29,7 @@ const entry = values => ({ sourceText: '', intent: 'unknown', partyText: null, p
 test('typed: the four Hinglish sentences save the right entries, with the hisaab-clear question', () => {
   const { flow, store } = setup();
   assert.deepEqual(flow.submit('Sharma Traders ko 15,000 ka maal udhaar diya, 15 din baad due'), { preview: true });
-  assert.equal(flow.preview.amountWords, 'pandrah hazaar');
+  assert.equal(flow.preview.amountWords, 'पंद्रह हज़ार');
   assert.equal(flow.preview.due, '23 Dec 2026');
   let request = save(flow, store);
   assert.equal(request.entries[0].dueOn, '2026-12-23');
@@ -57,7 +57,7 @@ test('typed: the four Hinglish sentences save the right entries, with the hisaab
   assert.match(flow.message, /queued for approval\. No money was sent/);
 
   assert.deepEqual(flow.submit('Aaj kitna udhaar baaki hai aur kitna settle hua?'), { summary: 'today' });
-  assert.match(flow.message, /^Aaj ₹23,500 udhaar diya, ₹8,500 wapas aaye \(UPI\)\./);
+  assert.match(flow.message, /^आज ₹23,500 उधार दिया, ₹8,500 वापस आए \(UPI\)।/);
 });
 const pickEntry = e => ({ type: e.type, partyId: e.partyId, amount: e.amount, method: e.method });
 

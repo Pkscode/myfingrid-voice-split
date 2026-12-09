@@ -8,6 +8,7 @@ import { createCollectScreen } from './collect-ui.js';
 import { createPayoutsScreen } from './payouts-ui.js';
 import { PinStore } from './pin.js';
 import { createGstScreen } from './gst-ui.js';
+import { sourceWords } from '../hinglish.js';
 
 // The Business entry dialog: words in, one question at a time, a preview card, then Good to go.
 // app.js owns the microphone and routes Business speech here; this module owns the flow, the AI call and saving.
@@ -36,6 +37,10 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   const isOpen = () => $('khataDialog').open;
   const busy = () => saving || runner.busy;
   const unclear = confidence => confidence === null || !Number.isFinite(confidence) || confidence < 0.65;
+  // Heard Hindi shows in Devanagari; the flow reads the Latin words it was shown for unless the box is edited.
+  let box = { source: '', shown: '' };
+  const showBox = (source, shown = source) => { box = { source, shown }; $('khataWords').value = shown; };
+  const boxText = () => { const value = $('khataWords').value; return value === box.shown ? box.source : sourceWords(value, box.source, box.shown); };
 
   function renderHome() { renderKhataHome(doc, getStore(), today()); collect.renderInbox(); payouts.render(); gst.render(); }
   // After any save: the home, an open ledger and an open collect screen all show the new balances.
@@ -44,7 +49,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   function prepare() {
     runner.cancel(); flow?.close();
     flow = new KhataFlow({ store: getStore() });
-    $('khataWords').value = ''; $('khataAiStatus').textContent = ''; $('khataVoiceStatus').textContent = '';
+    showBox(''); $('khataAiStatus').textContent = ''; $('khataVoiceStatus').textContent = '';
     return flow;
   }
   function open(event) {
@@ -88,7 +93,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
     $('khataContinue').disabled = working;
     $('khataVoice').disabled = working;
   }
-  const side = balance => balance > 0 ? `Lena hai ${money(balance)}` : balance < 0 ? `Dena hai ${money(-balance)}` : 'Clear';
+  const side = balance => balance > 0 ? `लेना है ${money(balance)}` : balance < 0 ? `देना है ${money(-balance)}` : 'Clear';
 
   function handle(action = {}) {
     if (!flow) return;
@@ -101,17 +106,17 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
     render();
   }
   // Words from the microphone (page button or the dialog's own button), with the listening ticket.
-  function hear(text, confidence, ticket, notice = '') {
+  function hear(text, confidence, ticket, notice = '', shown = text) {
     if (!flow || ticket?.generation !== flow.generation) return;
     if (!isOpen()) open();
     const f = flow;
-    f.captureNotice = notice; f.wordsChanged = false; $('khataWords').value = text;
+    f.captureNotice = notice; f.wordsChanged = false; showBox(text, shown);
     void runner.run(f, text, ticket, { uncertain: unclear(confidence), fallback: () => handle(f.receiveSpeech(text, confidence, ticket)) });
   }
   function submitWords() {
     if (!flow || busy()) return;
     stopSpeech(); flow.invalidate();
-    const text = $('khataWords').value.trim();
+    const text = boxText().trim();
     if (!text) { flow.message = 'Say or type an entry first.'; render(); return; }
     const f = flow, ticket = { generation: f.generation, phase: f.phase, revision: f.revision };
     f.wordsChanged = false;
@@ -124,7 +129,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
     try {
       // Tabs share one khata; Web Locks keep two saves from interleaving where the browser supports them.
       await commit(request);
-      f.saved(); $('khataWords').value = ''; refresh();
+      f.saved(); showBox(''); refresh();
     } catch (error) { f.failed(error); }
     finally { saving = false; if (flow === f) render(); }
   }
@@ -144,7 +149,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
     if (!synth || typeof globalThis.SpeechSynthesisUtterance !== 'function') { $('khataStatus').hidden = false; $('khataStatus').textContent = 'Read-aloud is not available in this browser.'; return; }
     synth.cancel();
     const utterance = new globalThis.SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-IN';
+    utterance.lang = /[ऀ-ॿ]/u.test(text) ? 'hi-IN' : 'en-IN';
     synth.speak(utterance);
   }
 
@@ -171,7 +176,7 @@ export function createKhataScreen({ doc, getStore, client, openDialog, today, on
   return {
     get flow() { return flow; }, get busy() { return busy(); }, get isOpen() { return isOpen(); },
     prepare, open, hear, render, renderHome, refresh, cancelAI: () => runner.cancel(),
-    interim(text, ticket) { if (flow && ticket?.generation === flow.generation) $('khataWords').value = text; },
+    interim(text, ticket) { if (flow && ticket?.generation === flow.generation) showBox(text); },
     status(message) { $('khataVoiceStatus').textContent = message; },
     error(message) { if (!flow) return; flow.message = message; if (!isOpen()) open(); render(); },
     discard() { runner.cancel(); if (!isOpen()) { flow?.close(); flow = null; } },

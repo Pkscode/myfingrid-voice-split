@@ -5,7 +5,7 @@ import { rateText } from './gst.js';
 
 // Business screens: the Khata home (totals, Aaj Ka Hisaab, customers and vendors) and one party's ledger.
 const KIND = { customer: 'Customer', vendor: 'Vendor', both: 'Customer & vendor' };
-const DIRECTION = { lena: 'Lena hai', dena: 'Dena hai', clear: 'Settled' };
+const DIRECTION = { lena: 'लेना है', dena: 'देना है', clear: 'Settled' };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const shortDate = date => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 
@@ -81,7 +81,7 @@ export function renderPartyLedger(doc, state, partyId) {
   if (!party) return false;
   $('khataLedgerKind').textContent = `${KIND[party.kind].toUpperCase()} LEDGER`;
   $('khataLedgerHeading').textContent = party.displayName;
-  $('khataLedgerBalance').textContent = party.balance > 0 ? `Lena hai ${money(party.balance)}` : party.balance < 0 ? `Dena hai ${money(-party.balance)}` : 'Hisaab clear · nothing due';
+  $('khataLedgerBalance').textContent = party.balance > 0 ? `लेना है ${money(party.balance)}` : party.balance < 0 ? `देना है ${money(-party.balance)}` : 'Hisaab clear · nothing due';
   const rows = partyLedger(state, partyId);
   $('khataLedgerRows').replaceChildren(...(rows.length ? rows.map(entry => {
     const row = element('li', '', `khata-ledger-row${entry.status === 'void' ? ' void' : ''}`);

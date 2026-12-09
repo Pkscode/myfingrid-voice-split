@@ -65,17 +65,18 @@ export function khataSummary(state, day, { from = day, period = 'today' } = {}) 
 }
 
 const METHOD_WORDS = { cash: 'cash', upi: 'UPI', bank: 'bank', cheque: 'cheque', card: 'card', other: 'other' };
-const WHEN = { today: ['Aaj', 'Today'], yesterday: ['Kal', 'Yesterday'], this_week: ['Is hafte', 'This week'], this_month: ['Is mahine', 'This month'] };
-// A fixed template filled only from the summary numbers; no AI writes this sentence.
-export function summarySentence(summary, language = 'hinglish') {
+const HINDI_METHODS = { cash: 'कैश', upi: 'UPI', bank: 'बैंक', cheque: 'चेक', card: 'कार्ड', other: 'अन्य' };
+const WHEN = { today: ['आज', 'Today'], yesterday: ['कल', 'Yesterday'], this_week: ['इस हफ़्ते', 'This week'], this_month: ['इस महीने', 'This month'] };
+// A fixed template filled only from the summary numbers; no AI writes this sentence. Hindi is written in Devanagari.
+export function summarySentence(summary, language = 'hi') {
   const english = language === 'en', [hi, en] = WHEN[summary.period] ?? WHEN.today;
-  const methods = Object.keys(summary.received.byMethod).map(m => METHOD_WORDS[m] ?? m).join(', ');
+  const methods = Object.keys(summary.received.byMethod).map(m => (english ? METHOD_WORDS : HINDI_METHODS)[m] ?? m).join(', ');
   const via = methods ? ` (${methods})` : '';
   const overdue = summary.overdue.count;
   if (english) return `${en}: ${money(summary.udhaarGiven.amount)} given on credit, ${money(summary.received.amount)} received${via}. ${money(summary.settled.amount)} settled.`
     + `${summary.expenses.amount ? ` Expenses ${money(summary.expenses.amount)}.` : ''} Total to collect ${money(summary.receivable)}; ${overdue} ${overdue === 1 ? 'payment' : 'payments'} overdue.`;
-  return `${hi} ${money(summary.udhaarGiven.amount)} udhaar diya, ${money(summary.received.amount)} wapas aaye${via}. ${money(summary.settled.amount)} settle hua.`
-    + `${summary.expenses.amount ? ` Kharcha ${money(summary.expenses.amount)}.` : ''} Kul baaki ${money(summary.receivable)}; ${overdue} payment overdue.`;
+  return `${hi} ${money(summary.udhaarGiven.amount)} उधार दिया, ${money(summary.received.amount)} वापस आए${via}। ${money(summary.settled.amount)} सेटल हुआ।`
+    + `${summary.expenses.amount ? ` खर्चा ${money(summary.expenses.amount)}।` : ''} कुल बाकी ${money(summary.receivable)}; ${overdue} पेमेंट ओवरड्यू।`;
 }
 
 // Khata home list: overdue first (oldest due date first), then due within a week, then the largest balances.

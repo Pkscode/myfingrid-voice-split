@@ -1,5 +1,5 @@
 import {VoiceFlow,advance,begin} from './conversation.js';
-import {clean, isCancel, isConfirm, isBalanceQuery, isMultiExpenseCommand, isSelfReference, participantNames, mentionedGroups, matchMember, normalizedName, prompt, selfNamed} from './language.js';
+import {clean, isCancel, isConfirm, isBalanceQuery, isMultiExpenseCommand, isSelfReference, participantNames, mentionedGroups, matchMember, normalizedName, prompt, selfNamed, inHindi} from './language.js';
 import {addMemberNames} from './member-entry.js';
 import {commitGroup,commitMembers,commitDraft} from './domain.js';
 import {parseMoney} from './numbers.js';
@@ -138,17 +138,17 @@ export function workspaceIntent(text){
 const NEW_GROUP='new-group',EXPENSE_ROUTES=['expense','aiExpense','aiBatch'];
 const confirmations={group:/^(?:confirm group|group save karo|ग्रुप सेव करो)$/iu,members:/^(?:confirm members|members save karo|सदस्य सेव करो)$/iu};
 const words={
-  welcome:['What would you like to do? Create a group, add members, add an expense or check balances.','क्या करना है? ग्रुप बनाएं, सदस्य जोड़ें, खर्च जोड़ें या बैलेंस देखें।','Kya karna hai? Group banaiye, members ya kharcha add kariye, ya balance dekhiye.'],
-  groupName:['What should the group be called?','ग्रुप का नाम क्या रखें?','Group ka naam kya rakhein?'],
-  members:['Who should be added? Say full names separated by “and”.','किसे जोड़ना है? पूरे नाम बोलें।','Kisko add karna hai? Poore naam boliye.'],
-  group:['Which group?','कौन सा ग्रुप?','Kaunsa group?'],
-  groupOrNew:['Which group? Or choose New group.','कौन सा ग्रुप? या नया ग्रुप (New group) चुनें।','Kaunsa group? Ya New group chuniye.'],
-  review:['Review the group and names, then confirm.','ग्रुप और नाम जांचें, फिर पुष्टि करें।','Group aur naam jaanchiye, phir confirm kariye.'],
-  unknown:['Say a group name from the list, or type it.','सूची से ग्रुप का नाम बोलें या लिखें।','List se group ka naam boliye ya type kariye.']
+  welcome:['What would you like to do? Create a group, add members, add an expense or check balances.','क्या करना है? ग्रुप बनाएं, सदस्य जोड़ें, खर्च जोड़ें या बैलेंस देखें।'],
+  groupName:['What should the group be called?','ग्रुप का नाम क्या रखें?'],
+  members:['Who should be added? Say full names separated by “and”.','किसे जोड़ना है? पूरे नाम बोलें।'],
+  group:['Which group?','कौन सा ग्रुप?'],
+  groupOrNew:['Which group? Or choose New group.','कौन सा ग्रुप? या नया ग्रुप (New group) चुनें।'],
+  review:['Review the group and names, then confirm.','ग्रुप और नाम जांचें, फिर पुष्टि करें।'],
+  unknown:['Say a group name from the list, or type it.','सूची से ग्रुप का नाम बोलें या लिखें।']
 };
 export class WorkspaceFlow extends VoiceFlow {
   constructor(options){super(options);this.ledger=options.state;this.contextGroup=Boolean(options.contextGroup);this.mode=options.expense?'expense':'route';this.operation=null;this.actionField=null;this.actionChoices=[];if(this.mode==='route'){this.phase='entry';this.say('welcome');}}
-  say(key){this.message=words[key][this.language==='hi'?1:this.language==='hinglish'?2:0];}
+  say(key){this.message=words[key][inHindi(this.language)?1:0];}
   get dirty(){return Boolean(this.batch||this.operation)||super.dirty;}
   get choices(){return this.mode==='expense'?super.choices:this.actionChoices;}
   get workspaceAction(){return this.operation;}
@@ -286,7 +286,7 @@ export class WorkspaceFlow extends VoiceFlow {
       return this.submit(edited);
     }
     this.pending=null;if(this.actorId)this.actors.set(this.groupId,this.actorId);
-    this.message=pending.ai?pending.message:this.mode==='expense'?prompt('preview',this.language):words.review[this.language==='hi'?1:this.language==='hinglish'?2:0];
+    this.message=pending.ai?pending.message:this.mode==='expense'?prompt('preview',this.language):words.review[inHindi(this.language)?1:0];
     return this.phase!=='preview'?{}:this.mode==='expense'?{preview:true}:{workspacePreview:true};
   }
   confirmPreview(text){

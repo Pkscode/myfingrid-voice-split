@@ -1,6 +1,8 @@
 export const locales = { en: 'en-IN', hi: 'hi-IN', hinglish: 'hi-IN', auto: 'hi-IN' };
 export const clean = text => String(text).normalize('NFKC').toLowerCase().replace(/[।.!?]+$/u, '').replace(/\s+/g, ' ').trim();
 export const digits = text => String(text).replace(/[०-९]/g, n => String(n.charCodeAt(0) - 0x966));
+// Hindi is always written in Devanagari (owner request, 9 December 2026): Hindi and Hinglish sessions use the same wording.
+export const inHindi = language => language === 'hi' || language === 'hinglish';
 export const memberName = member => member.id === 'you' ? 'Guest member' : member.name;
 const names = { 'राहुल शर्मा':'rahul sharma','राहुल सिंह':'rahul singh','राहुल':'rahul','प्रिया':'priya','आशा':'asha','कबीर':'kabir','मीरा':'meera','देव':'dev','अतिथि':'guest member','गेस्ट':'guest member' };
 export function normalizedName(text) { const value=clean(text); return names[value] || value; }
@@ -26,7 +28,7 @@ export function matchMember(text, group, actorId = null) {
   const exact=group.members.filter(m=>normalizedName(memberName(m))===value || (m.id==='you' && /^(?:guest|guest member)$/.test(value)));
   return exact.length?exact:group.members.filter(m=>normalizedName(memberName(m)).split(' ').includes(value));
 }
-export const groupAliases = { flat:['flatmates','फ्लैटमेट्स','flatmates group'],trip:['goa weekend','गोवा वीकेंड','गोवा वीकेंड ग्रुप'],studio:['studio partners','स्टूडियो पार्टनर्स'] };
+export const groupAliases = { flat:['flatmates','फ्लैटमेट्स'],trip:['goa weekend','गोवा वीकेंड'],studio:['studio partners','स्टूडियो पार्टनर्स'] };
 export function mentionedGroups(text,groups) {
   const value=clean(text);
   return groups.filter(g=>(groupAliases[g.id] || [g.name]).some(alias=>{const literal=clean(alias).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp('(?:^|[^\\p{L}\\p{N}])'+literal+'(?=$|[^\\p{L}\\p{N}])','u').test(value);}));
@@ -37,42 +39,42 @@ export const isAccept = text => /^(?:use these words|इन शब्दों �
 // “I owe 200” and “owe 300 each” describe a split, not a balance question.
 export const isBalanceQuery = text => /\b(?:owe|owed|balances?|hisab|hisaab|bakaya)\b|बकाया|हिसाब|कितना (?:देना|लेना)|kitna (?:dena|lena)/iu.test(text) && !/\bowe\s+(?:₹\s*|rs\.?\s*|inr\s*)?\d|\bowe\b[^.?!।]*\beach\b|\bowe\s+(?:the\s+)?(?:rest|remaining|remainder)\b/iu.test(text);
 const prompts = {
- identity:["Who’s adding this expense?",'यह खर्च कौन जोड़ रहा है?','Yeh kharcha kaun jod raha hai?'],
- entry:['Describe an expense, ask for balances, or use the manual form.','खर्च बताएं, बकाया पूछें, या फॉर्म भरें।','Kharcha bataiye, balance poochhiye, ya form bhariye.'],
- group:['Which group is this for?','यह किस ग्रुप का खर्च है?','Yeh kis group ka kharcha hai?'],
- amount:['What is the total amount in rupees?','कुल कितने रुपये हुए?','Kul kitne rupaye hue?'],
- description:['What was the expense for?','खर्च किस चीज़ का था?','Kharcha kis cheez ka tha?'],
- payer:['Who paid? Choose or say one full name.','पैसे किसने दिए? पूरा नाम बताएं।','Paise kisne diye? Poora naam bataiye.'],
- member:['Which member did you mean? Choose a full name.','कौन सा सदस्य? पूरा नाम चुनें।','Kaun sa member? Poora naam chuniye.'],
- participants:['Who should share this expense? Say names or everyone.','किन लोगों में बांटना है? नाम या सब लोग बोलें।','Kin logon mein baantna hai? Naam ya sab log boliye.'],
- method:['Should this be split equally?','क्या बराबर बांटना है?','Kya barabar baantna hai?'],
- unequal:['How should it be split? Say each name with their part.','कैसे बांटना है? हर नाम के साथ उसका हिस्सा बोलें।','Kaise baantna hai? Har naam ke saath uska hissa boliye.'],
- unequal_exact:['How much does each person owe? Say each name with an amount.','हर व्यक्ति को कितना देना है? हर नाम के साथ रकम बोलें।','Har kisi ko kitna dena hai? Har naam ke saath rakam boliye.'],
- unequal_percent:['What percentage does each person pay?','हर व्यक्ति कितना प्रतिशत देगा?','Har koi kitna percent dega?'],
- unequal_shares:['How many shares does each person take?','हर व्यक्ति के कितने हिस्से हैं?','Har kisi ke kitne hisse hain?'],
- date:['Which date? Enter or say YYYY-MM-DD, or use the date field.','कौन सी तारीख? YYYY-MM-DD बताएं या तारीख का फील्ड भरें।','Kaun si tareekh? YYYY-MM-DD bataiye ya date field bhariye.'],
- repair:['Please clarify the expense, or edit the manual form.','कृपया खर्च स्पष्ट करें या फॉर्म में सुधार करें।','Kharcha saaf bataiye ya form mein sudhaar kariye.'],
- preview:['Review the identities and shares. Say “confirm expense” to save, or cancel.','नाम और हिस्से जांचें। बचाने के लिए “खर्च सेव करो” बोलें, या रद्द करें।','Naam aur shares jaanchiye. Save karne ke liye “kharcha save karo” boliye, ya cancel kariye.'],
- review:['Check the words below and edit any mistakes. Tap “Good to go” to continue. Nothing is saved yet.','नीचे लिखे शब्द जांचें और गलतियां सुधारें। आगे बढ़ने के लिए “Good to go” चुनें। अभी कुछ सेव नहीं हुआ है।','Neeche likhe shabd jaanchiye aur galtiyan sudhariye. Aage badhne ke liye “Good to go” chuniye. Abhi kuch save nahi hua hai.'],
- unsupported:['How should it be split? Say who owes what, for example “Amit owes 500 and Neha owes the rest”, or say equally.','कैसे बांटना है? बताएं किसे कितना देना है, जैसे “अमित 500 देगा, बाकी नेहा देगी”, या बराबर बोलें।','Kaise baantna hai? Bataiye kise kitna dena hai, jaise “Amit 500 dega, baaki Neha degi”, ya barabar boliye.'],
- split:['The split does not add up. Choose a fix, or say the amounts again.','हिस्से कुल से मेल नहीं खाते। कोई विकल्प चुनें या रकम दोबारा बोलें।','Hisse total se match nahi karte. Koi option chuniye ya amount dobara boliye.'],
- cancelled:['Entry cancelled. Nothing was saved.','खर्च रद्द हुआ। कुछ सेव नहीं हुआ।','Kharcha cancel hua. Kuch save nahi hua.'],
- saving:['Saving on this device…','इस डिवाइस पर सेव हो रहा है…','Is device par save ho raha hai…'],
- saved:['Expense saved on this device.','खर्च इस डिवाइस पर सेव हुआ।','Kharcha is device par save hua.'],
- failed:['Could not save. Your preview is kept.','सेव नहीं हुआ। आपका प्रीव्यू सुरक्षित है।','Save nahi hua. Aapka preview yahin hai.'],
- finish:['Finish or cancel this draft before changing identity, group or starting another entry.','पहले यह खर्च पूरा करें या रद्द करें। फिर सदस्य या ग्रुप बदलें।','Pehle yeh kharcha poora kariye ya cancel kariye. Phir member ya group badaliye.'],
- early:['Nothing can be saved before a complete preview.','पूरा प्रीव्यू बनने से पहले सेव नहीं होगा।','Poora preview banne se pehle save nahi hoga.'],
- speechError:['Voice stopped. Your draft is kept; retry or type.','आवाज़ रुक गई। खर्च सुरक्षित है; दोबारा बोलें या टाइप करें।','Voice ruk gayi. Draft yahin hai; dobara boliye ya type kariye.'],
+ identity:["Who’s adding this expense?",'यह खर्च कौन जोड़ रहा है?'],
+ entry:['Describe an expense, ask for balances, or use the manual form.','खर्च बताएं, बकाया पूछें, या फॉर्म भरें।'],
+ group:['Which group is this for?','यह किस ग्रुप का खर्च है?'],
+ amount:['What is the total amount in rupees?','कुल कितने रुपये हुए?'],
+ description:['What was the expense for?','खर्च किस चीज़ का था?'],
+ payer:['Who paid? Choose or say one full name.','पैसे किसने दिए? पूरा नाम बताएं।'],
+ member:['Which member did you mean? Choose a full name.','कौन सा सदस्य? पूरा नाम चुनें।'],
+ participants:['Who should share this expense? Say names or everyone.','किन लोगों में बांटना है? नाम या सब लोग बोलें।'],
+ method:['Should this be split equally?','क्या बराबर बांटना है?'],
+ unequal:['How should it be split? Say each name with their part.','कैसे बांटना है? हर नाम के साथ उसका हिस्सा बोलें।'],
+ unequal_exact:['How much does each person owe? Say each name with an amount.','हर व्यक्ति को कितना देना है? हर नाम के साथ रकम बोलें।'],
+ unequal_percent:['What percentage does each person pay?','हर व्यक्ति कितना प्रतिशत देगा?'],
+ unequal_shares:['How many shares does each person take?','हर व्यक्ति के कितने हिस्से हैं?'],
+ date:['Which date? Enter or say YYYY-MM-DD, or use the date field.','कौन सी तारीख? YYYY-MM-DD बताएं या तारीख का फील्ड भरें।'],
+ repair:['Please clarify the expense, or edit the manual form.','कृपया खर्च स्पष्ट करें या फॉर्म में सुधार करें।'],
+ preview:['Review the identities and shares. Say “confirm expense” to save, or cancel.','नाम और हिस्से जांचें। बचाने के लिए “खर्च सेव करो” बोलें, या रद्द करें।'],
+ review:['Check the words below and edit any mistakes. Tap “Good to go” to continue. Nothing is saved yet.','नीचे लिखे शब्द जांचें और गलतियां सुधारें। आगे बढ़ने के लिए “Good to go” चुनें। अभी कुछ सेव नहीं हुआ है।'],
+ unsupported:['How should it be split? Say who owes what, for example “Amit owes 500 and Neha owes the rest”, or say equally.','कैसे बांटना है? बताएं किसे कितना देना है, जैसे “अमित 500 देगा, बाकी नेहा देगी”, या बराबर बोलें।'],
+ split:['The split does not add up. Choose a fix, or say the amounts again.','हिस्से कुल से मेल नहीं खाते। कोई विकल्प चुनें या रकम दोबारा बोलें।'],
+ cancelled:['Entry cancelled. Nothing was saved.','खर्च रद्द हुआ। कुछ सेव नहीं हुआ।'],
+ saving:['Saving on this device…','इस डिवाइस पर सेव हो रहा है…'],
+ saved:['Expense saved on this device.','खर्च इस डिवाइस पर सेव हुआ।'],
+ failed:['Could not save. Your preview is kept.','सेव नहीं हुआ। आपका प्रीव्यू सुरक्षित है।'],
+ finish:['Finish or cancel this draft before changing identity, group or starting another entry.','पहले यह खर्च पूरा करें या रद्द करें। फिर सदस्य या ग्रुप बदलें।'],
+ early:['Nothing can be saved before a complete preview.','पूरा प्रीव्यू बनने से पहले सेव नहीं होगा।'],
+ speechError:['Voice stopped. Your draft is kept; retry or type.','आवाज़ रुक गई। खर्च सुरक्षित है; दोबारा बोलें या टाइप करें।'],
 };
-export function prompt(code,language='en') { return prompts[code]?.[language==='hi'?1:language==='hinglish'?2:0] || prompts.repair[0]; }
+export function prompt(code,language='en') { return prompts[code]?.[inHindi(language)?1:0] || prompts.repair[0]; }
 export function previewText(draft,groups,language='en') {
   const group=groups.find(g=>g.id===draft.groupId),name=id=>id?memberName(group.members.find(m=>m.id===id)):'not recorded';
-  const labels=language==='hi'?['ग्रुप','खर्च','कुल','जोड़ने वाले','पैसे देने वाले']:language==='hinglish'?['Group','Kharcha','Total','Jodne wale','Paise dene wale']:['Group','Expense','Total','Added by','Paid by'];
-  const split=splitLabel(draft.split?.method||'equal',language),tip=draft._tip&&draft._base?` (${language==='hi'?'टिप सहित':language==='hinglish'?'tip ke saath':'includes'} ₹${((draft.amount-draft._base)/100).toFixed(2)}${language==='en'?' tip':''})`:'';
-  return `${labels[0]}: ${group.name}. ${labels[1]}: ${draft.description}. ${labels[2]}: ₹${(draft.amount/100).toFixed(2)}${tip}. ${draft.editId?(language==='hi'?'सुधारने वाले':language==='hinglish'?'Sudhaarne wale':'Correcting by'):labels[3]}: ${name(draft.actorId)}. ${labels[4]}: ${name(draft.paidById)}. ${split}. ${draft.date}.`;
+  const labels=inHindi(language)?['ग्रुप','खर्च','कुल','जोड़ने वाले','पैसे देने वाले']:['Group','Expense','Total','Added by','Paid by'];
+  const split=splitLabel(draft.split?.method||'equal',language),tip=draft._tip&&draft._base?` (${inHindi(language)?'टिप सहित':'includes'} ₹${((draft.amount-draft._base)/100).toFixed(2)}${inHindi(language)?'':' tip'})`:'';
+  return `${labels[0]}: ${group.name}. ${labels[1]}: ${draft.description}. ${labels[2]}: ₹${(draft.amount/100).toFixed(2)}${tip}. ${draft.editId?(inHindi(language)?'सुधारने वाले':'Correcting by'):labels[3]}: ${name(draft.actorId)}. ${labels[4]}: ${name(draft.paidById)}. ${split}. ${draft.date}.`;
 }
-const SPLIT_LABELS={equal:['Split equally','बराबर बंटवारा','Barabar batwara'],exact:['Exact amounts','तय रकम','Tay rakam'],percent:['Split by percentage','प्रतिशत से बंटवारा','Percentage se batwara'],shares:['Split by shares','हिस्सों से बंटवारा','Hisson se batwara']};
-export function splitLabel(method,language='en'){return (SPLIT_LABELS[method]||SPLIT_LABELS.equal)[language==='hi'?1:language==='hinglish'?2:0];
+const SPLIT_LABELS={equal:['Split equally','बराबर बंटवारा'],exact:['Exact amounts','तय रकम'],percent:['Split by percentage','प्रतिशत से बंटवारा'],shares:['Split by shares','हिस्सों से बंटवारा']};
+export function splitLabel(method,language='en'){return (SPLIT_LABELS[method]||SPLIT_LABELS.equal)[inHindi(language)?1:0];
 }
 
 export function isMultiExpenseCommand(text){

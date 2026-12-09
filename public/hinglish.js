@@ -1,4 +1,4 @@
-import {digits} from './language.js';
+import {digits, inHindi} from './language.js';
 import {hindiNumberRoman, numericAmounts} from './numbers.js';
 const words={...hindiNumberRoman,
   ग्रुप:'group',समूह:'group',बनाओ:'banao',बनाएं:'banaiye',नाम:'naam',का:'ka',जोड़ो:'jodo',जोड़ें:'jodiye',खोलो:'kholo',दिखाओ:'dikhao',में:'mein',सदस्य:'members',गोवा:'Goa',
@@ -32,9 +32,9 @@ export function toHinglish(text){
   return numericAmounts(romanize(text));
 }
 
-// The other way, for the “हिंदी” line under your words: Latin letters to Devanagari. Common Hinglish words come from
-// this list; any other word (mostly names) is spelled letter by letter, so it can be approximate. Display only: the
-// app still reads the Latin words, and nothing here changes what is parsed or saved.
+// The other way, so Hindi is shown in Devanagari: Latin letters to Devanagari. Common Hinglish and English loanwords come
+// from this list; any other word (mostly names) is spelled letter by letter, so it can be approximate. Display only:
+// the app still reads the Latin words, and nothing here changes what is parsed or saved.
 // shortcut: a word list plus phonetic rules, not a transliteration model; widen the list when a common word reads badly.
 const hindiWords=Object.fromEntries(`main:मैं mai:मैं maine:मैंने mene:मैंने mera:मेरा mere:मेरे meri:मेरी mujhe:मुझे hum:हम ham:हम humne:हमने hamne:हमने
 abhi:अभी ab:अब aaj:आज kal:कल ek:एक do:दो teen:तीन char:चार chaar:चार trip:ट्रिप tour:टूर per:पर par:पर pe:पे ja:जा jaa:जा
@@ -49,7 +49,14 @@ member:मेंबर members:मेंबर्स sau:सौ hazaar:हज़
 apna:अपना apne:अपने gaye:गए gaya:गया gayi:गई hoga:होगा honge:होंगे usme:उसमें usmein:उसमें isme:इसमें bhi:भी toh:तो nahi:नहीं
 haan:हाँ kitna:कितना dena:देना lena:लेना dega:देगा degi:देगी baaki:बाकी baki:बाकी hissa:हिस्सा hisse:हिस्से wala:वाला wale:वाले
 equally:बराबर expense:खर्च Rahul:राहुल Priya:प्रिया Sharma:शर्मा Singh:सिंह Asha:आशा Kabir:कबीर Meera:मीरा Dev:देव Goa:गोवा
-Piyush:पीयूष Tyagi:त्यागी Sahu:साहू Guwahati:गुवाहाटी Bengaluru:बेंगलुरु Mumbai:मुंबई Delhi:दिल्ली Manali:मनाली Amit:अमित Neha:नेहा`
+Piyush:पीयूष Tyagi:त्यागी Sahu:साहू Guwahati:गुवाहाटी Bengaluru:बेंगलुरु Mumbai:मुंबई Delhi:दिल्ली Manali:मनाली Amit:अमित Neha:नेहा
+maal:माल udhaar:उधार udhar:उधार jama:जमा wapas:वापस din:दिन baad:बाद tak:तक hafte:हफ़्ते mahine:महीने aaye:आए aaya:आया mile:मिले
+mila:मिला liya:लिया liye:लिए bhej:भेज bheja:भेजा settle:सेटल due:ड्यू payment:पेमेंट cash:कैश bank:बैंक card:कार्ड cheque:चेक
+traders:ट्रेडर्स trader:ट्रेडर stores:स्टोर्स store:स्टोर distributor:डिस्ट्रीब्यूटर distributors:डिस्ट्रीब्यूटर्स transport:ट्रांसपोर्ट
+supplier:सप्लायर customer:कस्टमर vendor:वेंडर stock:स्टॉक discount:डिस्काउंट end:एंड kirana:किराना tickets:टिकट्स movie:मूवी
+coffee:कॉफ़ी party:पार्टी rent:रेंट online:ऑनलाइन share:शेयर shares:शेयर्स percent:परसेंट save:सेव cancel:कैंसल confirm:कन्फ़र्म
+Ramesh:रमेश Mohan:मोहन Naveen:नवीन Pooja:पूजा Raju:राजू Bala:बाला Kumar:कुमार flatmates:फ्लैटमेट्स weekend:वीकेंड studio:स्टूडियो
+partners:पार्टनर्स demo:डेमो guest:गेस्ट`
   .split(/\s+/u).map(pair=>{const [latin,hindi]=pair.split(':');return [latin.toLowerCase(),hindi];}));
 const latinConsonants=[['chh','छ'],['kh','ख'],['gh','घ'],['ch','च'],['jh','झ'],['th','थ'],['dh','ध'],['ph','फ'],['bh','भ'],['sh','श'],['k','क'],['g','ग'],['c','क'],['j','ज'],['t','त'],['d','द'],['n','न'],['p','प'],['b','ब'],['m','म'],['y','य'],['r','र'],['l','ल'],['v','व'],['w','व'],['s','स'],['h','ह'],['f','फ़'],['z','ज़'],['q','क़'],['x','क्स']];
 const latinVowels=[['aa','आ','ा'],['ai','ऐ','ै'],['au','औ','ौ'],['ee','ई','ी'],['ii','ई','ी'],['oo','ऊ','ू'],['ou','औ','ौ'],['a','अ',''],['i','इ','ि'],['u','उ','ु'],['e','ए','े'],['o','ओ','ो']];
@@ -58,6 +65,8 @@ function hindiWord(word,previous){
   const lower=word.toLowerCase();
   // “jo ki”, “yani ki”: the conjunction कि, not the possessive की.
   if(lower==='ki'&&/^(?:jo|yani|yaani|matlab|kyunki|taaki)$/iu.test(previous))return 'कि';
+  // “Rahul aur me”: the speaker मैं, not the postposition में.
+  if(lower==='me'&&/^(?:aur|and)$/iu.test(previous))return 'मैं';
   if(hindiWords[lower])return hindiWords[lower];
   let out='',i=0,afterConsonant=false;
   while(i<lower.length){
@@ -79,5 +88,25 @@ function hindiWord(word,previous){
 }
 export function toDevanagari(text){
   let previous='';
-  return String(text).normalize('NFC').replace(/[A-Za-z]+/gu,word=>{const hindi=hindiWord(word,previous);previous=word;return hindi;}).replace(/\.(?!\d)/gu,'।');
+  // Capitals such as UPI or GST stay as written.
+  return String(text).normalize('NFC').replace(/[A-Za-z]+/gu,word=>{const hindi=word.length>1&&word===word.toUpperCase()?word:hindiWord(word,previous);previous=word;return hindi;}).replace(/\.(?!\d)/gu,'।');
+}
+// Hindi is shown in Devanagari (owner request, 9 December 2026). The browser's own Devanagari is kept when it heard
+// Hindi; Latin words are converted. The app keeps reading the Latin words, so names keep their spelling.
+const DEVANAGARI=/[\u0900-\u0963\u0971-\u097f]/u;
+export function shownWords(text,language,heard=''){
+  if(!inHindi(language))return String(text);
+  return toDevanagari(DEVANAGARI.test(heard)?numericAmounts(String(heard)):text);
+}
+// Words edited in Devanagari go back to the Latin words they were shown for; new Devanagari words are left for
+// prepareWords to romanize, as typed Hindi always was.
+export function sourceWords(edited,source,shown=toDevanagari(source)){
+  const value=String(edited).normalize('NFC');if(!DEVANAGARI.test(value)||!source)return value;
+  const bare=word=>word.replace(/^["“'(]+/u,'').replace(/[,.;:!?।"”')]+$/u,'');
+  const latin=String(source).split(/\s+/u).filter(Boolean),seen=String(shown).normalize('NFC').split(/\s+/u).filter(Boolean),back=new Map();
+  // A capitalised spelling wins, so “Asha” the name is not lost to “asha” the word.
+  const keep=(key,word)=>{const old=back.get(key);if(key&&(!old||!/^\p{Lu}/u.test(old)&&/^\p{Lu}/u.test(word)))back.set(key,word);};
+  if(latin.length===seen.length)latin.forEach((word,i)=>keep(bare(seen[i]),bare(word)));
+  for(const word of latin)keep(bare(toDevanagari(word)),bare(word));
+  return value.replace(/[\u0900-\u0963\u0971-\u097f]+/gu,word=>back.get(word)??word).replace(/।(?!\d)/gu,'.');
 }

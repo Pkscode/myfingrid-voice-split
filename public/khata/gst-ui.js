@@ -18,7 +18,7 @@ export function createGstScreen({ doc, getStore, openDialog, today, commit, onCh
     const day = today(), s = gstSummary(state.entries, `${day.slice(0, 8)}01`, day);
     const parts = t => `${money(t.cgst + t.sgst + t.igst)} · CGST ${money(t.cgst)} · SGST ${money(t.sgst)} · IGST ${money(t.igst)}`;
     const line = (t, what) => t.count ? `${t.count} ${what} · taxable ${money(t.taxable)}` : 'None yet';
-    const rows = [['Sales on udhaar', line(s.sales, s.sales.count === 1 ? 'entry' : 'entries')], ['GST on sales', s.sales.count ? parts(s.sales) : '—'],
+    const rows = [['Sales on उधार', line(s.sales, s.sales.count === 1 ? 'entry' : 'entries')], ['GST on sales', s.sales.count ? parts(s.sales) : '—'],
       ['Purchases and expenses', line(s.purchases, s.purchases.count === 1 ? 'entry' : 'entries')], ['GST on purchases', s.purchases.count ? parts(s.purchases) : '—']];
     $('gstSummary').replaceChildren(...rows.flatMap(([label, value]) => {
       const dt = doc.createElement('dt'), dd = doc.createElement('dd');

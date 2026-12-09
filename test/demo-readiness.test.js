@@ -40,15 +40,15 @@ async function deliver(store, event, at = SECONDS) {
 
 test('A1 Business: realistic Hinglish transcripts preview the right entry, party and exact amount', () => {
   const cases = [
-    ['Sharma Traders ko 15,000 ka maal udhaar diya', 'Udhaar diya', 'Sharma Traders', 1_500_000],
-    ['Sharma ji ko 15 hazaar udhaar diya', 'Udhaar diya', 'Sharma Traders', 1_500_000], // “Sharma” is a saved alias
-    ['Ramesh se 4.5k UPI jama', 'Jama', 'Ramesh', 450_000],
-    ['Ramesh se 4.5 hazaar UPI jama', 'Jama', 'Ramesh', 450_000],
-    ['Ramesh se 4,500 UPI pe aaye', 'Jama', 'Ramesh', 450_000],
-    ['Ramesh se dedh hazaar aaye', 'Jama', 'Ramesh', 150_000],
-    ['umm Sharma traders ko pandrah hazaar ka maal udhaar', 'Udhaar diya', 'Sharma Traders', 1_500_000], // filler word
-    ['accha Ramesh se 500 aaye', 'Jama', 'Ramesh', 50_000],
-    ['Sharma Traders ko 15,000.50 ka maal udhaar diya', 'Udhaar diya', 'Sharma Traders', 1_500_050],
+    ['Sharma Traders ko 15,000 ka maal udhaar diya', 'उधार दिया', 'Sharma Traders', 1_500_000],
+    ['Sharma ji ko 15 hazaar udhaar diya', 'उधार दिया', 'Sharma Traders', 1_500_000], // “Sharma” is a saved alias
+    ['Ramesh se 4.5k UPI jama', 'जमा', 'Ramesh', 450_000],
+    ['Ramesh se 4.5 hazaar UPI jama', 'जमा', 'Ramesh', 450_000],
+    ['Ramesh se 4,500 UPI pe aaye', 'जमा', 'Ramesh', 450_000],
+    ['Ramesh se dedh hazaar aaye', 'जमा', 'Ramesh', 150_000],
+    ['umm Sharma traders ko pandrah hazaar ka maal udhaar', 'उधार दिया', 'Sharma Traders', 1_500_000], // filler word
+    ['accha Ramesh se 500 aaye', 'जमा', 'Ramesh', 50_000],
+    ['Sharma Traders ko 15,000.50 ka maal udhaar diya', 'उधार दिया', 'Sharma Traders', 1_500_050],
     ['Transport wale ko 1,200 cash diya', 'Expense', 'Raju Transport', 120_000],
     ['120 ka chai kharcha', 'Expense', null, 12_000],
     ['Distributor ko 25,000 settle karna hai', 'Payout queued', 'ABC Distributors', 2_500_000],

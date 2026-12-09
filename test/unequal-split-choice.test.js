@@ -20,7 +20,7 @@ function atSplitQuestion(people = 'Piyush aur Tyagi', language = 'hinglish') {
 }
 
 test('the split question offers every way to split, in the speaker’s language', () => {
-  assert.deepEqual(atSplitQuestion().choices.map(c => c.label), ['Barabar baanto', 'Alag-alag rakam', 'Percentage se', 'Hisson se']);
+  assert.deepEqual(atSplitQuestion().choices.map(c => c.label), ['बराबर बांटो', 'अलग-अलग रकम', 'प्रतिशत से', 'हिस्सों से']);
   assert.deepEqual(atSplitQuestion('Piyush and Tyagi', 'en').choices.map(c => c.label), ['Split equally', 'Unequal amounts', 'By percentage', 'By shares']);
 });
 
@@ -28,8 +28,8 @@ test('reported case: Unequal amounts → “Tyagi 200, Piyush 300” → exact p
   const f = atSplitQuestion();
   f.choose('__method:exact');
   assert.equal(f.session.field, 'unequal');
-  assert.equal(f.message, 'Har kisi ko kitna dena hai? Har naam ke saath rakam boliye.');
-  assert.equal(f.detail, 'Jaise “Tyagi ₹200, Piyush baaki”.', 'an example with this expense’s people, the payer last');
+  assert.equal(f.message, 'हर व्यक्ति को कितना देना है? हर नाम के साथ रकम बोलें।');
+  assert.equal(f.detail, 'जैसे “Tyagi ₹200, Piyush बाकी”.', 'an example with this expense’s people, the payer last');
   assert.deepEqual(f.choices.map(c => c.value), ['equally', '__method:percent', '__method:shares'], 'other ways stay one tap away');
   assert.deepEqual(f.submit('Tyagi 200, Piyush 300'), { preview: true });
   assert.deepEqual(shares(f.session.draft), { piyush: 30000, tyagi: 20000 });
@@ -60,7 +60,7 @@ test('an unclear reply asks again with the example; amounts that don’t add up 
   f.choose('__method:exact');
   assert.deepEqual(f.submit('hmm pata nahi'), {});
   assert.equal(f.session.field, 'unequal');
-  assert.equal(f.detail, 'Har naam ke saath uska hissa boliye. Jaise “Tyagi ₹150, Neha ₹50, Piyush baaki”.');
+  assert.equal(f.detail, 'हर नाम के साथ उसका हिस्सा बोलें। जैसे “Tyagi ₹150, Neha ₹50, Piyush बाकी”.');
   const g = atSplitQuestion();
   g.choose('__method:exact');
   g.submit('Tyagi 200, Piyush 200');

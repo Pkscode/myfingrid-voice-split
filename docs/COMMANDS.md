@@ -18,7 +18,7 @@ Hinglish:
 Mixed script:
 > Rahul Sharma paid ₹९०० for खाना. Split equally between राहुल शर्मा, Rahul Singh and me.
 
-All yield ₹900, paid by Rahul Sharma, with Rahul Sharma/Rahul Singh/Priya sharing ₹300. Priya remains the speaker and creator. Typed descriptions keep their original script; spoken Hindi uses the Latin display described above. A spoken “Rahul” requires choosing Sharma or Singh; unknown people must be explicitly resolved to a member, never silently replaced.
+All yield ₹900, paid by Rahul Sharma, with Rahul Sharma/Rahul Singh/Priya sharing ₹300. Priya remains the speaker and creator. Typed descriptions keep their original script; spoken Hindi is shown in Devanagari (see “Hindi in Devanagari” below). A spoken “Rahul” requires choosing Sharma or Singh; unknown people must be explicitly resolved to a member, never silently replaced.
 
 ## Natural wording
 
@@ -141,7 +141,7 @@ This previews a new group **Guwahati Trip** with Sahu and Tyagi, and its first e
 - The payer can come after the amount: “… jo ki Sahu ne kiya”, “… jo maine diya”, “2000 rupaye maine diye”.
 - English works too: “I'm going on a trip to Goa with Rahul and Priya, create a new group. I, Asha, paid 3000 rupees for the hotel.”
 
-While you speak, the words appear under the page heading as you say them, with a **हिंदी** line in Devanagari. The same Hindi line shows under **Your words** and in **How your words were read**. It is for reading only: common words come from a word list and other words (mostly names) are spelled letter by letter, so a name can look slightly off (Chandni → चंद्नी). The app always works from the Latin words.
+While you speak, the words appear under the page heading as you say them. Hindi words are shown in Devanagari; English words get a **हिंदी** line under them, for reading only.
 
 ### Named payer without another identity question
 
@@ -244,3 +244,14 @@ First turn GST on: Khata home → **GST settings & summary** → **Use demo GSTI
 | … HSN 12345 | "An HSN code has 4, 6 or 8 digits." Say 1006, or Skip HSN |
 | Ramesh se 4,500 UPI pe aaye 18% GST ke saath | Saves ₹4,500; GST not recorded on a payment |
 | any GST question → Without GST | Saves the spoken amount with no tax |
+
+### Hindi in Devanagari
+
+Wherever Hindi is written or spoken, it is shown in Devanagari (owner request, 9 December 2026).
+
+- Questions, labels and answers: a Hinglish session uses the same Devanagari wording as Hindi, for example **पैसे किसने दिए? पूरा नाम बताएं।** and **ग्रुप: … खर्च: … बराबर बंटवारा**.
+- Your words: `Maine 150 rupaye chai ke liye diye`, spoken or typed, shows as **मैंने 150 रुपये चाय के लिए दिए** in the live words, in **Your words** and in **How your words were read**. Devanagari from the Hindi recognizer is kept as heard.
+- Business: `Sharma Traders ko 15,000 ka maal udhaar diya, 15 din baad due` shows as **शर्मा ट्रेडर्स को 15,000 का माल उधार दिया, 15 दिन बाद ड्यू**; the card says **उधार दिया ₹15,000 · पंद्रह हज़ार**; the home shows **लेना है / देना है** and **आज का हिसाब** with a Devanagari summary.
+- The app still reads the Latin words. If you edit the Devanagari words, words you kept map back to their original spelling (Sahu, Tyagi, Guwahati); new Devanagari words are read as Hindi.
+- Common words and English loanwords (trip, payment, traders, due) come from a word list; other words, mostly names, are spelled letter by letter, so a name can look slightly off.
+- Saved group names, member names and descriptions keep the spelling they were saved in, so matching them by voice keeps working. English stays English.

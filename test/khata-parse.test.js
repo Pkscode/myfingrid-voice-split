@@ -66,5 +66,5 @@ test('confirm and cancel phrases are exact; helpers read methods and expense kin
   assert.equal(methodIn('GPay se aaye'), 'upi');
   assert.equal(methodIn('credit card se'), 'card');
   assert.equal(expenseLabel('bijli ka bill 900'), 'Electricity');
-  assert.equal(amountWords(1500000), 'pandrah hazaar');
+  assert.equal(amountWords(1500000), 'पंद्रह हज़ार');
 });
