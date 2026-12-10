@@ -75,7 +75,7 @@ test('corrections keep creator, record correcting member, reject stale versions 
 });
 test('balance queries clarify identity and use saved group-scoped mathematics',()=>{
   const f=make({actors:new Map()});f.submit('What do I owe?');assert.equal(f.phase,'identity');assert.equal(f.choose('priya').balance,true);
-  assert.match(balanceText(seedState(),'flat','priya'),/Priya: You are owed ₹240/);
+  assert.match(balanceText(seedState(),'flat','priya'),/Priya: You receive \+₹240/);
   assert.throws(()=>balanceText(seedState(),'trip','priya'));
   const s=seedState(),before=balances(s,'flat');const g=make();g.submit(example);assert.deepEqual(balances(s,'flat'),before);assert.equal(g.submit('What do I owe?').balance,undefined);
 });

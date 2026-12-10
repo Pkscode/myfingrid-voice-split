@@ -613,3 +613,29 @@ Owner request: read “maine” as the payer after a group name. Stacked on #20.
 - `npm run check` passed; `npm test` passed (377).
 - Checked in the browser by typing the sentence in Flatmates: after choosing Priya as Adding as, the review shows chai, ₹150, paid by Priya, ₹75 each for Rahul Sharma and Priya.
 - Not changed: a named payer after a group name (“Flatmates mein Rahul Sharma ne …”) still asks who paid, as before.
+
+## Clear incoming and outgoing balances — 10 December 2026
+
+Owner request: make money owed to you and money you owe easy to tell apart, with labels and signs as well as colour, without changing the calculations.
+
+- New public/balance-view.js: `balanceView(net, mine)` and `paymentView(payment, actorId)`. From the current person (the Adding as member):
+  - money owed to you is **You receive +₹X** in green;
+  - money you owe is **You owe −₹X** in red;
+  - zero is **Settled**, in a neutral style.
+  - Other people keep a sign in a neutral tone (**Gets back +₹X**, **Owes −₹X**).
+  - `balances()` and `simplifyBalances()` are unchanged.
+- app.js applies it to:
+  - the group banner (green, red or grey);
+  - the group cards;
+  - your row in Group balances;
+  - suggested payments that involve you (“You → Asha · You owe −₹300”, “Kabir → you · You receive +₹300”).
+  - Expense rows say “You paid” when the payer is you.
+- The spoken balance (`balanceText`) uses the same words and signs. Zero now reads Settled (it said “You are owed ₹0”). Hindi keeps आपको मिलना है / आपको देना है and says हिसाब बराबर for zero.
+- Business ledger rows: payments read **Received** (जमा) or **Paid** (against dues), so they aren't mistaken for open balances. Processed payouts already read Paid.
+- Tests: new test/balance-view.test.js (4); test/voice.test.js expects “You receive +₹240”.
+- `npm run check` passed; `npm test` passed (380).
+- Checked in the browser:
+  - With no member chosen, everything is neutral.
+  - Choosing a member who is owed money gives a green banner, “You receive +₹600”, a green card and green suggested payments.
+  - Choosing a member who owes gives a red banner, “You owe −₹360”, and a red card, row and payment, while the others stay grey.
+- Not changed: “you” is still the Adding as member; it becomes the signed-in person's linked member once sign-in lands.
