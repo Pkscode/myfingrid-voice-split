@@ -639,3 +639,49 @@ Owner request: make money owed to you and money you owe easy to tell apart, with
   - Choosing a member who is owed money gives a green banner, “You receive +₹600”, a green card and green suggested payments.
   - Choosing a member who owes gives a red banner, “You owe −₹360”, and a red card, row and payment, while the others stay grey.
 - Not changed: “you” is still the Adding as member; it becomes the signed-in person's linked member once sign-in lands.
+
+## Personal tamper-evident change history — 10 December 2026
+
+Owner request: a “token-based blockchain” for Personal, chosen in planning as a tamper-proof chain. It uses hash-linked, device-signed blocks, with no cryptocurrency, no public chain and no login.
+
+- **New public/ledger-chain.js:**
+  - `sealChain` appends a block for each confirmed change, shaped `{i, at, kind, items:[{id:'g:…'|'e:…', d:SHA-256}], rev, prev, keyId, pub?, hash, sig}`.
+  - The items are found by comparing the snapshots before and after, so the version added to every group on a schema upgrade is recorded too.
+  - The first sealed save starts with a checkpoint of the ledger as it was; history before that isn't covered.
+  - A repeated save adds nothing.
+  - `hash` is the SHA-256 of `canonicalJson` of the block. `sig` is an ECDSA P-256 signature made with a key this browser keeps in IndexedDB and can't export (`deviceSigner`). Without IndexedDB, blocks are linked but unsigned.
+  - `verifyChain` checks order, links, hashes, signatures, the last revision, and that every group and expense matches its latest digest. It returns problem codes only, never names or amounts.
+  - `restartChain` accepts the current data as a new starting point after a reviewed failure. Earlier broken links stay reported.
+- **app.js:**
+  - The single expense, correction, batch, group-with-first-expense, new group, members and reset saves seal their change inside the existing save lock, just before `persist`, so the compare-and-swap guard is unchanged.
+  - Sealing never blocks a save.
+  - The history is re-checked after every load, save, reload and restore.
+  - A failed check shows one line under the page heading and details in About.
+- **Reset** keeps the history and adds a reset block. Recovering from unreadable data still resets without it.
+- **About & privacy** gains Change history: a status line (“History verified · N blocks · N signed on this device”), Check history, and “Accept the current data as a new starting point” when a check fails.
+- **New supabase/migrations/20261210090000_guest_ledger_history.sql (not applied; needs the owner's go-ahead):**
+  - A `BEFORE UPDATE OF ledger` trigger on `guest_ledgers`: once a cloud copy has history, a save must keep every existing block, unchanged and in order.
+  - It covers direct UPDATEs too, which the own-row policy allows.
+  - Refusals use SQLSTATE VSH01; cloud-sync.js shows them as a conflict to review, never an overwrite.
+  - SQL check: supabase/tests/guest_ledger_history.sql.
+- **Limits, also in the module header:**
+  - The public key travels inside the chain, so the protection comes from the non-extractable device key and the append-only cloud rule, not the signature alone.
+  - An edit keeps only the old version's digest.
+  - `shortcut:` the history counts toward the 1 MB cloud limit; compact it when a ledger nears it.
+  - The schema stays 1–3; `chain` is an extra key that both `validateState` and the cloud check allow.
+- Tests: new test/ledger-chain.test.js (5):
+  - every kind of save, including the members schema upgrade and a group with its first expense;
+  - reset;
+  - a changed amount, block, order or signature;
+  - a save without a block;
+  - restart;
+  - a jsonb key-reorder round trip;
+  - unsigned blocks and a second device key;
+  - the VSH01 conflict.
+- `npm run check` passed; `npm test` passed (386); `npm run build` passed.
+- **Checked in the browser:**
+  - A typed expense saved two signed blocks (checkpoint and expense), and About read “History verified · 2 blocks · 2 signed on this device”.
+  - Changing the expense description directly in localStorage and loading the latest data gave “History check failed: 1 problem” plus the page note.
+  - Accepting the data as a new starting point verified again.
+  - Reset kept the history with its own block, and saving still works.
+- **Not checked:** the migration against Supabase (not applied), and a browser without IndexedDB.

@@ -1,4 +1,5 @@
-import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup, commitMembers } from './domain.js';
+import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup, commitMembers, seedState } from './domain.js';
+import { sealChain, restartChain, verifyChain, deviceSigner } from './ledger-chain.js';
 import { balanceText } from './conversation.js';
 import { balanceView, paymentView } from './balance-view.js';
 import {commitExpenseBatch,validateBatchDraft} from './expense-batch.js';
@@ -28,6 +29,8 @@ const storage = { removeItem: key => window.localStorage.removeItem(key), getIte
 let appMode = loadMode(storage);
 let snapshot = load(storage);
 let state = snapshot.state;
+// This browser's history-signing key, warmed up at start so sealing inside a save lock is quick.
+const signerReady = deviceSigner();
 let activeGroup = state.groups[0];
 const actors = new Map();
 let flow=null, language='en', micConsent=false, manualDirty=false, cloud=null, cloudConnecting=false, cloudReady=null, cloudRestoreRaw, groupRequest=null, groupRaw;
@@ -146,9 +149,25 @@ function renderLists() {
     row.addEventListener('click',event=>showExpense(expense,group,event));$('activityList').append(row);
   }
 }
+// Re-checks the history after every load, save, reload and restore. Shows counts only, never names or amounts.
+let historyStatus=null;
+async function checkHistory(){
+  const shown=state,signer=await signerReady;
+  let r;try{r=await verifyChain(shown,{deviceKeyId:signer?.keyId});}catch{r={status:'error',blocks:0,signedHere:0,unsigned:0,problems:[]};}
+  if(shown!==state)return r;
+  const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
+  $('historyStatus').textContent=r.status==='none'?'No history yet. It starts with your next confirmed change.'
+    :r.status==='ok'?`History verified · ${plural(r.blocks,'block')}${r.signedHere?` · ${r.signedHere} signed on this device`:''}${r.unsigned?` · ${r.unsigned} unsigned`:''}.`
+    :r.status==='error'?'History could not be checked in this browser.'
+    :`History check failed: ${plural(r.problems.length,'problem')}. Data may have been changed outside the app, or saved from an older open tab.`;
+  $('restartHistory').hidden=r.status!=='broken';
+  if(r.status==='broken'&&historyStatus!=='broken')$('ledgerStatus').textContent='History check found changes made outside the app. See About & privacy.';
+  historyStatus=r.status;return r;
+}
 function refresh() {
   ledgerChanged=false;
   state=snapshot.state;
+  void checkHistory();
   const wasOpen=document.body.dataset.groupOpen;
   renderLists();render(state.groups.find(g=>g.id===activeGroup.id) || state.groups[0]);
   document.body.dataset.groupOpen=wasOpen;
@@ -453,16 +472,23 @@ $('backToEntry').onclick=()=>{
 };
 // Web Locks coordinate this app's tabs where supported; local storage alone is not transactional.
 const locked = action => navigator.locks ? navigator.locks.request(STORAGE_KEY,action) : Promise.resolve().then(action);
+// Tamper-evident history: each confirmed change is sealed inside the same lock, just before it is written.
+// Sealing never blocks a save; if it fails, the change is saved without a block and the history check reports it.
+async function sealed(before,next,kind){
+  if(next===before)return next;
+  try{return await sealChain(before,next,{kind,signer:await signerReady});}catch{return next;}
+}
 async function saveExpense(value,batch=null){
   if(saving || (!value&&!batch) || flow.phase!=='saving')return;
   const batchValue=batch?structuredClone(batch):null,submitted=structuredClone(batch?batch.drafts[0]:value),operation=flow.workspaceAction?structuredClone(flow.workspaceAction):null,expected=entryRaw,submittedFlow=flow;
   saving=true;speech.dispose();submittedFlow.invalidate();submittedFlow.message=prompt('saving',language);showFlow();
   for(const control of $('expenseDialog').querySelectorAll('button,input,select,textarea'))control.disabled=true;
   try {
-    await locked(()=>{
+    await locked(async()=>{
       const current=load(storage);
       if(current.error)throw Error(current.error);
-      const next=batchValue?commitExpenseBatch(current.state,batchValue):operation?commitWorkspaceExpense(current.state,operation,submitted):commitDraft(current.state,submitted);
+      const committed=batchValue?commitExpenseBatch(current.state,batchValue):operation?commitWorkspaceExpense(current.state,operation,submitted):commitDraft(current.state,submitted);
+      const next=await sealed(current.state,committed,batchValue?(batchValue.operation?'group+batch':'batch'):operation?'group+expense':submitted.editId?'edit':'expense');
       const raw=next===current.state?current.raw:persist(storage,next,expected);
       snapshot={state:next,raw,error:null};
     });
@@ -496,10 +522,31 @@ $('resetLedger').addEventListener('click',()=>{
 $('cancelReset').addEventListener('click',()=>{$('resetReview').hidden=true;});
 $('confirmReset').addEventListener('click',async()=>{
   if(saving)return;saving=true;$('confirmReset').disabled=true;
-  try{await locked(()=>{snapshot=reset(storage,resetRaw);});refresh();if(cloudEnabled)cloudStatus('pending');void cloud?.sync();$('resetReview').hidden=true;$('resetStatus').textContent='';$('aboutDialog').close();$('ledgerStatus').textContent='Voice Split reset to fictional samples.';}
+  try{await locked(async()=>{
+    const current=load(storage);
+    if(current.error){snapshot=reset(storage,resetRaw);return;}
+    // The history is kept and records the reset as its own block.
+    const next=await sealed(current.state,{...seedState(),revision:current.state.revision+1,chain:current.state.chain},'reset');
+    snapshot={state:next,raw:persist(storage,next,resetRaw),error:null};
+  });refresh();if(cloudEnabled)cloudStatus('pending');void cloud?.sync();$('resetReview').hidden=true;$('resetStatus').textContent='';$('aboutDialog').close();$('ledgerStatus').textContent='Voice Split reset to fictional samples.';}
   catch(error){$('resetStatus').textContent=error.message;}
   finally{saving=false;$('confirmReset').disabled=false;}
 });
+$('checkHistory').onclick=()=>void checkHistory();
+// After a failed check has been reviewed, the owner may accept the data as it is now as a new starting point.
+// Earlier blocks stay, so a broken link or signature further back is still reported.
+$('restartHistory').onclick=async()=>{
+  if(saving)return;saving=true;$('restartHistory').disabled=true;
+  try{
+    await locked(async()=>{
+      const current=load(storage);if(current.error)throw Error(current.error);
+      const next=await restartChain({...current.state,revision:current.state.revision+1},{signer:await signerReady});
+      snapshot={state:next,raw:persist(storage,next,current.raw),error:null};
+    });
+    refresh();if(cloudEnabled)cloudStatus('pending');void cloud?.sync();
+  }catch(error){$('historyStatus').textContent=error.message;}
+  finally{saving=false;$('restartHistory').disabled=false;}
+};
 for(const id of ['aboutButton','aboutTab'])$(id).addEventListener('click',event=>openDialog($('aboutDialog'),event));
 for(const [button,dialog] of [['closeExpenseButton','expenseDialog'],['closeGroupButton','groupDialog'],['closeDetailButton','detailDialog'],['closeAboutButton','aboutDialog']])$(button).addEventListener('click',()=>{if(!saving)$(dialog).close();});
 $('groupsTab').addEventListener('click',showGroups);
@@ -609,9 +656,9 @@ $('createGroupForm').onsubmit=async event=>{
   saving=true;$('groupError').textContent='';
   for(const control of $('groupDialog').querySelectorAll('button,input,textarea'))control.disabled=true;
   try{
-    await locked(()=>{
+    await locked(async()=>{
       const current=load(storage);if(current.error)throw Error(current.error);
-      const next=commitGroup(current.state,submitted);
+      const next=await sealed(current.state,commitGroup(current.state,submitted),'group');
       const raw=next===current.state?current.raw:persist(storage,next,expected);
       snapshot={state:next,raw,error:null};
     });
@@ -713,9 +760,9 @@ async function saveWorkspace(operation){
   if(saving||flow?.phase!=='saving')return;
   const submittedFlow=flow,submitted=structuredClone(operation),expected=entryRaw;saving=true;speech.dispose();submittedFlow.invalidate();showFlow();
   try{
-    await locked(()=>{
+    await locked(async()=>{
       const current=load(storage);if(current.error)throw Error(current.error);
-      const next=submitted.kind==='group'?commitGroup(current.state,submitted):commitMembers(current.state,submitted);
+      const next=await sealed(current.state,submitted.kind==='group'?commitGroup(current.state,submitted):commitMembers(current.state,submitted),submitted.kind==='group'?'group':'members');
       const raw=next===current.state?current.raw:persist(storage,next,expected);snapshot={state:next,raw,error:null};
     });
     submittedFlow.saved();refresh();showView('groups');render(state.groups.find(g=>g.id===(submitted.groupId||'group-'+submitted.requestId)));

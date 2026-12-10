@@ -74,6 +74,10 @@ Save only from a complete preview, using **Confirm and save** or a fresh turn sa
 
 Balance questions use validated saved entries only, excluding drafts. Participants and equal-split intent are required; omitted participants never mean everyone. Dates default to today in IST; other/ambiguous dates require an explicit YYYY-MM-DD or the manual date field.
 
+## Change history
+
+Every confirmed Personal change adds a block that is hash-linked to the one before and signed with a key kept in this browser (it can’t be exported). **About & privacy → Change history** shows whether the history verifies, and spots data changed outside the app. It is tamper-evident history, not a cryptocurrency or public blockchain, and needs no login. A reset keeps the history. The cloud backup accepts history that grows, never a rewrite. History before the first block isn’t covered, and an edit keeps only a fingerprint of the old version.
+
 ## Speech privacy and device limitations
 
 Browser recognition may send audio to an external service and may need internet access. The app does not record or store audio. Typed transcripts and unsaved drafts stay in page memory; confirmed descriptions and identities stay in this browser’s local storage. Microphone permission normally requires HTTPS or localhost. Unsupported browsers and denied permissions retain typing/manual entry.
