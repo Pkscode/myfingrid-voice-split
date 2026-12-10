@@ -18,14 +18,15 @@ export const upgradeKhata = (state, now) => {
 };
 
 export class LocalKhataStore {
-  constructor(storage, now = () => new Date()) {
-    this.storage = storage; this.now = now;
+  // `key` keeps each shop on a Voice Split account in its own copy on this device (plan B1′); the guest khata keeps KHATA_KEY.
+  constructor(storage, now = () => new Date(), { key = KHATA_KEY } = {}) {
+    this.storage = storage; this.now = now; this.key = key;
     this.state = null; this.raw = undefined; this.recoveryRaw = undefined; this.error = null;
   }
   load() {
     let raw;
     try {
-      raw = this.storage.getItem(KHATA_KEY);
+      raw = this.storage.getItem(this.key);
       this.state = raw === null ? seedKhata(this.now()) : validateKhataState(upgradeKhata(JSON.parse(raw), this.now()));
       this.raw = raw; this.recoveryRaw = undefined; this.error = null;
     } catch {
@@ -36,13 +37,13 @@ export class LocalKhataStore {
     return this.state;
   }
   read() {
-    try { return this.storage.getItem(KHATA_KEY); }
+    try { return this.storage.getItem(this.key); }
     catch { throw new KhataError('storage', 'Storage is blocked. Your preview has been kept.'); }
   }
   write(state) {
     validateKhataState(state);
     const raw = JSON.stringify(state);
-    try { this.storage.setItem(KHATA_KEY, raw); }
+    try { this.storage.setItem(this.key, raw); }
     catch { throw new KhataError('storage', STORAGE_FAILED); }
     this.state = state; this.raw = raw; this.recoveryRaw = undefined; this.error = null;
     return state;
@@ -77,11 +78,11 @@ const CLOUD_FAILED = 'Could not save to the cloud khata. Your preview is still h
 const CLOUD_PAUSED = 'Could not reach the cloud khata. Showing the copy on this device; saving is paused.';
 const ATTEMPTS = 3;
 export class CloudKhataStore extends LocalKhataStore {
-  constructor(storage, now = () => new Date()) {
-    super(storage, now);
-    this.remote = null; this.version = null; this.merchantId = null; this.paused = false;
+  constructor(storage, now = () => new Date(), { key = KHATA_KEY, cloudKey = KHATA_CLOUD_KEY } = {}) {
+    super(storage, now, { key });
+    this.cloudKey = cloudKey; this.remote = null; this.version = null; this.merchantId = null; this.paused = false; this.stop = null;
   }
-  meta() { try { return JSON.parse(this.storage.getItem(KHATA_CLOUD_KEY)); } catch { return null; } }
+  meta() { try { return JSON.parse(this.storage.getItem(this.cloudKey)); } catch { return null; } }
   load() {
     super.load();
     // Another tab may have saved to the cloud and updated the cache; its version came with it.
@@ -90,19 +91,22 @@ export class CloudKhataStore extends LocalKhataStore {
     return this.state;
   }
   // `remote` (or a promise of it) reads the owner's row, saves by version and reports new versions from Realtime.
-  async connect(remote, onChange = () => {}) {
+  // A shop on an account passes create: false; its first copy is made on the server, never from this device.
+  async connect(remote, onChange = () => {}, { create = true } = {}) {
     try {
       const cloud = await remote;
       if (!cloud) return false;
       const row = await cloud.read();
       if (row) this.adopt(row);
+      else if (!create) return false;
       else {
         // First connection: this device's khata (or the fictional demo) becomes the cloud copy.
         if (this.raw === undefined) throw new KhataError('blocked', this.error);
         this.adopt({ ...await cloud.save(null, this.state), khata: this.state });
       }
       this.remote = cloud; this.paused = false;
-      cloud.subscribe(this.merchantId, version => { if (version > this.version) this.pull().then(onChange, () => {}); });
+      const stop = cloud.subscribe(this.merchantId, version => { if (version > this.version) this.pull().then(onChange, () => {}); });
+      this.stop = typeof stop === 'function' ? stop : null;
       return true;
     } catch {
       if (this.meta()) { this.paused = true; this.error = CLOUD_PAUSED; }
@@ -112,7 +116,12 @@ export class CloudKhataStore extends LocalKhataStore {
   adopt(row) {
     this.write(upgradeKhata(row.khata, this.now()));
     this.version = row.version; this.merchantId = row.merchant_id;
-    this.storage.setItem(KHATA_CLOUD_KEY, JSON.stringify({ merchantId: row.merchant_id, version: row.version }));
+    this.storage.setItem(this.cloudKey, JSON.stringify({ merchantId: row.merchant_id, version: row.version }));
+  }
+  // Stops listening for changes; with forget, also removes this copy from the device (signing out of a shop).
+  dispose({ forget = false } = {}) {
+    this.stop?.(); this.stop = null; this.remote = null;
+    if (forget) for (const key of [this.key, this.cloudKey]) try { this.storage.removeItem(key); } catch { /* Nothing more to do. */ }
   }
   async pull() {
     const row = await this.remote.read();
@@ -132,7 +141,8 @@ export class CloudKhataStore extends LocalKhataStore {
       let saved;
       try { saved = await this.remote.save(this.version, next); }
       catch (error) {
-        if (error?.code !== '40001') throw new KhataError('storage', CLOUD_FAILED);
+        // A shop's server refuses some changes with its own reason (khata-rules.js); show that, not a general failure.
+        if (error?.code !== '40001') throw new KhataError(error?.status === 403 ? 'refused' : 'storage', error?.status === 403 && error.message ? error.message : CLOUD_FAILED);
         // Changed elsewhere (say, a payment landed): re-read and redo the save, which re-checks the parties it touches.
         try { await this.pull(); } catch { throw new KhataError('storage', CLOUD_FAILED); }
         continue;

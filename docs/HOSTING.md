@@ -98,7 +98,8 @@ Clerk is the only sign-up, sign-in and session provider. Without these settings 
 | --- | --- | --- |
 | `CLERK_PUBLISHABLE_KEY` | The instance's publishable key (`pk_test_…` or `pk_live_…`) | The build (written to `auth-config.js` for the browser) and `/api/profile` (to know the instance) |
 | `CLERK_SECRET_KEY` | The instance's secret key (`sk_…`) | Server only: `/api/profile` fetches Clerk's signing keys with it. Never in the browser, the build, logs or Git |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | As for the server khata | `/api/profile` and `/api/upi` read and write profiles after checking the Clerk session |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | As for the server khata | `/api/profile`, `/api/upi` and `/api/khata` read and write profiles and shops after checking the Clerk session |
+| `SUPABASE_PUBLISHABLE_KEY` | As for the guest backup | `/api/khata` checks this device's guest session with Supabase Auth before moving its khata onto an account |
 | `UPI_ENCRYPTION_KEY` | 32 random bytes as base64, e.g. from `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Keep a copy somewhere safe: losing it makes saved UPI IDs unreadable | Server only: `/api/upi` encrypts and decrypts UPI IDs. Never in the browser, the build, logs or Git |
 
 Order, each step only with the owner's explicit go-ahead:
@@ -107,7 +108,7 @@ Order, each step only with the owner's explicit go-ahead:
    - Email address is the identifier.
    - Email verification code is turned on for sign-up and sign-in, with no password required.
    - Add the site's origins (the Vercel domain and `http://localhost:8080` for development).
-2. Apply `supabase/migrations/20261210120000_profiles.sql` and then `20261210130000_profile_upi.sql`. Run `supabase/tests/profiles.sql` and `supabase/tests/profile_upi.sql`; each must finish without an error, and each rolls back.
+2. Apply `supabase/migrations/20261210120000_profiles.sql`, then `20261210130000_profile_upi.sql`, then `20261210150000_merchant_accounts.sql` (after the server khata migrations). Run `supabase/tests/profiles.sql`, `supabase/tests/profile_upi.sql` and `supabase/tests/merchant_accounts.sql`; each must finish without an error, and each rolls back.
 3. Set the settings above (Preview and Production), then deploy.
 4. A production Clerk instance serves its Frontend API from `clerk.<your domain>`. Add that host to `lib/csp.js` and the matching `vercel.json` header; a test keeps the two equal. Development instances (`*.clerk.accounts.dev`) are already allowed. `server.mjs` adds a production host from `CLERK_PUBLISHABLE_KEY` by itself.
 5. Check on the deployment:
@@ -116,4 +117,4 @@ Order, each step only with the owner's explicit go-ahead:
    - try the same username from a second account and see "That username is taken";
    - sign out, and confirm the device's groups are unchanged.
 
-Without `UPI_ENCRYPTION_KEY`, sign-in still works and the UPI ID row says UPI IDs aren't set up on this site yet. `/api/profile` and `/api/upi` log only a request id, status, stage and time.
+Without `UPI_ENCRYPTION_KEY`, sign-in still works and the UPI ID row says UPI IDs aren't set up on this site yet. `/api/profile`, `/api/upi` and `/api/khata` log only a request id, status, stage and time.

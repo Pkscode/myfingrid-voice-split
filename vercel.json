@@ -47,6 +47,9 @@
     },
     "api/receipt.js": {
       "maxDuration": 30
+    },
+    "api/khata.js": {
+      "maxDuration": 15
     }
   }
 }

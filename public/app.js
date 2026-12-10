@@ -31,7 +31,8 @@ import { wordRoles, WORD_ROLES } from './word-roles.js';
 import { addMemberNames } from './member-entry.js';
 import { load, persist, reset, STORAGE_KEY } from './storage.js';
 import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
-import { LocalKhataStore, CloudKhataStore, KHATA_KEY } from './khata/khata-store.js';
+import { LocalKhataStore, CloudKhataStore, KHATA_KEY, KHATA_CLOUD_KEY } from './khata/khata-store.js';
+import { createShopClient } from './khata/shop-client.js';
 import { createKhataScreen } from './khata/khata-screen.js';
 import { coachDone, startCoachTour } from './coach-marks.js';
 
@@ -261,7 +262,7 @@ const RECORDING=['starting','listening','speech','ended','restarting'];let voice
 // One tap opens the microphone and the button turns red at once; the status line below still says when to speak.
 const voiceLabel=status=>status==='processing'?'Processing…':status==='ended'?'Tap to review':RECORDING.includes(status)?'Listening… (tap to stop)':'Tap to speak';
 // Known people for the best-of-three pick: khata customers and vendors in Business mode, group members otherwise.
-const hearingNames=()=>appMode==='khata'||khata.isOpen?(khataStore?.state?.parties??[]).map(p=>nameVariants(p.displayName,p.aliases)):state.groups.flatMap(g=>g.members.filter(m=>m.id!=='you').map(m=>nameVariants(m.name)));
+const hearingNames=()=>appMode==='khata'||khata.isOpen?((shop.store??khataStore)?.state?.parties??[]).map(p=>nameVariants(p.displayName,p.aliases)):state.groups.flatMap(g=>g.members.filter(m=>m.id!=='you').map(m=>nameVariants(m.name)));
 const speech=createSpeech(window,{
   choose:candidates=>bestHearing(candidates,hearingNames()),
   onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)hearKhata(text,confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
@@ -573,19 +574,76 @@ $('groupsTab').addEventListener('click',showGroups);
 $('backToGroups').addEventListener('click',()=>{showGroups();$('groupsTab').focus();});
 $('activityTab').addEventListener('click',()=>showView('activity'));
 // The Business khata lives in its own device store and is loaded the first time Business mode is shown.
-let khataStore=null;
+let khataStore=null,guestKhataReady=null;
 // With cloud settings the khata lives in the Mumbai project (Phase 9); the copy here opens at once and Realtime keeps it current.
 const khataStoreLoaded=()=>{
   if(!khataStore){
     khataStore=cloudEnabled?new CloudKhataStore(storage):new LocalKhataStore(storage);khataStore.load();
-    if(cloudEnabled)void khataStore.connect(connectKhataCloud(storage),()=>{if(appMode==='khata')khata.refresh();}).then(()=>{if(appMode==='khata')khata.refresh();});
+    if(cloudEnabled)guestKhataReady=khataStore.connect(connectKhataCloud(storage),()=>{if(appMode==='khata')khata.refresh();}).then(connected=>{if(appMode==='khata')khata.refresh();return connected;});
   }
   return khataStore;
 };
-const khata=createKhataScreen({doc:document,getStore:khataStoreLoaded,client:aiClient,openDialog,today,onMode:mode=>setMode(mode),stopSpeech:()=>speech.stop()});
+// Shops on a Voice Split account (plan B1′, /api/khata): signed in, Business opens the account's shop instead of this
+// device's guest khata. With no shop yet it offers to move this device's khata there, start with the fictional demo or
+// start empty. Signing out goes back to the guest khata and removes the shop's copy from this device.
+const shop={client:null,store:null,status:'off',message:''};
+const khataStoreFor=()=>shop.store??khataStoreLoaded();
+const SHOP_APPROVAL='Payouts for a shop on your account will be approved on the server; that arrives in the next update. Nothing was sent.';
+function showShop(){
+  const card=$('shopCard'),texts={checking:'Opening your shop…',none:'You’re signed in. Choose how to start the shop on your account. Use fictional names only; real business data isn’t supported yet.',open:'This shop is saved on your account; this device keeps a copy. Changes made on another device show up within half a minute.',error:shop.message};
+  card.hidden=shop.status==='off';$('shopText').textContent=texts[shop.status]??'';
+  $('shopChoices').hidden=shop.status!=='none';$('shopMove').hidden=!cloudEnabled;$('shopRetry').hidden=shop.status!=='error';
+}
+function shopStore(merchantId){
+  const store=new CloudKhataStore(storage,undefined,{key:`${KHATA_KEY}:shop:${merchantId}`,cloudKey:`${KHATA_CLOUD_KEY}:shop:${merchantId}`});
+  store.approvalBlocked=SHOP_APPROVAL;store.load();return store;
+}
+async function openShop(found){
+  const store=shopStore(found.merchantId);
+  const connected=await store.connect(shop.client.remote,()=>{if(appMode==='khata')khata.refresh();},{create:false});
+  if(!account?.signedIn){store.dispose({forget:true});return;}
+  shop.store?.dispose();shop.store=store;shop.status=connected?'open':'error';shop.message=connected?'':'Your shop couldn’t be reached. Showing the copy on this device; saving is paused.';
+}
+async function checkShop(){
+  shop.client??=createShopClient({getToken:()=>account.sessionToken()});
+  shop.status='checking';showShop();
+  try{const found=await shop.client.shop();if(found)await openShop(found);else if(shop.status==='checking')shop.status='none';}
+  catch(error){shop.status='error';shop.message=error.message;}
+  showShop();if(appMode==='khata')khata.refresh();
+}
+function leaveShop(){
+  const had=Boolean(shop.store);shop.store?.dispose({forget:true});
+  shop.store=null;shop.client=null;shop.status='off';shop.message='';showShop();if(appMode==='khata')khata.refresh();
+  return had;
+}
+// Called when Business is shown and when sign-in changes.
+function syncShop(){
+  if(account?.signedIn){if(appMode==='khata'&&shop.status==='off')void checkShop();}
+  else if(shop.status!=='off')leaveShop();
+}
+async function startShop(task){
+  const controls=$('shopChoices').querySelectorAll('button,input');for(const control of controls)control.disabled=true;$('shopError').textContent='';
+  try{const found=await task();await openShop(found);showShop();khata.refresh();}
+  catch(error){$('shopError').textContent=error.message;}
+  finally{for(const control of controls)control.disabled=false;}
+}
+$('shopDemo').onclick=()=>startShop(()=>shop.client.create('demo'));
+$('shopEmptyForm').onsubmit=event=>{event.preventDefault();void startShop(()=>shop.client.create('empty',$('shopName').value));};
+// Moving: the guest session proves it owns this device's cloud khata; it then belongs to the account, with its pay links.
+$('shopMove').onclick=()=>startShop(async()=>{
+  khataStoreLoaded();if(!await guestKhataReady)throw Error('This device’s khata isn’t in the cloud yet. Try again in a moment.');
+  if(cloudReady)await cloudReady;const guestToken=await cloud?.getAccessToken?.();
+  if(!guestToken)throw Error('This device’s guest session isn’t ready. Reload and try again.');
+  const found=await shop.client.adopt(guestToken);
+  khataStore.dispose({forget:true});khataStore=null;guestKhataReady=null;
+  return found;
+});
+$('shopRetry').onclick=()=>{shop.status='off';syncShop();};
+const khata=createKhataScreen({doc:document,getStore:khataStoreFor,client:aiClient,openDialog,today,onMode:mode=>setMode(mode),stopSpeech:()=>speech.stop()});
 // A payment in another tab (the simulated pay page) updates this one: balances, ledger and collect screen.
-window.addEventListener('storage',event=>{if(event.key!==KHATA_KEY||!khataStore)return;khataStore.load();if(appMode==='khata')khata.refresh();});
+window.addEventListener('storage',event=>{const current=shop.store??khataStore;if(!current||event.key!==current.key)return;current.load();if(appMode==='khata')khata.refresh();});
 function showKhata(){
+  syncShop();
   try{khata.renderHome();}catch{$('khataStatus').hidden=false;$('khataStatus').textContent='The khata could not be shown. Personal mode still works.';}
 }
 function applyMode(){
@@ -952,7 +1010,7 @@ function showAccount(){
   button.dataset.nudge=String(signedIn&&Boolean(profile)&&!profile.handle);
   button.setAttribute('aria-label',signedIn?'Profile settings':'Sign in (optional)');
 }
-function accountChanged(){showAccount();if(activeGroup)render(state.groups.find(g=>g.id===activeGroup.id)||activeGroup);}
+function accountChanged(){showAccount();syncShop();if(activeGroup)render(state.groups.find(g=>g.id===activeGroup.id)||activeGroup);}
 async function loadProfile(){
   try{profile=await account.profile();}
   catch(error){profile=null;$('ledgerStatus').textContent=error.message;}
@@ -1030,7 +1088,8 @@ $('profileForm').onsubmit=async event=>{
 };
 $('signOut').onclick=async()=>{
   await busy($('profileForm'),()=>account.signOut(),$('profileError'));
-  profile=null;$('profileDialog').close();$('ledgerStatus').textContent='Signed out. Everything on this device stays as it was.';accountChanged();
+  profile=null;$('profileDialog').close();
+  $('ledgerStatus').textContent=leaveShop()?'Signed out. Your shop stays on your account; its copy on this device was removed.':'Signed out. Everything on this device stays as it was.';accountChanged();
 };
 // Optional UPI ID (upi-rules.js, /api/upi): offered once after the first sign-in (skippable), and added, changed,
 // shown or removed from Profile Settings. It is masked unless the owner taps Show, is never prefilled into a form,

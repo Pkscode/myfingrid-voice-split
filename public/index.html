@@ -38,6 +38,17 @@
       <section id="activityPanel" class="activity-panel" aria-label="Recent expenses" hidden><p class="directory-intro">Expenses across your groups.</p><div id="activityList"></div></section>
       <section id="khataPanel" class="khata-panel" aria-label="Business खाता">
         <p id="khataMerchant" class="khata-merchant"></p>
+        <section id="shopCard" class="khata-inbox shop-card" aria-labelledby="shopHeading" hidden>
+          <div class="section-heading"><h3 id="shopHeading">Your shop on this account</h3></div>
+          <p id="shopText" class="field-hint" role="status" aria-live="polite"></p>
+          <div id="shopChoices" class="shop-choices" hidden>
+            <button id="shopMove" class="button" type="button">Move this device’s khata here</button>
+            <button id="shopDemo" class="button" type="button">Start with demo data</button>
+            <form id="shopEmptyForm" class="shop-empty"><label for="shopName">Or start empty, with your shop’s name</label><div class="receipt-words"><input id="shopName" maxlength="80" autocomplete="off" placeholder="Fictional shop name" required><button class="button" type="submit">Start empty</button></div></form>
+          </div>
+          <button id="shopRetry" class="text-button" type="button" hidden>Try again</button>
+          <p id="shopError" class="field-hint" role="alert"></p>
+        </section>
         <div class="khata-totals"><div class="khata-total receivable"><span>लेना है</span><strong id="khataReceivable">₹0</strong><small>Customers owe you</small></div><div class="khata-total payable"><span>देना है</span><strong id="khataPayable">₹0</strong><small>You owe suppliers</small></div></div>
         <section id="khataToday" class="khata-today" aria-labelledby="khataTodayHeading">
           <div class="section-heading"><h3 id="khataTodayHeading">आज का हिसाब</h3><button id="speakSummary" class="text-button" type="button">Speak summary</button></div>

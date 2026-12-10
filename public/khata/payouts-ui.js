@@ -160,6 +160,9 @@ export function createPayoutsScreen({ doc, getStore, openDialog, pins, now = () 
   $('approveSelected').addEventListener('click', () => {
     chosen = selected();
     if (!chosen.length) return;
+    // A shop on a Voice Split account is approved on the server (plan B2′); until then, nothing is approved here.
+    const blocked = getStore().approvalBlocked;
+    if (blocked) { chosen = null; status(blocked); return; }
     pinMode = pins.isSet ? 'approve' : 'set';
     $('pinInput').value = ''; $('pinRepeat').value = '';
     status(''); render(); $('pinInput').focus();
