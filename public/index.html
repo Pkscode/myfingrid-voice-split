@@ -16,13 +16,14 @@
     <a class="brand" href="/" aria-label="myFinGrid Voice Split home"><img class="brand-logo" src="/assets/brand/myfingrid-mark.svg" width="56" height="56" alt=""><span><span class="brand-prefix">my</span>FinGrid<span class="brand-subtitle">VOICE SPLIT</span></span></a>
     <div class="mode-switch" role="group" aria-label="App mode"><button type="button" data-mode-option="personal" aria-pressed="true">Personal</button><button type="button" data-mode-option="khata" aria-pressed="false">Business</button></div>
     <span class="demo-badge"><span aria-hidden="true">●</span> Sample workspace</span>
+    <button id="accountButton" class="account-button" type="button" hidden>Sign in</button>
   </header>
   <div class="workspace">
     <aside class="sidebar" aria-label="Groups">
       <p class="nav-caption">SPLIT & SHARE</p>
       <h2>Your groups <span id="groupCount"></span></h2>
       <nav id="groups" aria-label="Sample groups"></nav>
-      <p class="sidebar-footnote">Fictional people.<br>No login or bank connections.</p>
+      <p class="sidebar-footnote">Fictional people.<br>Sign-in optional. No bank connections.</p>
     </aside>
     <main id="main" tabindex="-1">
       <p id="ledgerStatus" class="composer-notice" role="status">Fictional samples · Saved only on this device.</p>
@@ -82,6 +83,36 @@
     </main>
   </div>
 
+  <dialog id="signInDialog" aria-labelledby="signInTitle" aria-describedby="signInNote">
+    <div class="dialog-heading"><div><p class="eyebrow">OPTIONAL</p><h2 id="signInTitle">Sign in</h2></div><button id="closeSignIn" class="icon-button" type="button" aria-label="Close sign in">×</button></div>
+    <p id="signInNote" class="field-hint">Sign in with a code sent to your email. It’s optional: without it, everything keeps working on this device as before. Sign-in is handled by Clerk.</p>
+    <form id="emailForm">
+      <label for="signInEmail">Email</label><input id="signInEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+      <button class="button primary full" type="submit">Send code</button>
+    </form>
+    <form id="codeForm" hidden>
+      <p id="codeSentTo" class="field-hint" role="status"></p>
+      <label for="signInCode">6-digit code</label><input id="signInCode" autocomplete="one-time-code" inputmode="numeric" maxlength="7" pattern="[0-9 ]*" required>
+      <button class="button primary full" type="submit">Verify and sign in</button>
+      <button id="changeEmail" class="text-button" type="button">Use a different email</button>
+    </form>
+    <div id="clerk-captcha"></div>
+    <p id="signInError" class="field-hint" role="alert"></p>
+  </dialog>
+  <dialog id="profileDialog" aria-labelledby="profileTitle" aria-describedby="profileNote">
+    <div class="dialog-heading"><div><p class="eyebrow">PROFILE SETTINGS</p><h2 id="profileTitle">Your profile</h2></div><button id="closeProfile" class="icon-button" type="button" aria-label="Close profile">×</button></div>
+    <p id="profileNote" class="field-hint">Your @username is how people can tell you apart in Voice Split. It isn’t your sign-in, Splitwise or UPI ID, and you can change it any time.</p>
+    <form id="profileForm">
+      <label for="profileName">Your name</label><input id="profileName" maxlength="60" autocomplete="name">
+      <label for="profileHandle">Username</label>
+      <div class="handle-entry"><span aria-hidden="true">@</span><input id="profileHandle" maxlength="21" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="handleHint"></div>
+      <p id="handleHint" class="field-hint">3–20 lowercase letters, numbers or underscores.</p>
+      <p id="profileError" class="field-hint" role="alert"></p>
+      <button class="button primary full" type="submit">Save profile</button>
+      <button id="profileLater" class="text-button" type="button" hidden>Not now</button>
+    </form>
+    <div class="profile-footer"><button id="signOut" class="text-button" type="button">Sign out</button></div>
+  </dialog>
   <dialog id="recurringDialog" aria-labelledby="recurringTitle" aria-describedby="recurringNote">
     <div class="dialog-heading"><div><p class="eyebrow">RECURRING EXPENSE</p><h2 id="recurringTitle">Add a recurring expense</h2></div><button id="closeRecurring" class="icon-button" type="button" aria-label="Close recurring expense">×</button></div>
     <p id="recurringNote" class="field-hint">No amount or payer is saved here. On each due date a draft waits for who paid and how much.</p>

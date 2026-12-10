@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import {Readable} from 'node:stream';
 import {routeFor} from './lib/router.js';
+import {contentSecurityPolicy} from './lib/csp.js';
+import {frontendApi} from './lib/clerk-auth.js';
 import { readFile, realpath } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep, extname } from 'node:path';
@@ -8,11 +10,14 @@ import { resolve, sep, extname } from 'node:path';
 const root = fileURLToPath(new URL(process.env.SERVE_DIST === '1' ? './dist/' : './public/', import.meta.url));
 const qrLibrary = fileURLToPath(new URL('./node_modules/qrcode-generator/dist/qrcode.mjs', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+const clerkHost = frontendApi(process.env.CLERK_PUBLISHABLE_KEY);
+// A production Clerk instance (clerk.<domain>) is allowed here automatically; vercel.json needs it added by hand.
+const policy = contentSecurityPolicy(clerkHost && !clerkHost.endsWith('.clerk.accounts.dev') ? clerkHost : null);
 export const server = createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://jedpanaruusromvzvuzv.supabase.co wss://jedpanaruusromvzvuzv.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', policy);
   const handler=routeFor(req.url?.split('?')[0]);
   if(handler){
     try{const request=new Request('http://'+req.headers.host+req.url,{method:req.method,headers:req.headers,...(!['GET','HEAD'].includes(req.method)?{body:Readable.toWeb(req),duplex:'half'}:{})});const response=await handler(request);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));}
