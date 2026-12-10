@@ -7,7 +7,14 @@ import {batchItemId,validateBatchDraft} from './expense-batch.js';
 import {validateInterpretation} from './ai-fields.js';
 import {computeSplit} from './split-engine.js';
 import {modeCommand} from './mode.js';
+import {mentions} from './recurring.js';
 
+// The line under a recurring draft: which one it is, or that members changed and the split needs a look.
+function recurringNote(due,language,example=false){
+  const hindi=inHindi(language);
+  if(due.review)return hindi?'इसे सेट करने के बाद ग्रुप के सदस्य बदले हैं। सेव करने से पहले देखें कि यह किस-किस में बँटेगा।':'Members changed since this was set up. Review who shares it before saving.';
+  return hindi?`हर बार वाला “${due.name}”, ${due.dueDate} का।${example?' जैसे “Shivam ne ₹1,200 diye”.':''}`:`Recurring “${due.name}” due ${due.dueDate}.${example?' Say it like “Shivam paid ₹1,200”.':''}`;
+}
 const CLAUSE_VALUE={amount:parseMoney,percent:v=>Math.round(Number(v)*100),shares:Number};
 // AI shares become the same name list and split phrases the rule parser makes, so the calculator and its questions run unchanged.
 function aiSplit(value){
@@ -147,12 +154,12 @@ const words={
   unknown:['Say a group name from the list, or type it.','सूची से ग्रुप का नाम बोलें या लिखें।']
 };
 export class WorkspaceFlow extends VoiceFlow {
-  constructor(options){super(options);this.ledger=options.state;this.contextGroup=Boolean(options.contextGroup);this.mode=options.expense?'expense':'route';this.operation=null;this.actionField=null;this.actionChoices=[];if(this.mode==='route'){this.phase='entry';this.say('welcome');}}
+  constructor(options){super(options);this.due=options.due||[];this.recurringChoice=null;this.ledger=options.state;this.contextGroup=Boolean(options.contextGroup);this.mode=options.expense?'expense':'route';this.operation=null;this.actionField=null;this.actionChoices=[];if(this.mode==='route'){this.phase='entry';this.say('welcome');}}
   say(key){this.message=words[key][inHindi(this.language)?1:0];}
   get dirty(){return Boolean(this.batch||this.operation)||super.dirty;}
   get choices(){return this.mode==='expense'?super.choices:this.actionChoices;}
   get workspaceAction(){return this.operation;}
-  canInterpret(text=''){return !this.pending&&!this.expense&&!this.session&&!this.operation&&!['preview','saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!isBalanceQuery(text)&&!['groups','activity','about','open','simplify','correction','mode'].includes(workspaceIntent(text).kind)&&!(text&&this.ruleSplit(text));}
+  canInterpret(text=''){return !this.pending&&!this.expense&&!this.session&&!this.operation&&!(text&&this.dueFor(text).length)&&!['preview','saving','saved','cancelled'].includes(this.phase)&&!isConfirm(text)&&!isCancel(text)&&!isBalanceQuery(text)&&!['groups','activity','about','open','simplify','correction','mode'].includes(workspaceIntent(text).kind)&&!(text&&this.ruleSplit(text));}
   // Rule parser first for spoken splits (plan decision 3): split phrases are read locally, with no AI call.
   ruleSplit(text){
     try{const candidate=Object.assign(Object.create(Object.getPrototypeOf(this)),structuredClone({...this}));candidate.submit(text);return Boolean(candidate.draft?._split);}
@@ -319,6 +326,7 @@ export class WorkspaceFlow extends VoiceFlow {
     if(['member','payer'].includes(field)&&this.detail&&matchMember(this.detail,this.group,this.actorId).length===0){
       this.detail=`${this.detail} is not in ${this.group.name}. Say cancel, then “Add [full name] to ${this.group.name}”, confirm the member and retry this expense.`;
     }
+    if(this.recurring&&this.draft?.requestId===this.recurring.draft.requestId&&!this.detail)this.detail=recurringNote(this.recurring,this.language);
     return action;
   }
   // The words that come with a new group: its first expense, the speaker who named themself, and the trip label.
@@ -343,8 +351,33 @@ export class WorkspaceFlow extends VoiceFlow {
     if(identity){const matches=matchMember(identity[1].replace(/\s+(?:hoon|hun|हूँ|हूं)$/iu,''),group);if(matches.length===1){this.selectIdentity(matches[0].id,true);text=identity[2];}}
     return this.submit(text,undefined,true);
   }
+  // A due recurring expense (recurring.js): name, participants, split rule and date are known; only payer and total are asked.
+  prefillRecurring(due){
+    this.mode='expense';this.groupId=due.groupId;this.actorId=this.actors.get(due.groupId)||null;this.requestId=due.draft.requestId;this.recurring=due;
+    this.session=advance({...structuredClone(due.draft),actorId:this.actorId||undefined},this.groups,this.language);
+    this.phase=this.session.ready?'preview':this.session.field==='identity'?'identity':'clarification';
+    const ask=['amount','payer'].includes(this.session.field);
+    this.message=ask?(inHindi(this.language)?`${due.name}: किसने दिए और कितने?`:`${due.name}: who paid, and how much?`):this.session.prompt;
+    this.detail=recurringNote(due,this.language,ask);this.revision++;return {};
+  }
+  // Fresh words that name a waiting recurring draft (“Shivam paid ₹1,200 for Wi-Fi”) fill that draft instead of starting
+  // a new expense. Two or more matches (say, two months of Wi-Fi) ask which one; nothing is guessed. Null when none match.
+  dueFor(text){return this.session||this.batch||this.pending||this.expense||!['route','expense'].includes(this.mode)?[]:this.due.filter(due=>(!this.contextGroup||due.groupId===this.groupId)&&mentions(text,due.name));}
+  takeRecurring(text){
+    if(this.session||this.batch||this.pending||this.expense||!['route','expense'].includes(this.mode)||!this.due.length)return null;
+    const found=this.dueFor(text);
+    if(!found.length){this.recurringChoice=null;return null;}
+    if(found.length===1){this.prefillRecurring(found[0]);return this.submit(text);}
+    this.mode='route';this.recurringChoice={text,found};this.phase='clarification';this.revision++;
+    this.actionChoices=found.map((due,i)=>({label:`${due.name} · due ${due.dueDate}`,value:`__recurring:${i}`}));
+    const hindi=inHindi(this.language);this.message=hindi?`कौन-सा ${found[0].name}?`:`Which ${found[0].name}?`;this.detail=hindi?'यह भुगतान किस तारीख़ का है, चुनें।':'Choose the date this payment is for.';return {};
+  }
   choose(value){
     if(this.pending||['saving','saved','cancelled'].includes(this.phase))return {};
+    if(this.recurringChoice&&/^__recurring:\d+$/u.test(value)){
+      const {text,found}=this.recurringChoice,picked=found[Number(value.slice(12))];if(!picked)return {};
+      this.recurringChoice=null;this.actionChoices=[];this.prefillRecurring(picked);return this.submit(text);
+    }
     if(this.memberWords&&value==='separate-member-words')return this.updateAction(this.operation.name,[...this.memberWords]);
     if(this.memberWords&&value==='keep-member-names')return this.updateAction(this.operation.name,[...this.memberNamesHeard]);
     if(this.memberWords&&value==='enter-full-names'){
@@ -414,6 +447,7 @@ export class WorkspaceFlow extends VoiceFlow {
   submit(text,ticket={phase:this.phase,revision:this.revision},skipGroup=false){
     if(typeof text!=='string'||!text.trim()||text.length>800||['saving','saved','cancelled'].includes(this.phase))return {};
     if(isCancel(text))return super.submit(text,ticket,skipGroup);
+    const recurring=this.takeRecurring(text);if(recurring)return recurring;
     if(this.pending){if(/^(?:use these words|yehi shabd istemal karo|यही शब्द इस्तेमाल करो)$/iu.test(clean(text)))return this.acceptTranscript();this.message=prompt('review',this.language);return {};}
     if(this.batch){
       if(isConfirm(text)&&this.phase==='preview'&&ticket.phase==='preview'&&ticket.revision===this.revision&&!this.wordsChanged&&!this.batch.dirty&&!this.batch.errors.some(Boolean)&&!this.batch.groupError){this.phase='saving';return {saveBatch:true,batch:this.batchValue()};}

@@ -12,8 +12,8 @@ const hex = buffer => [...new Uint8Array(buffer)].map(byte => byte.toString(16).
 const bytes = text => Uint8Array.from(text.match(/../gu) ?? [], pair => parseInt(pair, 16));
 const ECDSA = { name: 'ECDSA', namedCurve: 'P-256' }, SIGN = { name: 'ECDSA', hash: 'SHA-256' };
 const sha256 = async (subtle, text) => hex(await subtle.digest('SHA-256', enc.encode(text)));
-// The objects the history covers: every group and every expense, keyed by kind and id.
-const objects = state => new Map([...state.groups.map(g => [`g:${g.id}`, g]), ...state.expenses.map(e => [`e:${e.id}`, e])]);
+// The objects the history covers: every group, expense and recurring template, keyed by kind and id.
+const objects = state => new Map([...state.groups.map(g => [`g:${g.id}`, g]), ...state.expenses.map(e => [`e:${e.id}`, e]), ...(state.recurring ?? []).map(r => [`r:${r.id}`, r])]);
 async function digests(subtle, state, only = null) {
   const items = [];
   for (const [id, value] of objects(state)) {
@@ -54,7 +54,7 @@ export async function sealChain(before, after, { kind, signer = null, now = Date
 
 // Accepts the data as it is now as a new starting point, after the owner has reviewed a failed check. Earlier blocks
 // stay, so the earlier problems remain visible in the links; only the object comparison restarts here.
-export const restartChain = (state, options) => sealChain({ ...state, groups: [], expenses: [] }, state, { ...options, kind: 'checkpoint' });
+export const restartChain = (state, options) => sealChain({ ...state, groups: [], expenses: [], recurring: [] }, state, { ...options, kind: 'checkpoint' });
 
 // Checks links, hashes, signatures and that every current group and expense matches its latest recorded digest.
 // Returns problem codes only (never names or amounts) and never repairs anything.

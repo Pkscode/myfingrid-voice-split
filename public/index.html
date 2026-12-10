@@ -74,6 +74,7 @@
         <div class="balance-banner"><div><span id="balanceLabel"></span><strong id="myBalance"></strong><p>In this group · INR</p></div><div class="balance-art" aria-hidden="true"><span>₹</span><span>÷</span></div></div>
         <div class="ledger-layout">
           <section class="expense-section" aria-labelledby="expenseHeading"><div class="section-heading"><h3 id="expenseHeading">Expenses</h3><span id="expenseCount"></span></div><div id="expenses" class="expenses"></div><p class="list-note">Select an expense to see the split.</p></section>
+          <section class="recurring-section" aria-labelledby="recurringHeading"><div class="section-heading"><h3 id="recurringHeading">Recurring expenses</h3><button id="addRecurring" class="text-button" type="button">Add recurring</button></div><div id="recurringDue" class="recurring-due" aria-live="polite"></div><div id="recurringList" class="recurring-list"></div><p class="list-note">Rent, Wi-Fi or a weekly dinner: each due date shows one draft awaiting payment details. It doesn't change any balance until you say who paid and how much, then confirm.</p></section>
           <section class="members-section" aria-labelledby="memberHeading"><div class="section-heading"><h3 id="memberHeading">Group balances</h3><span id="memberCount"></span></div><div id="members" class="members"></div><details id="simplifyDetails" class="simplify-balances"><summary>Simplify balances</summary><p id="simplifyGroup" class="field-hint"></p><div id="simplifiedPayments"></div><p class="field-hint">These suggested payments would settle this group. They may route money between different members. No money is moved, no payment is recorded and your expenses stay unchanged.</p></details><p class="list-note">Balances do not move money.</p></section>
         </div>
       </section>
@@ -81,6 +82,19 @@
     </main>
   </div>
 
+  <dialog id="recurringDialog" aria-labelledby="recurringTitle" aria-describedby="recurringNote">
+    <div class="dialog-heading"><div><p class="eyebrow">RECURRING EXPENSE</p><h2 id="recurringTitle">Add a recurring expense</h2></div><button id="closeRecurring" class="icon-button" type="button" aria-label="Close recurring expense">×</button></div>
+    <p id="recurringNote" class="field-hint">No amount or payer is saved here. On each due date a draft waits for who paid and how much.</p>
+    <form id="recurringForm">
+      <label for="recurringName">Name</label><input id="recurringName" maxlength="60" required placeholder="Wi-Fi" autocomplete="off">
+      <div class="entry-pair"><div><label for="recurringFrequency">Repeats</label><select id="recurringFrequency"><option value="monthly">Every month</option><option value="weekly">Every week</option></select></div><div><label for="recurringStart">Starts on</label><input id="recurringStart" type="date" required></div></div>
+      <fieldset id="recurringPeople"><legend>Split between</legend></fieldset>
+      <label for="recurringMethod">Split rule</label><select id="recurringMethod"><option value="equal">Equally</option><option value="percent">By percentage</option><option value="shares">By shares</option></select>
+      <div id="recurringValues" class="recurring-values"></div>
+      <p id="recurringEditNote" class="field-hint" hidden>Changes apply from today. Expenses already saved keep their own split.</p>
+      <p id="recurringError" class="field-hint" role="alert"></p><button class="button primary full" type="submit">Save recurring expense</button>
+    </form>
+  </dialog>
   <dialog id="groupDialog" aria-labelledby="newGroupHeading" aria-describedby="groupPrivacy">
     <div class="dialog-heading"><div><p class="eyebrow">SHARE AN EXPENSE</p><h2 id="newGroupHeading">Create a group</h2></div><button id="closeGroupButton" class="icon-button" aria-label="Close create group">×</button></div>
     <p id="groupPrivacy" class="field-hint">Private to this guest ledger. Members are names for splitting, not invitations or accounts.</p>

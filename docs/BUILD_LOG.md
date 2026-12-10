@@ -685,3 +685,27 @@ Owner request: a “token-based blockchain” for Personal, chosen in planning a
   - Accepting the data as a new starting point verified again.
   - Reset kept the history with its own block, and saving still works.
 - **Not checked:** the migration against Supabase (not applied), and a browser without IndexedDB.
+
+## Recurring expenses — 10 December 2026
+
+Owner request (9 December): a Recurring Expenses section in every group, one prefilled draft per due date, filled by saying who paid and how much.
+
+- **New public/recurring.js (pure):**
+  - Templates live in an optional `recurring[]` in the Personal snapshot: `{id, groupId, name, frequency weekly|monthly, startDate, since, participants, split?, paused, skips, memberCount, version, createdById, updatedById?}`. The schema stays 1–3; `validateState` now checks them (`validateRecurring`).
+  - Split rules are equal (no `split`), or saved percentages or shares that must cover exactly the chosen people. Fixed amounts can't repeat.
+  - Monthly dates keep the start day, or the month's last day (31 Jan → 28/29 Feb).
+  - `dueOccurrences` works out the waiting drafts each time (the latest six per template); they are never stored, so balances, cloud backup and history see nothing until a draft is confirmed.
+  - A confirmed draft saves through `commitDraft` as an ordinary expense with id `<template id>-<due date>`, which marks that date done and makes a repeated save harmless.
+  - `skipOccurrence`, `setPaused` (resuming starts from the resume day) and `updateRecurring` (applies from today on; saved expenses keep their split). Each needs someone in the group, and bumps the template's version.
+- **Voice and typing (public/workspace-voice.js):**
+  - Fresh words that name a waiting draft (whole words; “Wi-Fi”, “wifi” and “wi fi” match) fill it: payer and total come from the words, the rest from the template. The AI isn't used for these.
+  - Two waiting dates ask “Which Wi-Fi?” with a choice per date. A missing payer or amount asks one short question (“Wi-Fi: who paid, and how much?” / Devanagari in Hindi).
+  - Added members since the template was saved flag “Review split” and a preview note.
+  - Answering “how much?”, one plain number among other words is now the amount (“Shivam ne 1200 diye”), for every expense.
+- **Screen:** a Recurring expenses section in each group with waiting drafts (Add who paid, Skip this one) and templates (Edit, Pause/Resume, next date), plus an add/edit dialog (name, repeats, start date, people, split rule with per-person numbers).
+- **History:** templates are covered by the change history (`r:<id>` items, kind `recurring`); restart covers them too.
+- Tests: new test/recurring.test.js (12): due dates, one draft per date, no balance effect, save marks done, skip, pause/resume, edits from today, rule checks, membership review, name matching, voice fill, follow-up questions in English and Hindi, which-date choice, history.
+- `npm run check` passed; `npm test` passed (399); `npm run build` passed.
+- **Checked in the browser:** a monthly Wi-Fi template from 1 Nov with shares 2:1:1 showed two waiting drafts; Skip removed November; typing “Rahul Sharma paid ₹1,200 for Wi-Fi” filled December (₹600/₹300/₹300, “Recurring Wi-Fi due 2026-12-01”) without changing the balance; Good to go saved it, cleared the draft and moved Priya from +₹240 to −₹60; history verified (4 signed blocks). Edit (to weekly, equal), Pause and Resume updated the list.
+- **Not checked:** speech input for these words (typed only), and cloud backup of templates (no cloud configured locally).
+- **Fix before merge:** reloading with a saved template threw “Cannot access 'shortDate' before initialization”, because the first render runs before the section's `const` helpers. They are now hoisted functions, and new test/app-load-order.test.js fails if the render path uses a top-level `const`/`let` declared after the first render. Checked by reloading with the saved Wi-Fi template.

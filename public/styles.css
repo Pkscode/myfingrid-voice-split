@@ -84,6 +84,22 @@ main { min-width: 0; }
 .balance-art span + span { margin-left: -10px; margin-top: 16px; transform: rotate(22deg); background: #d7c39222; }
 .ledger-layout { display: grid; grid-template-columns: minmax(0, 1fr) 245px; margin-top: 28px; }
 .expense-section { padding: 0 24px 24px; min-width: 0; }
+.recurring-section { padding: 0 24px 24px; min-width: 0; }
+.recurring-due, .recurring-list { display: grid; gap: 10px; }
+.recurring-list:not(:empty) { margin-top: 10px; }
+.recurring-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: #ffffffa8; min-width: 0; }
+.recurring-card.due { border-style: dashed; border-color: #b39a4c; background: #fffbea; }
+.recurring-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.recurring-card strong { overflow-wrap: anywhere; }
+.recurring-card small { color: var(--muted); font-size: 12px; }
+.recurring-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #f3e3a8; color: #5c4a12; }
+.recurring-badge.review { background: #f7d4c8; color: #7a2c17; }
+.recurring-badge.paused { background: #e5e8e1; color: var(--muted); }
+.recurring-actions { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.recurring-values { display: grid; gap: 8px; margin-top: 10px; }
+.recurring-values label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; font-weight: 400; }
+.recurring-values input { max-width: 110px; }
+#recurringPeople label { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-weight: 400; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .section-heading > span { color: var(--muted); font-size: 11px; }
 .expense { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 11px; width: 100%; padding: 22px 0; border-top: 1px solid var(--line); background: transparent; text-align: left; }
