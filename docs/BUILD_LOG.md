@@ -1150,3 +1150,26 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - This is unconfirmed: Groq's message isn't logged and there is no key outside Vercel. Until then the rules already answered, asking “What happened with ₹10,000? दिया, लिया, आया या देना है?”.
 - **Diagnostics:** when Groq refuses a request, `/api/interpret` and `/api/receipt` now log its HTTP status and short error code, for example `400:json_validate_failed`. The code must be lowercase letters and underscores only, and the message is never logged. AGENTS.md is updated to allow this. If Business or scanning still fails after the deploy, the Vercel log names the cause.
 - Tests: two new tests (453). One checks Business best-effort, Personal strict, and the refusal log. The other checks the scan refusal log, with names in Groq's message kept out of logs and replies.
+
+## Sign-in stays in Voice Split's own dialogs — 10 December 2026
+
+- **Owner request:** check Clerk sign-in, and use the app's own dialogs that match its look, never Clerk's default modal.
+- **Live site:** sign-in is off. `auth-config.js` has no publishable key, and `/api/profile`, `/api/upi` and `/api/khata` answer 503 “Sign-in is not configured.” The build and the server need `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` set on Vercel, then a redeploy.
+- **Audit:** the app already drew its own email and code forms on Clerk's headless script and never called Clerk's open, mount or redirect methods.
+  - In clerk-js 6.50.1 (the current 6.x), the prebuilt screens exist only when Clerk's separate UI bundle is passed to `load()`. Without it, `openSignIn` throws “Clerk was not loaded with Ui components”.
+  - `account.js` calls `load()` with no options, so Clerk's modal can't appear.
+- **Changes:**
+  - **Guard:** a new test, `test/clerk-own-ui.test.js`, fails if any page or script opens, mounts or redirects to Clerk's screens, or loads its UI bundle. It also checks that `load()` gets no UI and that the sign-in dialog keeps its own parts.
+  - **Error wording:** Clerk's common errors now read in the app's words. An incorrect code says “That code didn’t work. Check it or ask for a new one.” Expired codes, too many wrong codes and rate limits get their own messages. Any other error still shows Clerk's message.
+  - **Error colour:** errors in the sign-in, profile and UPI dialogs use the app's error colour, as Create group already did.
+  - **New code:** a **Send a new code** button in the code step asks Clerk for a fresh code.
+  - **Loading message:** “Loading sign-in…” no longer stays on the status line after sign-in loads.
+  - **Extra sign-up fields:** when Clerk requires sign-up fields the app doesn't ask for (a password, a Clerk username, a name), sign-in stops with a message naming them, instead of “needs another step”.
+  - **Session tasks:** a session Clerk marks pending (for example, choose an organization) is signed out, with a message. It is no longer left half signed in.
+  - HOSTING.md lists the Clerk dashboard settings this needs.
+- **Checked:** the whole flow in a local build with a placeholder publishable key and a stand-in for Clerk's headless API, on a phone-width pane and at 1280 × 800:
+  - email, then a wrong code, an expired code, Send a new code and the right code;
+  - then the @username onboarding, the UPI offer and Profile Settings.
+  - Every step opened in the app's own dialogs. Clerk added no markup to the page.
+- **Not checked:** a real Clerk instance. There are no keys outside Vercel.
+- `npm test` passed (457), as did `npm run check` and `npm run build`.

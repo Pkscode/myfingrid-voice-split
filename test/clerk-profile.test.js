@@ -131,7 +131,7 @@ test('profile: refuses other sites, other methods, no sign-in, and unconfigured 
 });
 
 // A stand-in for Clerk's headless browser object with the classic email-code methods.
-function fakeClerk({ known = true, code = '123456', status = 'complete' } = {}) {
+function fakeClerk({ known = true, code = '123456', status = 'complete', missingFields, sessionStatus = 'active', wrongCode = 'form_code_incorrect' } = {}) {
   const log = [];
   const clerk = {
     user: null, session: null, log,
@@ -141,15 +141,15 @@ function fakeClerk({ known = true, code = '123456', status = 'complete' } = {}) 
         if (!known) throw Object.assign(new Error('not found'), { errors: [{ code: 'form_identifier_not_found', longMessage: 'Not found' }] });
         return { supportedFirstFactors: [{ strategy: 'email_code', emailAddressId: 'idn_1' }],
           async prepareFirstFactor(args) { log.push(['prepareFirstFactor', args]); },
-          async attemptFirstFactor(args) { log.push(['attemptFirstFactor', args.code]); if (args.code !== code) throw Object.assign(new Error('bad'), { errors: [{ code: 'form_code_incorrect', longMessage: 'Incorrect code' }] }); return { status, createdSessionId: 'sess_1' }; } };
+          async attemptFirstFactor(args) { log.push(['attemptFirstFactor', args.code]); if (args.code !== code) throw Object.assign(new Error('bad'), { errors: [{ code: wrongCode, longMessage: 'Clerk words' }] }); return { status, createdSessionId: 'sess_1' }; } };
       } },
       signUp: { async create({ emailAddress }) {
         log.push(['signUp.create', emailAddress]);
         return { async prepareEmailAddressVerification(args) { log.push(['prepareEmailAddressVerification', args]); },
-          async attemptEmailAddressVerification(args) { log.push(['attemptEmailAddressVerification', args.code]); return { status, createdSessionId: 'sess_2' }; } };
+          async attemptEmailAddressVerification(args) { log.push(['attemptEmailAddressVerification', args.code]); return { status, missingFields, createdSessionId: 'sess_2' }; } };
       } },
     },
-    async setActive({ session }) { log.push(['setActive', session]); clerk.user = { id: 'user_1' }; clerk.session = { getToken: async () => 'tok' }; },
+    async setActive({ session }) { log.push(['setActive', session]); clerk.user = { id: 'user_1' }; clerk.session = { status: sessionStatus, getToken: async () => 'tok' }; },
     async signOut() { log.push(['signOut']); clerk.user = null; clerk.session = null; },
   };
   return clerk;
@@ -160,7 +160,7 @@ test('sign-in: an existing email gets a sign-in code; a new one gets a sign-up c
   await assert.rejects(account.sendCode('not-an-email'), /valid email/);
   assert.equal(await account.sendCode(' asha@example.test '), 'signIn');
   await assert.rejects(account.verifyCode('12345'), /6-digit/);
-  await assert.rejects(account.verifyCode('654321'), /Incorrect code/);
+  await assert.rejects(account.verifyCode('654321'), /That code didn’t work/);
   await account.verifyCode('123 456');
   assert.equal(account.signedIn, true);
   assert.deepEqual(existing.log.map(entry => entry[0]), ['signIn.create', 'prepareFirstFactor', 'attemptFirstFactor', 'attemptFirstFactor', 'setActive']);
@@ -174,6 +174,30 @@ test('sign-in: an existing email gets a sign-in code; a new one gets a sign-up c
   await stuck.sendCode('asha@example.test');
   await assert.rejects(stuck.verifyCode('123456'), /another sign-in step/);
   await assert.rejects(createAccount({ clerk: fakeClerk() }).verifyCode('123456'), /new code first/);
+});
+
+test('sign-in: Clerk errors and steps Voice Split does not show are explained in its own words', async () => {
+  const codeError = async wrongCode => { const account = createAccount({ clerk: fakeClerk({ wrongCode }) }); await account.sendCode('asha@example.test'); return account.verifyCode('000000').catch(error => error.message); };
+  assert.equal(await codeError('verification_expired'), 'That code has expired. Ask for a new one.');
+  assert.equal(await codeError('verification_failed'), 'Too many wrong codes. Ask for a new one.');
+  assert.equal(await codeError('too_many_requests'), 'Too many tries. Wait a minute, then try again.');
+  assert.equal(await codeError('something_new'), 'Clerk words');
+  // A second Send code replaces the first: the newest code is the one checked.
+  const again = fakeClerk(), resent = createAccount({ clerk: again });
+  await resent.sendCode('asha@example.test'); await resent.sendCode('asha@example.test'); await resent.verifyCode('123456');
+  assert.deepEqual(again.log.map(entry => entry[0]), ['signIn.create', 'prepareFirstFactor', 'signIn.create', 'prepareFirstFactor', 'attemptFirstFactor', 'setActive']);
+  // Sign-up that Clerk says needs a password or a Clerk username names them; nothing is signed in.
+  const extra = fakeClerk({ known: false, status: 'missing_requirements', missingFields: ['password', 'username'] }), signUp = createAccount({ clerk: extra });
+  await signUp.sendCode('kabir@example.test');
+  await assert.rejects(signUp.verifyCode('111111'), /also asks for a password, a Clerk username, which Voice Split doesn’t use/);
+  assert.equal(signUp.signedIn, false);
+  assert.ok(!extra.log.some(entry => entry[0] === 'setActive'));
+  // A session Clerk marks pending (a session task) is signed out again, never left half signed in.
+  const task = fakeClerk({ sessionStatus: 'pending' }), tasked = createAccount({ clerk: task });
+  await tasked.sendCode('asha@example.test');
+  await assert.rejects(tasked.verifyCode('123456'), /another step Voice Split doesn’t show/);
+  assert.equal(tasked.signedIn, false);
+  assert.deepEqual(task.log.slice(-2).map(entry => entry[0]), ['setActive', 'signOut']);
 });
 
 test('sign-in: the profile is fetched with the Clerk session token, and errors keep their field', async () => {

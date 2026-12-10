@@ -107,6 +107,7 @@ Order, each step only with the owner's explicit go-ahead:
 1. In the Clerk dashboard:
    - Email address is the identifier.
    - Email verification code is turned on for sign-up and sign-in, with no password required.
+   - Sign-up doesn't require a password, a Clerk username, a name or a phone number (Voice Split asks for its own @username), and Organizations and multi-factor aren't required. Voice Split draws every sign-in step in its own dialogs and never shows Clerk's sign-in pages, so anything extra Clerk asks for stops sign-in with a message naming it.
    - Add the site's origins (the Vercel domain and `http://localhost:8080` for development).
 2. Apply `supabase/migrations/20261210120000_profiles.sql`, then `20261210130000_profile_upi.sql`, then `20261210150000_merchant_accounts.sql` (after the server khata migrations), then `20261210170000_merchant_staff.sql`. Run `supabase/tests/profiles.sql`, `supabase/tests/profile_upi.sql`, `supabase/tests/merchant_accounts.sql` and `supabase/tests/merchant_staff.sql`; each must finish without an error, and each rolls back.
    Or use the paste-ready files in `supabase/owner-steps/`, in the SQL Editor, in order:

@@ -1093,8 +1093,12 @@ async function busy(form,task,errorBox){
 $('accountButton').onclick=event=>{
   if(!account){
     if(accountLoading){$('ledgerStatus').textContent='Sign-in is still loading. Try again in a moment.';return;}
-    $('ledgerStatus').textContent='Loading sign-in…';
-    void startAccount().then(()=>{if(account)$('accountButton').click();});return;
+    const before=$('ledgerStatus').textContent;$('ledgerStatus').textContent='Loading sign-in…';
+    void startAccount().then(()=>{
+      if(!account)return;
+      if($('ledgerStatus').textContent==='Loading sign-in…')$('ledgerStatus').textContent=before;
+      $('accountButton').click();
+    });return;
   }
   if(account.signedIn)openProfile(false,event);else openSignIn(event);
 };
@@ -1107,6 +1111,11 @@ $('emailForm').onsubmit=async event=>{
   showCodeStep(true);$('codeSentTo').textContent=`We sent a 6-digit code to ${email}. It may take a minute.`;$('signInCode').focus();
 };
 $('changeEmail').onclick=()=>{account.cancelCode();showCodeStep(false);$('signInEmail').focus();};
+$('resendCode').onclick=async()=>{
+  const email=$('signInEmail').value.trim();
+  if(await busy($('codeForm'),()=>account.sendCode(email),$('signInError'))===undefined)return;
+  $('signInCode').value='';$('codeSentTo').textContent=`We sent a new code to ${email}. Use the newest email.`;$('signInCode').focus();
+};
 $('codeForm').onsubmit=async event=>{
   event.preventDefault();
   if(await busy($('codeForm'),async()=>{await account.verifyCode($('signInCode').value);return true;},$('signInError'))!==true)return;

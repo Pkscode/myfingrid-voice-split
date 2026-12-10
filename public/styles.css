@@ -286,7 +286,7 @@ legend { font-size: 13px; }
 
 .page-actions { display:flex; align-items:center; gap:10px; }
 #createGroupForm > label { margin-top:16px; }
-#groupError { color:#8b382a; }
+#groupError, #signInError, #profileError, #upiError { color:#8b382a; }
 .member-entry { display:flex; gap:8px; align-items:stretch; }
 .member-entry input { min-width:0; flex:1; }
 .member-entry .button { flex-shrink:0; border-radius:14px; }

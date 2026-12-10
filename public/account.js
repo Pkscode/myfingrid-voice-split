@@ -17,7 +17,10 @@ export function frontendApi(publishableKey) {
 export const accountEnabled = Boolean(frontendApi(config.publishableKey));
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/u;
 
-// Loads Clerk's headless browser script from the instance's own Frontend API (allowed by the CSP), once.
+// Loads Clerk's headless browser script from the instance's own Frontend API (allowed by the CSP), once. In clerk-js 6
+// the prebuilt screens (sign-in modal, user button, account pages) live in a separate Clerk UI bundle that exists
+// only when passed to load(); this file never passes it and never calls Clerk's open/mount/redirect methods, so
+// every step uses Voice Split's own dialogs. test/clerk-own-ui.test.js keeps it that way.
 export async function loadClerk({ publishableKey = config.publishableKey, doc = document, win = window } = {}) {
   const host = frontendApi(publishableKey);
   if (!host) throw Error('Sign-in is not configured.');
@@ -32,9 +35,19 @@ export async function loadClerk({ publishableKey = config.publishableKey, doc = 
   await win.Clerk.load();
   return win.Clerk;
 }
-// Clerk errors carry a list of {code, longMessage}; show its words, never a raw object.
+// Clerk errors carry a list of {code, longMessage}. The common ones get Voice Split's own words; others show Clerk's
+// message, never a raw object.
+const CLERK_WORDS = {
+  form_code_incorrect: 'That code didn’t work. Check it or ask for a new one.',
+  verification_expired: 'That code has expired. Ask for a new one.',
+  verification_failed: 'Too many wrong codes. Ask for a new one.',
+  too_many_requests: 'Too many tries. Wait a minute, then try again.',
+};
 const clerkCode = (error, code) => error?.errors?.some?.(item => item?.code === code);
-const readable = (error, fallback) => Error(error?.errors?.[0]?.longMessage || error?.errors?.[0]?.message || fallback);
+const readable = (error, fallback) => { const first = error?.errors?.[0]; return Error(CLERK_WORDS[first?.code] || first?.longMessage || first?.message || fallback); };
+// Sign-up fields a Clerk instance can require that Voice Split never asks for (it asks for its own @username later).
+const FIELD_WORDS = { password: 'a password', username: 'a Clerk username', first_name: 'a first name', last_name: 'a last name', phone_number: 'a phone number', legal_accepted: 'accepting terms' };
+const missingWords = fields => (fields ?? []).map(field => FIELD_WORDS[field] ?? field.replaceAll('_', ' ')).join(', ') || 'more details';
 
 export function createAccount({ clerk, fetcher = fetch }) {
   let pending = null;
@@ -82,9 +95,16 @@ export function createAccount({ clerk, fetcher = fetch }) {
           ? await pending.resource.attemptFirstFactor({ strategy: 'email_code', code: value })
           : await pending.resource.attemptEmailAddressVerification({ code: value });
       } catch (error) { throw readable(error, 'That code didn’t work. Check it or ask for a new one.'); }
+      if (result?.status === 'missing_requirements') throw Error(`Sign-up also asks for ${missingWords(result.missingFields)}, which Voice Split doesn’t use. The site’s owner can turn that off in Clerk.`);
       if (result?.status !== 'complete' || !result.createdSessionId) throw Error('This account needs another sign-in step that Voice Split doesn’t support yet.');
       await clerk.setActive({ session: result.createdSessionId });
       pending = null;
+      // Clerk's own screens would handle a session task (choose an organization, set up two-step sign-in); Voice Split
+      // never shows those, so it signs out and says so instead of leaving a half-finished sign-in.
+      if (clerk.session?.status === 'pending') {
+        await clerk.signOut();
+        throw Error('Clerk asks this account for another step Voice Split doesn’t show. The site’s owner can turn it off in Clerk.');
+      }
     },
     cancelCode() { pending = null; },
     // The Clerk session token for this app's own endpoints (/api/khata); null when signed out.
