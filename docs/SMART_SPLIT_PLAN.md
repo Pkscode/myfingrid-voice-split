@@ -127,7 +127,7 @@ Expected model output for *"I paid 1,200 rupees for dinner at Truffles, split eq
 - "The rest", "remaining", "baaki" and "bacha hua" mean the remainder.
 - "Split equally **with** X" includes the speaker; "**between** X and Y" includes only the people listed (this keeps the current behaviour).
 - Any entry in `uncertain` forces a clarifying question instead of a clean preview.
-- These stay `unsupported`: per-dish itemised splits, more than one payer, and currency conversion.
+- These stay `unsupported`: per-dish itemised splits by voice (itemized bills have their own review since 10 December 2026, see AGENTS.md), more than one payer, and currency conversion.
 
 ### 2c. Split calculator (new, deterministic)
 
@@ -313,4 +313,4 @@ Each one keeps `npm test` passing and lands as its own commit.
 2. **Speech:** browser recognition plus best-of-three (recommended), or also add Groq Whisper.
 3. **Order:** rule parser first when its result is complete (recommended: faster and saves quota), or always AI first as today.
 4. **Demo quota:** raise the 100-calls-per-day overall limit for the event?
-5. **Out of scope for this version:** per-dish splits, multiple payers, currency conversion, recording repayments.
+5. **Out of scope for this version:** per-dish splits (except the itemized bill review, approved 10 December 2026), multiple payers, currency conversion, recording repayments.

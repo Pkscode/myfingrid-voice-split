@@ -4,6 +4,7 @@ import { dueOccurrences, nextDueDate, commitRecurring, updateRecurring, skipOccu
 import { accountEnabled, loadClerk, createAccount } from './account.js';
 import { normalizeHandle, handleProblem, normalizeDisplayName, displayNameProblem } from './profile-rules.js';
 import { normalizeUpi, upiProblem } from './upi-rules.js';
+import { createReceiptReview } from './receipt-review.js';
 // Signed-in account and Voice Split profile (see the sign-in section at the end of this file).
 let account=null,profile=null;
 const ownHandle=(groupId,memberId)=>profile?.handle&&memberId&&actors.get(groupId)===memberId?`@${profile.handle}`:'';
@@ -70,6 +71,8 @@ function showExpense(expense, group, event) {
   $('detailMeta').textContent = `${memberName(group.members.find(m=>m.id===expense.paidById))} paid · ${splitLabel(expense.split?.method || 'equal')} · ${expense.date} · ${group.name} · ${attribution(expense,group)}`;
   $('detailAmount').textContent = money(expense.amount);
   sharesIn($('detailShares'),expense.shares,group,expense.split);
+  $('detailSplitHeading').textContent=expense.receipt?'Split by items':splitLabel(expense.split?.method||'equal');
+  showReceiptLines(expense,group);
   openDialog($('detailDialog'),event);
 }
 function render(group) {
@@ -340,6 +343,7 @@ function showFlow() {
     const summary=previewText(draft,flow.groups,language);
     $('previewSummary').textContent=summary+(flow.expense?` ${attribution(flow.expense,flow.group)} · Correcting as ${name}`:'');
     sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group,draft.split,draft._assumed,Boolean(draft._split));
+    if(draft.receipt){const items=draft.receipt.items.length,charges=draft.receipt.charges.length;$('previewSummary').textContent+=` · From an itemized bill: ${items} item${items===1?'':'s'}${charges?`, ${charges} tax${charges===1?'':'es'} and charges`:''}.`;}
     // How the words were read, collapsed so the preview stays short; not shown for a form-built preview.
     const words=flow.session?.manual?'':transcriptText().trim();
     $('previewWordsDetails').hidden=!words;showHindi('previewHindi',words&&(heardHindi||words));
@@ -502,6 +506,7 @@ async function saveExpense(value,batch=null){
       const raw=next===current.state?current.raw:persist(storage,next,expected);
       snapshot={state:next,raw,error:null};
     });
+    if(submitted.receipt)receiptReview.clear();
     submittedFlow.saved();refresh();showView('groups');render(state.groups.find(g=>g.id===submitted.groupId));if(cloudEnabled)cloudStatus('pending');void cloud?.sync();$('expenseDialog').close();draft=null;$('ledgerStatus').textContent=batchValue?`${batchValue.drafts.length} expenses saved together.`:submittedFlow.message;
   } catch(error){submittedFlow.failed(error.message);}
   finally{
@@ -709,6 +714,23 @@ function renderRecurring(group){
     return card;
   }));
 }
+// Itemized bills (receipt-review.js): the review builds an exact split with its item summary, and the usual preview
+// and Good to go save it like any other expense. render() never calls these, so load order is not a concern.
+function showReceiptLines(expense,group){
+  $('detailReceipt').hidden=!expense.receipt;$('detailReceipt').open=false;
+  if(!expense.receipt)return;
+  const names=ids=>ids.map(id=>memberName(group.members.find(m=>m.id===id)??{name:id})).join(', ');
+  const scope={ALCOHOL:'on drinks',FOOD:'on food',ALL:'on everything'};
+  $('detailReceiptLines').replaceChildren(
+    ...expense.receipt.items.map(item=>element('li',`${item.name} · ${money(item.amount)} · ${names(item.people)}`)),
+    ...expense.receipt.charges.map(charge=>element('li',`${charge.name} · ${money(charge.amount)} · ${scope[charge.scope]}`)),
+    ...(expense.receipt.adjustment?[element('li',`${expense.receipt.adjustment>0?'Round-off':'Discount'} · ${money(Math.abs(expense.receipt.adjustment))} · by what each person had`)]:[]));
+}
+const receiptReview=createReceiptReview({money,today,memberName,onReview(value,event){
+  startEntry(event);flow.mode='expense';
+  try{handle(flow.manual({...value,requestId:flow.requestId}));}catch(error){flow.message=error.message;showFlow();}
+}});
+$('splitBill').onclick=event=>{if(!saving)receiptReview.open(activeGroup,event,openDialog);};
 function startRecurringEntry(item,event){
   if(saving)return;
   startEntry(event);handle(flow.prefillRecurring(item));$('transcript').focus();

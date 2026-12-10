@@ -815,3 +815,42 @@ Owner request (9 December): an optional "Add your UPI ID" step after onboarding,
   - the Profile Settings UPI row and the "Add your UPI ID" dialog render correctly;
   - the dialog shows the format message for "asha iyer".
 - **Not checked:** a real save or read against Supabase. It needs Clerk keys, `UPI_ENCRYPTION_KEY` and both migrations.
+
+## Itemized bill split, typed in (receipt plan S1) — 10 December 2026
+
+The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the maths and the review with typed-in lines; it needs no API key.
+
+- **New public/receipt-split.js (pure, integer paise):**
+  - `toPaise` reads printed money as text, never through floating point.
+  - `chargeScope`: VAT → drinks, CGST/SGST/GST → food, anything else → everything.
+  - `guessTag`: a starting tag for a typed line (drink, non-veg, veg, tax or charge).
+  - `autoPeople`: drinks to people marked as drinking, non-veg to non-veg eaters, the rest to everyone at the meal. Defaults: nobody drinks, everyone eats non-veg.
+  - `shareReceipt`: each item split equally among its people; each charge by pre-tax subtotals within its scope (falling back to everything when the scope has no items); an adjustment by running totals. All through the split engine's `allocate()`, so leftover paise follow its rule.
+  - `planReceipt`: questions for unmatched lines, the gap against the printed total, and a draft only when it can be saved.
+  - `normalizeReceipt` / `receiptMatches`: the stored summary is rebuilt from known keys and must reproduce the expense's shares, total and payer exactly.
+- **public/domain.js:**
+  - `commitDraft` keeps a `receipt` summary only while it still gives exactly the draft's shares, so a hand correction saves a plain exact split.
+  - `validateState` refuses a saved summary that doesn't match. Schema stays 3.
+- **New public/receipt-review.js, index.html, styles.css and app.js:**
+  - The group's **Split a bill by items** opens the review: who's at the meal, 🍷/🥗 chips, lines with a type and (for charges) a scope, **Who had this?** pickers, live per-person totals and a "= bill ✓" line, and an opt-in round-off or discount for a gap.
+  - **Check the split** opens the usual preview ("From an itemized bill: …"); Good to go saves through `commitDraft`, sealing a history block as usual.
+  - Expense details show **Split by items** and the bill lines.
+  - Built from DOM nodes only.
+- **Docs:** AGENTS (per-dish splits lifted for itemized bills only), SMART_SPLIT_PLAN notes, README.
+- **Tests:** new test/receipt-split.test.js (8):
+  - money parsing, scopes and tags;
+  - hand-worked splits for VAT/service and GST with leftover paise;
+  - questions and overrides;
+  - gaps, round-off and discount;
+  - 200 random bills always adding up;
+  - save, reload, key reordering, tampering and a correction dropping the list;
+  - summary validation.
+- `npm run check` passed; `npm test` passed (420); `npm run build` passed.
+- **Checked in the browser** (local server, desktop and 375 px):
+  - Goa weekend: 2 x Kingfisher Pint ₹360, Prawn curry ₹520, Veg thali ₹300, VAT ₹36, GST ₹41, bill ₹1,257.
+    - The beer asked who had it until two people were marked as drinking.
+    - Shares came to Guest ₹576, Asha ₹576, Kabir (veg) ₹105, matching the bill.
+    - The preview and Good to go saved an exact split with its lines; details showed them.
+    - After a reload the history check passed (8 blocks).
+  - Flatmates: dosa ₹180, coffee ₹90, service ₹13.50 against a printed ₹283. Saving stayed off until the ₹0.50 discount was accepted, then ₹70.75 each saved.
+- **Not in S1:** photos and the receipt reader (S2), saved preferences and voice overrides (S3), PDFs (S4).

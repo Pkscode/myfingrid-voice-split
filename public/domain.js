@@ -1,6 +1,7 @@
 import { isReservedMemberName } from './language.js';
 import { computeSplit, normalizeSplit } from './split-engine.js';
 import { validateRecurring } from './recurring.js';
+import { receiptMatches } from './receipt-split.js';
 // JSONB may reorder object keys; array order and every value still matter.
 export const canonicalJson = value => JSON.stringify(value,(_key,item)=>item && typeof item==='object' && !Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 export const MAX_AMOUNT = 1_000_000_000; // ₹1 crore, in paise.
@@ -62,11 +63,16 @@ export function commitDraft(state, draft) {
   if (!draft.editId && state.expenses.some(e => e.id === draft.requestId)) throw new Error('This expense identifier already exists. Start a new entry.');
   if (draft.editId && (!Number.isSafeInteger(draft.baseVersion) || draft.baseVersion < 1)) throw new Error('Invalid correction version.');
   if (!Number.isSafeInteger(state.revision + 1)) throw new Error('Ledger revision limit reached. Export your data.');
+  // An itemized bill (receipt-split.js) keeps its item list only while that list still gives exactly these shares;
+  // a correction that changes the amount, payer or people saves as an ordinary exact split without it.
+  const members = state.groups.find(g => g.id === draft.groupId).members.map(m => m.id);
+  const receipt = draft.receipt && receiptMatches({ ...draft, shares }, members) ? { receipt: structuredClone(draft.receipt) } : {};
   const expense = {
     id: draft.editId || draft.requestId, groupId: draft.groupId,
     description: draft.description.trim(), amount: draft.amount, paidById: draft.paidById,
     participants: [...draft.participants], shares, date: draft.date,
     ...(draft.split == null ? {} : { split: normalizeSplit(draft.split) }),
+    ...receipt,
     version: draft.editId ? draft.baseVersion + 1 : 1,
     ...(index >= 0 ? (state.expenses[index].createdById ? { createdById: state.expenses[index].createdById } : {}) : (draft.actorId ? { createdById: draft.actorId } : {})),
     ...(index >= 0 && draft.actorId ? { updatedById: draft.actorId } : {}),
@@ -117,6 +123,7 @@ export function validateState(state) {
     if (!e || typeof e.id !== 'string' || !e.id || ids.has(e.id) || !Number.isSafeInteger(e.version) || e.version < 1) throw new Error('Saved expense identifiers are invalid.');
     ids.add(e.id);
     if ('split' in e && (state.schema < 3 || e.split == null)) throw new Error('Saved data has an unsupported format.');
+    if ('receipt' in e && !receiptMatches(e, state.groups.find(g => g.id === e.groupId)?.members.map(m => m.id) ?? [])) throw new Error('A saved itemized bill does not match its split.');
     const expected = validateDraft(e, state.groups);
     if (canonicalJson(expected) !== canonicalJson(e.shares)) throw new Error('Saved expense shares do not match its amount.');
   }
