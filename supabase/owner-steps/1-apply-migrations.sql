@@ -1,12 +1,13 @@
 -- Voice Split: apply the 10 December 2026 migrations (PRs #23, #25, #26, #31, #33), in order, as one transaction.
--- Built from the files in supabase/migrations; nothing else is added except the checks before and the single
--- begin/commit around them.
+-- Each one runs only if what it creates is missing, so running this file again changes nothing. The bodies are the
+-- files in supabase/migrations, unchanged. If anything fails, nothing is applied.
 -- How: Supabase dashboard, SQL Editor, New query, paste this whole file, Run. Run 0-catch-up-migrations.sql first.
--- If anything fails, nothing is applied. Then run 2-check-migrations.sql. Contains no keys or personal data.
+-- The result lists what it applied. Then run 2-check-migrations.sql. Contains no keys or personal data.
 begin;
+drop table if exists pg_temp.migrations_applied;
+create temp table migrations_applied (step int, migration text);
 
--- Stop before changing anything if an earlier migration is missing, or if these were already applied.
-do $$
+do $apply$
 declare missing text[] := '{}';
 begin
   if to_regclass('public.guest_ledgers') is null then missing := missing || 'public.guest_ledgers (the 20261127… guest ledger migrations)'::text; end if;
@@ -19,15 +20,12 @@ begin
   if cardinality(missing) > 0 then
     raise exception 'Run 0-catch-up-migrations.sql first, then this file again. Missing: %', array_to_string(missing, '; ');
   end if;
-  if to_regclass('public.profiles') is not null or to_regclass('public.merchant_members') is not null or to_regclass('public.merchant_invites') is not null
-    or exists (select 1 from pg_trigger where tgname = 'guest_ledger_history_append_only') then
-    raise exception 'Some of these migrations are already applied. Nothing was changed. Apply only the missing files from supabase/migrations, one at a time.';
-  end if;
-end $$;
 
--- ==============================================================================================================
--- supabase/migrations/20261210090000_guest_ledger_history.sql
--- ==============================================================================================================
+  -- ==============================================================================================================
+  -- supabase/migrations/20261210090000_guest_ledger_history.sql
+  -- ==============================================================================================================
+  if not exists (select 1 from pg_trigger where tgname = 'guest_ledger_history_append_only') then
+    execute $mig$
 -- Tamper-evident Personal history (owner request, 9 December 2026). A guest ledger's optional `chain` array may only
 -- grow: the blocks already in the cloud copy must stay, unchanged and in order, at the start of the new chain.
 -- A trigger rather than a check in save_guest_ledger, because the own-row policy also allows a direct UPDATE.
@@ -56,10 +54,15 @@ revoke all on function private.guest_history_append_only() from public, anon, au
 create trigger guest_ledger_history_append_only
   before update of ledger on public.guest_ledgers
   for each row execute function private.guest_history_append_only();
+$mig$;
+    insert into pg_temp.migrations_applied values (1, '20261210090000_guest_ledger_history');
+  end if;
 
--- ==============================================================================================================
--- supabase/migrations/20261210120000_profiles.sql
--- ==============================================================================================================
+  -- ==============================================================================================================
+  -- supabase/migrations/20261210120000_profiles.sql
+  -- ==============================================================================================================
+  if to_regclass('public.profiles') is null then
+    execute $mig$
 -- Voice Split profiles (owner request, 9 December 2026). Clerk is the only sign-up, sign-in and session provider. The
 -- server (lib/profile-endpoint.js) verifies the Clerk session token, then calls these functions with the service role.
 -- A profile is found or created by the verified Clerk user id only: never by username, email, phone or UPI ID. Its
@@ -104,10 +107,15 @@ revoke all on function public.profile_for_clerk(text) from public, anon, authent
 revoke all on function public.profile_update(text, text, text) from public, anon, authenticated;
 grant execute on function public.profile_for_clerk(text) to service_role;
 grant execute on function public.profile_update(text, text, text) to service_role;
+$mig$;
+    insert into pg_temp.migrations_applied values (2, '20261210120000_profiles');
+  end if;
 
--- ==============================================================================================================
--- supabase/migrations/20261210130000_profile_upi.sql
--- ==============================================================================================================
+  -- ==============================================================================================================
+  -- supabase/migrations/20261210130000_profile_upi.sql
+  -- ==============================================================================================================
+  if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'profile_upi_get') then
+    execute $mig$
 -- Optional UPI ID on a Voice Split profile (owner request, 9 December 2026). The server encrypts it with AES-256-GCM
 -- (lib/upi-crypto.js, key UPI_ENCRYPTION_KEY) before calling these functions, so the database only ever holds
 -- ciphertext, its nonce and the key version. Only the service role can call them, always for the verified Clerk user,
@@ -156,10 +164,15 @@ revoke all on function public.profile_upi_clear(text) from public, anon, authent
 grant execute on function public.profile_upi_get(text) to service_role;
 grant execute on function public.profile_upi_set(text, uuid, text, text, smallint) to service_role;
 grant execute on function public.profile_upi_clear(text) to service_role;
+$mig$;
+    insert into pg_temp.migrations_applied values (3, '20261210130000_profile_upi');
+  end if;
 
--- ==============================================================================================================
--- supabase/migrations/20261210150000_merchant_accounts.sql
--- ==============================================================================================================
+  -- ==============================================================================================================
+  -- supabase/migrations/20261210150000_merchant_accounts.sql
+  -- ==============================================================================================================
+  if to_regclass('public.merchant_members') is null then
+    execute $mig$
 -- Business khatas owned by a Voice Split profile (plan B1′, 10 December 2026). Apply only with the owner's explicit
 -- go-ahead, after 20261209180000_khata_link_claims.sql and 20261210120000_profiles.sql.
 -- Clerk is the sign-in provider, so a signed-in merchant is not a Supabase auth user. Their khata is read and written
@@ -273,10 +286,15 @@ grant execute on function public.merchant_khata_create(text, jsonb) to service_r
 grant execute on function public.merchant_khata_adopt(text, uuid) to service_role;
 grant execute on function public.merchant_khata_save(text, bigint, jsonb) to service_role;
 
+$mig$;
+    insert into pg_temp.migrations_applied values (4, '20261210150000_merchant_accounts');
+  end if;
 
--- ==============================================================================================================
--- supabase/migrations/20261210170000_merchant_staff.sql
--- ==============================================================================================================
+  -- ==============================================================================================================
+  -- supabase/migrations/20261210170000_merchant_staff.sql
+  -- ==============================================================================================================
+  if to_regclass('public.merchant_invites') is null then
+    execute $mig$
 -- Staff on a shop (plan B3, 10 December 2026). Apply only with the owner's explicit go-ahead, after
 -- 20261210150000_merchant_accounts.sql.
 -- The owner invites a person by email. That person signs in with Clerk using that address (the server reads the
@@ -411,5 +429,11 @@ grant execute on function public.merchant_invites_for(text, text[]) to service_r
 grant execute on function public.merchant_join(text, uuid, text[]) to service_role;
 grant execute on function public.merchant_leave(text) to service_role;
 
+$mig$;
+    insert into pg_temp.migrations_applied values (5, '20261210170000_merchant_staff');
+  end if;
+end $apply$;
 
 commit;
+select coalesce(string_agg(migration, ', ' order by step), 'Nothing to do: all five were already applied') as applied
+from pg_temp.migrations_applied;

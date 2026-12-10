@@ -11,10 +11,11 @@ test('the paste-ready owner SQL matches the migrations and tests it is built fro
 });
 
 test('every migration is placed in the owner SQL exactly once, in filename order', () => {
-  const placed = [...EARLIER.map(([name]) => name), ...SKIPPED, ...LATER];
+  const names = (list) => list.map(([name]) => name);
+  const placed = [...names(EARLIER), ...SKIPPED, ...names(LATER)];
   assert.deepEqual([...placed].sort(), migrationNames(), 'a new migration needs a place in scripts/owner-sql.mjs');
-  assert.deepEqual(EARLIER.map(([name]) => name), [...EARLIER.map(([name]) => name)].sort());
-  assert.deepEqual(LATER, [...LATER].sort());
+  assert.deepEqual(names(EARLIER), [...names(EARLIER)].sort());
+  assert.deepEqual(names(LATER), [...names(LATER)].sort());
   const sql = buildOwnerSql();
   for (const file of ['0-catch-up-migrations.sql', '1-apply-migrations.sql']) {
     assert.equal(sql[file].match(/^begin;$/gm).length, 1, `${file} has one transaction`);

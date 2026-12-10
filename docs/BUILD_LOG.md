@@ -1120,6 +1120,12 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - a second run of 0 applies nothing;
   - a second run of 1 refuses.
 - **Not checked:** the files on the real Supabase project (owner only).
+- **Applied to the live project the same day**, at the owner's request: 0 applied the three missing 9 December migrations, then 1 and 2 succeeded.
+- **Follow-up: file 1 is safe to run again.** Pasted a second time on the live project, it stopped with “Some of these migrations are already applied”, which read as a failure.
+  - Each of the five 10 December migrations now runs only if what it creates is missing (a trigger, a table, a function, a table, a table), like file 0, and the result lists what it applied.
+  - Run again, it changes nothing and answers “Nothing to do: all five were already applied”.
+  - It still stops, changing nothing, if an earlier migration is missing.
+  - Checked on PGlite from five starting states (empty, before the khata, after Personal history and profiles, before staff, everything applied): each run of 0 → 1 → 2 succeeds, and a second run of each applies nothing and passes 2 again.
 
 ## Fixes from the live QA pass — 10 December 2026
 
