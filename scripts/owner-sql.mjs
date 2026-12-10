@@ -1,6 +1,6 @@
 // Paste-ready SQL for the owner (Supabase dashboard, SQL Editor), built only from supabase/migrations and
 // supabase/tests. `npm run owner-sql` rewrites supabase/owner-steps/; test/owner-sql.test.js keeps them in step.
-// Nothing is added to the migrations except checks before them and one begin/commit around each file.
+// The migration bodies are unchanged: each runs only if what it creates is missing, in one transaction per file.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (file) => readFileSync(root + file, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '');
 const rule = '-- ' + '='.repeat(110);
 const body = (name) => read(`supabase/migrations/${name}.sql`).split('\n').filter((line) => line !== 'begin;' && line !== 'commit;').join('\n');
-const proc = (name) => `exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname = '${name}')`;
+const proc = (name, schema = 'private') => `exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = '${schema}' and p.proname = '${name}')`;
 const guestCheck = (digit) => `not exists (select 1 from pg_constraint where conrelid = to_regclass('public.guest_ledgers')
     and conname = 'guest_ledgers_ledger_check' and pg_get_constraintdef(oid) like '%''${digit}''%')`;
 
@@ -25,15 +25,25 @@ export const EARLIER = [
 ];
 // Optional, so left to the owner: raises the shared AI caps and nothing later needs it.
 export const SKIPPED = ['20261209160000_demo_day_ai_quota'];
-export const LATER = ['20261210090000_guest_ledger_history', '20261210120000_profiles', '20261210130000_profile_upi', '20261210150000_merchant_accounts', '20261210170000_merchant_staff'];
+// The same for the 10 December migrations in file 1, so running it again changes nothing.
+export const LATER = [
+  ['20261210090000_guest_ledger_history', `not exists (select 1 from pg_trigger where tgname = 'guest_ledger_history_append_only')`],
+  ['20261210120000_profiles', `to_regclass('public.profiles') is null`],
+  ['20261210130000_profile_upi', `not ${proc('profile_upi_get', 'public')}`],
+  ['20261210150000_merchant_accounts', `to_regclass('public.merchant_members') is null`],
+  ['20261210170000_merchant_staff', `to_regclass('public.merchant_invites') is null`],
+];
 const TESTS = ['khata_rls', 'guest_ledger_history', 'profiles', 'profile_upi', 'merchant_accounts', 'merchant_staff'];
 
+// Each migration body runs through execute only when its missing condition holds, and is listed in a temp table.
+const guarded = (list, table, tag) => list.map(([name, missing], index) => {
+  const sql = body(name);
+  if (sql.includes('$mig$') || sql.includes(tag)) throw new Error(`${name} uses a reserved quote tag`);
+  return `  ${rule}\n  -- supabase/migrations/${name}.sql\n  ${rule}\n  if ${missing} then\n    execute $mig$\n${sql}\n$mig$;\n    insert into pg_temp.${table} values (${index + 1}, '${name}');\n  end if;`;
+});
+
 export function buildOwnerSql() {
-  const steps = EARLIER.map(([name, missing], index) => {
-    const sql = body(name);
-    if (sql.includes('$mig$') || sql.includes('$catchup$')) throw new Error(`${name} uses a reserved quote tag`);
-    return `  ${rule}\n  -- supabase/migrations/${name}.sql\n  ${rule}\n  if ${missing} then\n    execute $mig$\n${sql}\n$mig$;\n    insert into pg_temp.catch_up_applied values (${index + 1}, '${name}');\n  end if;`;
-  });
+  const steps = guarded(EARLIER, 'catch_up_applied', '$catchup$');
   const catchUp = `-- Voice Split: catch up on the earlier migrations (27 November to 9 December 2026) before 1-apply-migrations.sql.
 -- Each one runs only if what it creates is missing, in order, all in one transaction: if anything fails, nothing is
 -- applied. The bodies are the files in supabase/migrations, unchanged. Left out on purpose:
@@ -55,14 +65,15 @@ from pg_temp.catch_up_applied;
 `;
 
   const apply = `-- Voice Split: apply the 10 December 2026 migrations (PRs #23, #25, #26, #31, #33), in order, as one transaction.
--- Built from the files in supabase/migrations; nothing else is added except the checks before and the single
--- begin/commit around them.
+-- Each one runs only if what it creates is missing, so running this file again changes nothing. The bodies are the
+-- files in supabase/migrations, unchanged. If anything fails, nothing is applied.
 -- How: Supabase dashboard, SQL Editor, New query, paste this whole file, Run. Run 0-catch-up-migrations.sql first.
--- If anything fails, nothing is applied. Then run 2-check-migrations.sql. Contains no keys or personal data.
+-- The result lists what it applied. Then run 2-check-migrations.sql. Contains no keys or personal data.
 begin;
+drop table if exists pg_temp.migrations_applied;
+create temp table migrations_applied (step int, migration text);
 
--- Stop before changing anything if an earlier migration is missing, or if these were already applied.
-do $$
+do $apply$
 declare missing text[] := '{}';
 begin
   if to_regclass('public.guest_ledgers') is null then missing := missing || 'public.guest_ledgers (the 20261127… guest ledger migrations)'::text; end if;
@@ -75,15 +86,13 @@ begin
   if cardinality(missing) > 0 then
     raise exception 'Run 0-catch-up-migrations.sql first, then this file again. Missing: %', array_to_string(missing, '; ');
   end if;
-  if to_regclass('public.profiles') is not null or to_regclass('public.merchant_members') is not null or to_regclass('public.merchant_invites') is not null
-    or exists (select 1 from pg_trigger where tgname = 'guest_ledger_history_append_only') then
-    raise exception 'Some of these migrations are already applied. Nothing was changed. Apply only the missing files from supabase/migrations, one at a time.';
-  end if;
-end $$;
 
-${LATER.map((name) => `${rule}\n-- supabase/migrations/${name}.sql\n${rule}\n${body(name)}`).join('\n\n')}
+${guarded(LATER, 'migrations_applied', '$apply$').join('\n\n')}
+end $apply$;
 
 commit;
+select coalesce(string_agg(migration, ', ' order by step), 'Nothing to do: all five were already applied') as applied
+from pg_temp.migrations_applied;
 `;
 
   const check = `-- Voice Split: SQL checks for the server khata and the 10 December 2026 migrations. Run after 1-apply-migrations.sql.

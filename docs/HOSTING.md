@@ -111,7 +111,7 @@ Order, each step only with the owner's explicit go-ahead:
 2. Apply `supabase/migrations/20261210120000_profiles.sql`, then `20261210130000_profile_upi.sql`, then `20261210150000_merchant_accounts.sql` (after the server khata migrations), then `20261210170000_merchant_staff.sql`. Run `supabase/tests/profiles.sql`, `supabase/tests/profile_upi.sql`, `supabase/tests/merchant_accounts.sql` and `supabase/tests/merchant_staff.sql`; each must finish without an error, and each rolls back.
    Or use the paste-ready files in `supabase/owner-steps/`, in the SQL Editor, in order:
    - `0-catch-up-migrations.sql` applies only the earlier migrations the project is missing and lists them. It leaves out the optional demo-day AI quota.
-   - `1-apply-migrations.sql` applies the five 10 December migrations, including Personal history. It stops, changing nothing, if something earlier is missing or these are already there.
+   - `1-apply-migrations.sql` applies whichever of the five 10 December migrations are missing, including Personal history, and lists them. It stops, changing nothing, if something earlier is missing. Run again, it answers “Nothing to do”.
    - `2-check-migrations.sql` runs `khata_rls.sql` and the five tests above.
 
    Each apply file is one transaction, so a failure applies nothing. `npm run owner-sql` rebuilds them from `supabase/migrations` and `supabase/tests`, and a test fails if they fall out of date.
