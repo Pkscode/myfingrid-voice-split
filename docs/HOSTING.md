@@ -115,6 +115,7 @@ Order, each step only with the owner's explicit go-ahead:
    - sign in with a code;
    - choose an @username;
    - try the same username from a second account and see "That username is taken";
-   - sign out, and confirm the device's groups are unchanged.
+   - sign out, and confirm the device's groups are unchanged;
+   - in Business, start a shop with demo data, queue a payout by voice, wait more than 5 minutes, approve, and confirm the PIN is followed by an email code. Approving again within 5 minutes asks only for the PIN.
 
 Without `UPI_ENCRYPTION_KEY`, sign-in still works and the UPI ID row says UPI IDs aren't set up on this site yet. `/api/profile`, `/api/upi` and `/api/khata` log only a request id, status, stage and time.

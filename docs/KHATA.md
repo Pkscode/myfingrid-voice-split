@@ -188,7 +188,7 @@ A failed line never stops the others. A payout's payment can't be undone with "p
 
 **Demo console.** "The next payout fails at the bank" makes the next line fail. The demo shop's vendors come with saved details (ABC Distributors by bank, Raju Transport by UPI), added 30 days before the demo starts; older saved demo khatas gain them on load.
 
-Not in this build: a passkey instead of the PIN, owner roles and two-person approval above a limit (these need real merchant login), and a durable rail (the mock rail's memory resets on reload; the ledger's status checks still stop a second payment).
+Not in this build: a passkey instead of the PIN, and two-person approval above a limit (shops on an account already approve on the server with a recent email code; see below), and a durable rail (the mock rail's memory resets on reload; the ledger's status checks still stop a second payment).
 
 ## GST tagging (Phase 7)
 
@@ -282,7 +282,12 @@ Signed in with Clerk, Business opens the account's own shop. Signed out, nothing
   - saved payout details are only added;
   - payouts are never removed, new ones start pending, and approval details never change from the browser;
   - only the GSTIN of the business changes.
-- **Approval.** Refused for shops until the server approves payouts with a fresh sign-in (plan B2′). The simulated bank can still move an approved payout on.
+- **Approval (plan B2′).** Only on the server, through `/api/khata` action `approve`:
+  - only the shop's owner;
+  - after the device PIN;
+  - with an email code from the last 5 minutes. Clerk's `fva` claim is checked on the server; when it is older, the PIN form asks for a code Clerk emails.
+  - The server runs the same `approvePayouts()` with its own clock and saves by version.
+  - The browser can never save an approval. The simulated bank still moves an approved payout on.
 - **Other devices.** No Realtime for shops (the browser has no database session): a version check every 30 seconds while the page is visible, and when it comes back into view.
 - **Signing out** removes the shop's copy from the device.
 

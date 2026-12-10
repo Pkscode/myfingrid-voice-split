@@ -588,7 +588,6 @@ const khataStoreLoaded=()=>{
 // start empty. Signing out goes back to the guest khata and removes the shop's copy from this device.
 const shop={client:null,store:null,status:'off',message:''};
 const khataStoreFor=()=>shop.store??khataStoreLoaded();
-const SHOP_APPROVAL='Payouts for a shop on your account will be approved on the server; that arrives in the next update. Nothing was sent.';
 function showShop(){
   const card=$('shopCard'),texts={checking:'Opening your shop…',none:'You’re signed in. Choose how to start the shop on your account. Use fictional names only; real business data isn’t supported yet.',open:'This shop is saved on your account; this device keeps a copy. Changes made on another device show up within half a minute.',error:shop.message};
   card.hidden=shop.status==='off';$('shopText').textContent=texts[shop.status]??'';
@@ -596,7 +595,9 @@ function showShop(){
 }
 function shopStore(merchantId){
   const store=new CloudKhataStore(storage,undefined,{key:`${KHATA_KEY}:shop:${merchantId}`,cloudKey:`${KHATA_CLOUD_KEY}:shop:${merchantId}`});
-  store.approvalBlocked=SHOP_APPROVAL;store.load();return store;
+  // Payouts are approved on the server (plan B2′): the owner, after the device PIN, with an email code from the last 5 minutes.
+  store.serverApproval={approve:async ids=>{await shop.client.approve(ids);await store.pull();},startCode:()=>account.startReverify(),confirmCode:code=>account.confirmReverify(code)};
+  store.load();return store;
 }
 async function openShop(found){
   const store=shopStore(found.merchantId);

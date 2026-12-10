@@ -89,6 +89,29 @@ export function createAccount({ clerk, fetcher = fetch }) {
     cancelCode() { pending = null; },
     // The Clerk session token for this app's own endpoints (/api/khata); null when signed out.
     sessionToken: async () => (await clerk.session?.getToken()) || null,
+    // Payout approval for a shop needs an email code from the last 5 minutes (plan B2′): Clerk re-checks the signed-in
+    // person with a fresh code, and the next session token carries the new verification age (fva). Clerk versions
+    // without re-verification get the sign-in-again route instead.
+    async startReverify() {
+      const session = clerk.session;
+      if (!session) throw Object.assign(Error('Sign in again to approve.'), { code: 'signin' });
+      if (typeof session.startVerification !== 'function') throw Object.assign(Error('Sign out and sign in again with an email code, then approve within 5 minutes.'), { code: 'signin' });
+      try {
+        const verification = await session.startVerification({ level: 'first_factor' });
+        const factor = verification?.supportedFirstFactors?.find(item => item.strategy === 'email_code');
+        if (!factor) throw Error('Email codes are not turned on for this account.');
+        await session.prepareFirstFactorVerification({ strategy: 'email_code', emailAddressId: factor.emailAddressId });
+      } catch (error) { throw error instanceof Error && !error.errors ? error : readable(error, 'The code could not be sent. Try again.'); }
+    },
+    async confirmReverify(code) {
+      const value = String(code ?? '').replace(/\s+/gu, '');
+      if (!/^\d{6}$/u.test(value)) throw Object.assign(Error('Enter the 6-digit code from the email.'), { code: 'code' });
+      let result;
+      try { result = await clerk.session.attemptFirstFactorVerification({ strategy: 'email_code', code: value }); }
+      catch (error) { throw Object.assign(readable(error, 'That code didn’t work. Check it or ask for a new one.'), { code: 'code' }); }
+      if (result?.status !== 'complete') throw Object.assign(Error('That code didn’t work. Check it or ask for a new one.'), { code: 'code' });
+      await clerk.session.getToken({ skipCache: true });
+    },
     async signOut() { pending = null; await clerk.signOut(); },
     profile: () => api('GET'),
     saveProfile: fields => api('POST', fields),

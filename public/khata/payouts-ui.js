@@ -7,6 +7,16 @@ import { createPayoutRail, payoutEvent, registerBeneficiary, signEvent, OFFLINE_
 // The Payouts screen (plan sections 6.5 and 7): the queue voice fills, one PIN approval for the lines you tick, the
 // simulated bank run line by line, recent results, and the vendors' saved bank and UPI details. Nothing here listens
 // to the microphone, so a spoken "approve" can never reach it.
+// One approval step after the PIN form is sent. The demo khata approves here. A shop on a Voice Split account is
+// approved on the server (plan B2′): after the device PIN, and with an email code from the last 5 minutes, which the
+// server asks for (code 'reauth'). Returns 'code' when that code is needed next, null once approved.
+export async function approveStep({ mode, value, chosen, pins, server = null, commit, state, now, newId }) {
+  if (mode === 'code') { await server.confirmCode(value); await server.approve(chosen); return null; }
+  await pins.verify(value);
+  if (!server) { await commit(approvePayouts(state(), chosen, { now: now(), newId })); return null; }
+  try { await server.approve(chosen); return null; }
+  catch (error) { if (error.code !== 'reauth') throw error; await server.startCode(); return 'code'; }
+}
 const STATUS = { approved: 'Approved · sending', processing: 'At the bank (simulated)', processed: 'Paid', failed: 'Failed', cancelled: 'Cancelled', reversed: 'Reversed by the bank' };
 const SETTLE_MS = 1200;
 
@@ -101,11 +111,14 @@ export function createPayoutsScreen({ doc, getStore, openDialog, pins, now = () 
   function renderPin(s, picked, sum) {
     $('pinForm').hidden = !pinMode;
     if (!pinMode) return;
-    const setting = pinMode === 'set';
+    const setting = pinMode === 'set', code = pinMode === 'code';
     const names = (chosen ?? picked).map(id => name(s, s.payouts.find(p => p.id === id)?.partyId));
     $('pinPrompt').textContent = setting
       ? 'Set an app PIN (4–6 digits) for approving payouts. You will enter it for every approval. It stays on this device.'
-      : `Approve ${money(sum)} (${amountWords(sum)}) to ${names.join(', ')}. Enter your app PIN.`;
+      : code ? `PIN accepted. To approve ${money(sum)} (${amountWords(sum)}) to ${names.join(', ')}, enter the 6-digit code we just emailed you.`
+        : `Approve ${money(sum)} (${amountWords(sum)}) to ${names.join(', ')}. Enter your app PIN.`;
+    $('pinLabel').textContent = code ? 'Email code' : 'App PIN';
+    $('pinInput').type = code ? 'text' : 'password'; $('pinInput').autocomplete = code ? 'one-time-code' : 'off';
     $('pinRepeatRow').hidden = !setting;
     $('pinSubmit').textContent = setting ? 'Set PIN' : 'Approve & send';
     $('pinSubmit').disabled = busy;
@@ -160,9 +173,6 @@ export function createPayoutsScreen({ doc, getStore, openDialog, pins, now = () 
   $('approveSelected').addEventListener('click', () => {
     chosen = selected();
     if (!chosen.length) return;
-    // A shop on a Voice Split account is approved on the server (plan B2′); until then, nothing is approved here.
-    const blocked = getStore().approvalBlocked;
-    if (blocked) { chosen = null; status(blocked); return; }
     pinMode = pins.isSet ? 'approve' : 'set';
     $('pinInput').value = ''; $('pinRepeat').value = '';
     status(''); render(); $('pinInput').focus();
@@ -180,16 +190,15 @@ export function createPayoutsScreen({ doc, getStore, openDialog, pins, now = () 
         status('PIN set. Enter it once more to approve.');
         return;
       }
-      await pins.verify(pin);
+      const next = await approveStep({ mode: pinMode, value: pin, chosen, pins, server: getStore().serverApproval, commit, state, now, newId });
       $('pinInput').value = '';
-      const request = approvePayouts(state(), chosen, { now: now(), newId });
-      await commit(request);
+      if (next === 'code') { pinMode = 'code'; status(''); return; }
       status(`Approved ${chosen.length === 1 ? '1 payout' : `${chosen.length} payouts`}. Sending to the bank (simulated)…`);
       pinMode = null; chosen = null; onChange();
     } catch (error) {
       // A wrong PIN keeps the form; anything else (locked, limit, details changed) closes it with the reason.
       $('pinInput').value = ''; status(error.message);
-      if (error.code !== 'pin') { pinMode = null; chosen = null; }
+      if (!['pin', 'code'].includes(error.code)) { pinMode = null; chosen = null; }
     }
     finally { busy = false; render(); }
     void resume();

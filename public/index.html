@@ -325,7 +325,7 @@
     <button id="approveSelected" class="button primary full" type="button">Approve &amp; send</button>
     <form id="pinForm" class="pin-form" hidden>
       <p id="pinPrompt"></p>
-      <label for="pinInput">App PIN</label><input id="pinInput" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="6" pattern="[0-9]{4,6}" required>
+      <label id="pinLabel" for="pinInput">App PIN</label><input id="pinInput" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="6" pattern="[0-9]{4,6}" required>
       <div id="pinRepeatRow" hidden><label for="pinRepeat">Same PIN again</label><input id="pinRepeat" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="6" pattern="[0-9]{4,6}"></div>
       <div class="pin-actions"><button id="pinSubmit" class="button primary" type="submit">Approve &amp; send</button><button id="pinCancel" class="text-button" type="button">Cancel</button></div>
     </form>
