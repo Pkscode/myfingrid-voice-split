@@ -1,6 +1,6 @@
 # Groq interpretation setup
 
-The optional integration uses `openai/gpt-oss-20b` through Groq Chat Completions with strict JSON Schema and low reasoning effort. It proposes English, Hindi and Hinglish group/member/expense fields; the app validates source evidence, membership, amounts and dates, calculates integer-paise shares and requires an editable preview plus explicit confirmation. Model output never writes records, confirms a draft or changes attribution from the payer.
+The optional integration uses `openai/gpt-oss-20b` through Groq Chat Completions with JSON Schema (strict for Personal, best-effort for Business, whose strict requests Groq refused) and low reasoning effort. It proposes English, Hindi and Hinglish group/member/expense fields; the app validates source evidence, membership, amounts and dates, calculates integer-paise shares and requires an editable preview plus explicit confirmation. Model output never writes records, confirms a draft or changes attribution from the payer.
 
 Since Phase 8 (schema v2) each expense also has `shares`: each person's own clause copied from the words ("Amit 500", "Neha 40%", "Amit 2 shares", "Neha the rest"). The model never computes a value; the app checks every name and number against the words and does the maths. See [SMART_SPLIT_PLAN.md](SMART_SPLIT_PLAN.md) section 2b.
 

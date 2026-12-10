@@ -130,3 +130,14 @@ test('the browser shrinks the photo before sending, and sends it with the guest 
   await assert.rejects(scanner.read(jpeg, '2026-12-10'), /quota reached/);
   assert.deepEqual(seen, [['/api/receipt', 'GET', undefined], ['/api/receipt', 'POST', 'Bearer tok']]);
 });
+
+test('a refused scan logs Groq’s status and short error code, never its message', async () => {
+  const logs = [];
+  const fetcher = async target => target.includes('/rpc/') ? Response.json(true)
+    : Response.json({ error: { message: 'The model has been decommissioned. Ramesh 1200', type: 'invalid_request_error', code: 'model_decommissioned' } }, { status: 400 });
+  const result = await call(post({ image: jpeg, today: '2026-12-10' }), { fetcher, logs });
+  assert.equal(result.status, 502);
+  assert.equal(logs[0].provider, '400:model_decommissioned');
+  assert.ok(!JSON.stringify(logs).includes('Ramesh'));
+  assert.ok(!JSON.stringify(result.body).includes('decommissioned'));
+});
