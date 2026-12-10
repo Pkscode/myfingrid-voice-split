@@ -104,7 +104,7 @@ test('the stored You identifier supplies only Guest member display context',()=>
 });
 
 test('fallback notices distinguish limits, expired sessions and unverifiable interpretations without exposing raw errors',async()=>{
- for(const [error,expected] of [[{status:429},/limit reached/],[{status:401},/connection expired/],[{status:503},/not configured/],[{status:502},/service is unavailable/],[{status:422},/could not verify/],[{code:'AI_TIMEOUT'},/took too long/],[{status:504},/took too long/]]){
+ for(const [error,expected] of [[{status:429},/limit reached/],[{status:401},/connection expired/],[{status:503},/not configured/],[{status:502},/service is unavailable/],[{status:422},/could not verify/],[{status:422,validationCode:'V19'},/^AI doesn’t read this kind of split\. Using rule-based entry; your words are kept\.$/],[{code:'AI_TIMEOUT'},/took too long/],[{status:504},/took too long/]]){
   const f=fixture();let notice='',fallbacks=0;const runner=createAIRunner({client:{interpret:async()=>{throw Object.assign(Error('private provider details'),error);}},currentFlow:()=>f,onBusy(){},onAction(){},onNotice:message=>notice=message});await runner.run(f,text,f.ticket(),{fallback:()=>fallbacks++});assert.match(notice,expected);assert.ok(!notice.includes('private'));assert.equal(fallbacks,1);assert.equal(f.ledger.groups.length,3);
  }
  const client=createInterpreter({getToken:async()=>null,fetcher:async(_url,options)=>options?.method==='POST'?Response.json({error:'quota'},{status:429}):Response.json({enabled:true})});await assert.rejects(client.interpret(input()),error=>error.status===429);

@@ -1120,3 +1120,19 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - a second run of 0 applies nothing;
   - a second run of 1 refuses.
 - **Not checked:** the files on the real Supabase project (owner only).
+
+## Fixes from the live QA pass — 10 December 2026
+
+- **Why:** a QA pass on the production site (everything through #34 deployed) found that bill scanning always failed, plus two confusing messages.
+- **Bill scan (photo and PDF):** `/api/receipt` answered 502 “The bill reader is unavailable” for every bill.
+  - Cause: Groq shut down `meta-llama/llama-4-scout-17b-16e-instruct` on 17 July 2026 (its deprecations page), so every request was refused.
+  - Fix: Groq's vision page now lists `qwen/qwen3.8-27b` with image input and JSON-schema output, so `lib/receipt-reader.js` uses it.
+  - Reasoning is off (`reasoning_effort: 'none'`), so thinking can't use up the 4,000-token reply budget.
+  - The request, checks, limits and logs are otherwise unchanged.
+- **Itemized review wording:** “1 tax and charges” now reads “1 tax or charge”. Two or more still read “taxes and charges”.
+- **AI fallback notice:** the AI draft for “… plus 10% tip …” is refused on purpose, because the AI answer format has no tip field and would drop the tip. The rule-based reader then handles the tip correctly.
+  - The notice said “This split method needs an equal-split review”, which read like an error.
+  - It now says “AI doesn’t read this kind of split. Using rule-based entry; your words are kept.”
+- **Tests:** test/receipt-scan.test.js checks the model id and that reasoning is off; test/groq.test.js checks the new notice.
+- `npm test` passed (451), as did `npm run check` and `npm run build`.
+- **Not checked:** a real Groq vision call. There is no key outside Vercel. Check one bill scan on the deployed site after merging.

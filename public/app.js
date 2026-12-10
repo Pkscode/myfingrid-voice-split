@@ -347,7 +347,7 @@ function showFlow() {
     const summary=previewText(draft,flow.groups,language);
     $('previewSummary').textContent=summary+(flow.expense?` ${attribution(flow.expense,flow.group)} · Correcting as ${name}`:'');
     sharesIn($('previewShares'),validateDraft(draft,flow.groups),flow.group,draft.split,draft._assumed,Boolean(draft._split));
-    if(draft.receipt){const items=draft.receipt.items.length,charges=draft.receipt.charges.length;$('previewSummary').textContent+=` · From an itemized bill: ${items} item${items===1?'':'s'}${charges?`, ${charges} tax${charges===1?'':'es'} and charges`:''}.`;}
+    if(draft.receipt){const items=draft.receipt.items.length,charges=draft.receipt.charges.length;$('previewSummary').textContent+=` · From an itemized bill: ${items} item${items===1?'':'s'}${charges?`, ${charges} ${charges===1?'tax or charge':'taxes and charges'}`:''}.`;}
     // How the words were read, collapsed so the preview stays short; not shown for a form-built preview.
     const words=flow.session?.manual?'':transcriptText().trim();
     $('previewWordsDetails').hidden=!words;showHindi('previewHindi',words&&(heardHindi||words));

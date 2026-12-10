@@ -76,7 +76,9 @@ test('the endpoint reads one photo with the vision model and logs nothing from t
   assert.equal(result.status, 200);
   assert.equal(result.body.receipt.lines.length, 5);
   const sent = JSON.parse(calls.at(-1).options.body);
+  assert.equal(sent.model, 'qwen/qwen3.8-27b', 'Llama 4 Scout was shut down on 17 July 2026');
   assert.equal(sent.model, VISION_MODEL);
+  assert.equal(sent.reasoning_effort, 'none', 'no thinking tokens to use up the reply budget');
   assert.equal(sent.temperature, 0);
   assert.equal(sent.response_format.type, 'json_schema');
   assert.deepEqual(sent.messages[1].content[1], { type: 'image_url', image_url: { url: jpeg } });
