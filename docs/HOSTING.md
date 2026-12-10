@@ -109,6 +109,12 @@ Order, each step only with the owner's explicit go-ahead:
    - Email verification code is turned on for sign-up and sign-in, with no password required.
    - Add the site's origins (the Vercel domain and `http://localhost:8080` for development).
 2. Apply `supabase/migrations/20261210120000_profiles.sql`, then `20261210130000_profile_upi.sql`, then `20261210150000_merchant_accounts.sql` (after the server khata migrations), then `20261210170000_merchant_staff.sql`. Run `supabase/tests/profiles.sql`, `supabase/tests/profile_upi.sql`, `supabase/tests/merchant_accounts.sql` and `supabase/tests/merchant_staff.sql`; each must finish without an error, and each rolls back.
+   Or use the paste-ready files in `supabase/owner-steps/`, in the SQL Editor, in order:
+   - `0-catch-up-migrations.sql` applies only the earlier migrations the project is missing and lists them. It leaves out the optional demo-day AI quota.
+   - `1-apply-migrations.sql` applies the five 10 December migrations, including Personal history. It stops, changing nothing, if something earlier is missing or these are already there.
+   - `2-check-migrations.sql` runs `khata_rls.sql` and the five tests above.
+
+   Each apply file is one transaction, so a failure applies nothing. `npm run owner-sql` rebuilds them from `supabase/migrations` and `supabase/tests`, and a test fails if they fall out of date.
 3. Set the settings above (Preview and Production), then deploy.
 4. A production Clerk instance serves its Frontend API from `clerk.<your domain>`. Add that host to `lib/csp.js` and the matching `vercel.json` header; a test keeps the two equal. Development instances (`*.clerk.accounts.dev`) are already allowed. `server.mjs` adds a production host from `CLERK_PUBLISHABLE_KEY` by itself.
 5. Check on the deployment:
