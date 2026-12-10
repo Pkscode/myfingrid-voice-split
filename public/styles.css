@@ -509,3 +509,8 @@ dialog.coach::backdrop { background:transparent; }
 .receipt-gap label { display: flex; gap: 8px; align-items: flex-start; }
 .detail-receipt { margin-top: 10px; }
 .detail-receipt ol { padding-left: 18px; margin: 6px 0 0; display: grid; gap: 4px; font-size: 13px; }
+.receipt-start .text-button + .text-button { margin-left: 4px; }
+.receipt-scan { display: grid; gap: 4px; margin: 10px 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 14px; }
+.receipt-scan .button { justify-self: start; }
+.receipt-scan p { margin: 0; }
+.receipt-line-head .text-button { font-size: 12px; }
