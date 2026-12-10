@@ -84,7 +84,7 @@ In a group, tap **Split a bill by items** to share a restaurant bill line by lin
 
 You can also say or type who had what in the review, for example *Alcohol sirf main aur Asha piyenge, baaki sab mein equal*, *Priya veg hai*, *Kabir doesn’t drink*, *Rahul Singh nahi aaya* or *Prawn curry sirf Asha ne khaya*. If a name isn’t in the group or matches two people, it asks instead of guessing, and nothing changes until you check the split and tap **Good to go**. With **Remember drinks and veg settings** ticked, the group’s next bill starts from these settings; they are saved only on this device, with the bill.
 
-Where the optional Groq key is set, **Scan a bill** reads a photo of the bill into those lines (taking a photo or choosing one). The photo is shrunk on your device, sent to Groq once to be read, and not kept anywhere; one scan counts as one use of the AI allowance. Check every line against the bill: lines whose quantity × price doesn't match are marked *Check amount*, and **Edit** puts any line back in the form to fix it.
+Where the optional Groq key is set, **Scan a bill** reads a photo of the bill into those lines (taking a photo or choosing one). The photo is shrunk on your device, sent to Groq once to be read, and not kept anywhere; one scan counts as one use of the AI allowance. Check every line against the bill: lines whose quantity × price doesn't match are marked *Check amount*, and **Edit** puts any line back in the form to fix it. A PDF bill works too: only its first page is turned into a picture on your device and sent the same way (the PDF itself never leaves your device), so add lines from any other pages yourself.
 
 ## Recurring expenses
 

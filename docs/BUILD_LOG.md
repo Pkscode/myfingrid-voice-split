@@ -931,3 +931,30 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - After a reload, the history check reported verified (10 blocks), and a new bill started from the remembered settings.
   - Before Adding as was set, “main” asked who's adding; “Tyagi veg hai” asked who Tyagi is; neither changed anything.
 - **Not checked:** the 🎤 with a real microphone (the recognizer and tap binding are the ones already used elsewhere).
+
+## PDF bills, page 1 drawn on the device (receipt plan S4) — 10 December 2026
+
+- **Dependency:** `pdfjs-dist` 6.5.438 (Mozilla, Apache-2.0), pinned exact. Its optional `@napi-rs/canvas` is for Node only and isn't used.
+  - The build copies the legacy build (for older phone browsers) to `dist/vendor/pdf.js` and `pdf.worker.js`, with the licence in `vendor/licenses/pdfjs-dist.txt`.
+  - The local server serves the same two files from node_modules, like the QR library.
+  - The CSP needed no change: the worker comes from 'self', and no eval or WebAssembly is used.
+- **New public/receipt-pdf.js:**
+  - `pdfPageImage(file, {signal})` opens the PDF from memory with `isEvalSupported: false`, `useWasm: false`, `enableXfa: false`, a 16-megapixel image limit, and annotations off when drawing.
+  - It draws page 1 on a white canvas: about 1400 px wide for A4, up to 3× for narrow till rolls, at most 3200 px tall. It returns that page as a JPEG (the photo encoder, now shared as `encodeCanvas`) plus the page count.
+  - It always closes the document. Closing the review aborts it.
+  - Plain messages for: not a PDF, over 15 MB, pdf.js not loading, password-protected, broken, can't be drawn, too detailed.
+  - pdf.js is loaded only when a PDF is chosen.
+- **Review:** the picker accepts images and PDFs (“📷 Scan a bill photo or PDF”). The note says only page 1 is turned into a picture on this device and sent. The status reads “Opening your PDF…”, then “Read N lines from page 1 of your 3-page PDF. Add lines from the other pages yourself.”
+- **Tests:** new test/receipt-pdf.test.js (5): pdf.js options and the JPEG; page scale; error messages and the document always closed; abort before opening; detection, wiring and the pinned version. test/server.test.js also checks both vendor files are served.
+- `npm run check` passed; `npm test` passed (437); `npm run build` passed, with the secret scan.
+- **Checked in the browser** (restarted local server, real pdf.js):
+  - A two-page fictional till bill made in the page, with Helvetica not embedded, drew page 1 legibly at 678×1800 as a 45 KB JPEG in about 120 ms. There were no CSP or console errors.
+  - **Through the review with a stubbed reader** (no Groq key here):
+    - the reader received a JPEG data URL (43 KB), never the PDF;
+    - the review filled 4 lines, the name and the total;
+    - the status said page 1 of 2 was read.
+  - A broken PDF showed “That PDF couldn’t be opened…” and nothing was sent.
+- **Not checked:**
+  - a real Groq reading of a PDF page;
+  - a real phone's file picker;
+  - scanned-image PDFs from real merchants.

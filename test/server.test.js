@@ -46,6 +46,13 @@ test('the simulated pay page and the local QR library load', async () => {
   assert.equal(qr.status, 200);
   assert.match(qr.headers.get('content-type'), /text\/javascript/);
   assert.match(await qr.text(), /export/);
+  // PDF bills: pdf.js and its worker, from the pinned package.
+  for (const path of ['/vendor/pdf.js', '/vendor/pdf.worker.js']) {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get('content-type'), /text\/javascript/);
+    assert.match(await response.text(), /Mozilla Foundation/);
+  }
   assert.equal((await fetch(`${base}/vendor/other.js`)).status, 404);
 });
 test('HEAD is bodyless and unsupported methods are rejected', async () => {

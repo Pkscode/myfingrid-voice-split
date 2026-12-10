@@ -5,11 +5,12 @@
 import { planReceipt, toPaise, guessTag, chargeScope, CHARGE_TAG, MAX_ITEMS, ReceiptError } from './receipt-split.js';
 import { readReceiptWords, applyReceiptWords } from './receipt-words.js';
 import { DEFAULT_PREFERENCE } from './meal-preferences.js';
+import { isPdf } from './receipt-pdf.js';
 
 const TAG_LABELS = { ALCOHOL: '🍷 Drink (alcohol)', NON_VEG: '🍗 Non-veg', VEG: '🥗 Veg or shared', [CHARGE_TAG]: '🧾 Tax or charge' };
 const SCOPE_LABELS = { ALCOHOL: 'On drinks', FOOD: 'On food', ALL: 'On everything' };
 
-export function createReceiptReview({ doc = document, money, today, memberName = member => member.name, onReview, scanner = null, shrinkImage = null, saved = () => ({}), actorFor = () => null, prepare = text => text }) {
+export function createReceiptReview({ doc = document, money, today, memberName = member => member.name, onReview, scanner = null, shrinkImage = null, readPdf = null, saved = () => ({}), actorFor = () => null, prepare = text => text }) {
   const $ = id => doc.getElementById(id);
   const node = (tag, text = '', className = '') => { const el = doc.createElement(tag); if (text) el.textContent = text; if (className) el.className = className; return el; };
   let model = null, lineCount = 0;
@@ -176,7 +177,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
 
   // A photo replaces the lines with what the reader copied; the person still checks every line, the people and the
   // total. A printed round-off that explains the whole gap is pre-accepted, visibly, and can be unticked.
-  function useReading(reading) {
+  function useReading(reading, page = null) {
     model.lines = reading.lines.map(line => ({ id: `line-${++lineCount}`, name: line.name, amount: line.amount, tag: line.tag, ...(line.tag === CHARGE_TAG ? { scope: chargeScope(line.name) } : {}), ...(line.check ? { check: true } : {}) }));
     model.open.clear();
     if (reading.merchant) $('receiptName').value = reading.merchant;
@@ -186,7 +187,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     const result = update();
     if (reading.roundOff && result?.gap === reading.roundOff) { model.acceptedGap = reading.roundOff; update(); }
     const checks = model.lines.filter(line => line.check).length, s = n => n === 1 ? '' : 's';
-    return `Read ${model.lines.length} line${s(model.lines.length)} from your photo. Check each one against the bill${checks ? `; ${checks} marked “Check amount” ${checks === 1 ? 'doesn’t' : 'don’t'} match quantity × price` : ''}${reading.skipped ? `; ${reading.skipped} discount or zero line${s(reading.skipped)} left out, so accept the difference below if the total is right` : ''}.`;
+    return `Read ${model.lines.length} line${s(model.lines.length)} from ${page ? (page.pages > 1 ? `page 1 of your ${page.pages}-page PDF` : 'your PDF') : 'your photo'}. ${page?.pages > 1 ? 'Add lines from the other pages yourself. ' : ''}Check each one against the bill${checks ? `; ${checks} marked “Check amount” ${checks === 1 ? 'doesn’t' : 'don’t'} match quantity × price` : ''}${reading.skipped ? `; ${reading.skipped} discount or zero line${s(reading.skipped)} left out, so accept the difference below if the total is right` : ''}.`;
   }
   let scanning = null;
   if (scanner && shrinkImage) {
@@ -196,10 +197,15 @@ export function createReceiptReview({ doc = document, money, today, memberName =
       const file = $('receiptPhoto').files?.[0]; $('receiptPhoto').value = '';
       if (!file || !model || scanning) return;
       const controller = new AbortController(); scanning = controller;
-      $('receiptScanStatus').textContent = 'Reading your bill…'; $('receiptScan').disabled = true; $('receiptReview').disabled = true;
+      const pdf = isPdf(file);
+      $('receiptScanStatus').textContent = pdf ? 'Opening your PDF…' : 'Reading your bill…'; $('receiptScan').disabled = true; $('receiptReview').disabled = true;
       try {
-        const reading = await scanner.read(await shrinkImage(file), today(), controller.signal);
-        if (scanning === controller && $('receiptDialog').open) $('receiptScanStatus').textContent = useReading(reading);
+        // A PDF: page 1 is drawn here and only that image is sent; the PDF itself stays on this device.
+        if (pdf && !readPdf) throw new Error('PDF bills can’t be read here. Take a photo or screenshot of the bill instead.');
+        const page = pdf ? await readPdf(file, { signal: controller.signal }) : null;
+        if (page && scanning === controller) $('receiptScanStatus').textContent = 'Reading your bill…';
+        const reading = await scanner.read(page ? page.image : await shrinkImage(file), today(), controller.signal);
+        if (scanning === controller && $('receiptDialog').open) $('receiptScanStatus').textContent = useReading(reading, page);
       } catch (error) {
         if (scanning === controller) $('receiptScanStatus').textContent = controller.signal.aborted ? '' : error.message;
       } finally {
