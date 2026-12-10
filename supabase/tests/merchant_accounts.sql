@@ -37,7 +37,6 @@ begin
   -- The guest khata moves with its merchant id, version and pay-link claim.
   select * into moved from public.merchant_khata_adopt('user_FictionalM2', '00000000-0000-4000-8000-0000000000a1');
   if moved.version <> 3 then raise exception 'The moved khata lost its version'; end if;
-  if (select merchant_id from private.khata_link_claims where kind = 'reference' and value = 'ref-fictional-1') <> moved.merchant_id then raise exception 'The pay-link claim did not follow'; end if;
   if exists (select 1 from public.khata_ledgers where owner_id = '00000000-0000-4000-8000-0000000000a1') then raise exception 'The guest still owns it'; end if;
   refused := false;
   begin perform public.merchant_khata_adopt('user_FictionalM3', '00000000-0000-4000-8000-0000000000a1'); exception when no_data_found then refused := true; end;
@@ -49,6 +48,13 @@ begin
   if not refused then raise exception 'A new shop took another khata''s pay link'; end if;
 end $$;
 reset role;
+-- The pay-link claim followed the moved khata (read as the admin: service_role has no access to the private schema).
+do $$
+begin
+  if (select c.merchant_id from private.khata_link_claims c where c.kind = 'reference' and c.value = 'ref-fictional-1')
+    is distinct from (select m.merchant_id from public.merchant_members m join public.profiles p on p.id = m.profile_id
+      where p.clerk_user_id = 'user_FictionalM2') then raise exception 'The pay-link claim did not follow'; end if;
+end $$;
 -- Browser roles reach none of it, and the guest who handed the khata over no longer sees it.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000a1', true);
