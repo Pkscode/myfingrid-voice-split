@@ -1126,3 +1126,27 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - Run again, it changes nothing and answers “Nothing to do: all five were already applied”.
   - It still stops, changing nothing, if an earlier migration is missing.
   - Checked on PGlite from five starting states (empty, before the khata, after Personal history and profiles, before staff, everything applied): each run of 0 → 1 → 2 succeeds, and a second run of each applies nothing and passes 2 again.
+
+## Fixes from the live QA pass — 10 December 2026
+
+- **Why:** a QA pass on the production site (everything through #34 deployed) found that bill scanning always failed, plus two confusing messages.
+- **Bill scan (photo and PDF):** `/api/receipt` answered 502 “The bill reader is unavailable” for every bill.
+  - Cause: Groq shut down `meta-llama/llama-4-scout-17b-16e-instruct` on 17 July 2026 (its deprecations page), so every request was refused.
+  - Fix: Groq's vision page now lists `qwen/qwen3.8-27b` with image input and JSON-schema output, so `lib/receipt-reader.js` uses it.
+  - Reasoning is off (`reasoning_effort: 'none'`), so thinking can't use up the 4,000-token reply budget.
+  - The request, checks, limits and logs are otherwise unchanged.
+- **Itemized review wording:** “1 tax and charges” now reads “1 tax or charge”. Two or more still read “taxes and charges”.
+- **AI fallback notice:** the AI draft for “… plus 10% tip …” is refused on purpose, because the AI answer format has no tip field and would drop the tip. The rule-based reader then handles the tip correctly.
+  - The notice said “This split method needs an equal-split review”, which read like an error.
+  - It now says “AI doesn’t read this kind of split. Using rule-based entry; your words are kept.”
+- **Tests:** test/receipt-scan.test.js checks the model id and that reasoning is off; test/groq.test.js checks the new notice.
+- `npm test` passed (451), as did `npm run check` and `npm run build`.
+- **Not checked:** a real Groq vision call. There is no key outside Vercel. Check one bill scan on the deployed site after merging.
+- **Business AI interpretation:** on the live site every Business request to `/api/interpret` failed. They came back 502 within about a second, while Personal requests with the same model succeeded.
+  - Business AI had only been tested against a mocked Groq reply, never live.
+  - The Business request is smaller than the Personal one, so the free plan's 8K-tokens-a-minute limit is not the cause.
+  - Both modes sent `strict: true`. The Business schema is the only one with `boolean` and `integer|null` fields, and Groq's docs say strict mode can return 400 for some schemas.
+  - Fix: Business is now sent best-effort (`strict: false`). The server still checks every field against the words, as before.
+  - This is unconfirmed: Groq's message isn't logged and there is no key outside Vercel. Until then the rules already answered, asking “What happened with ₹10,000? दिया, लिया, आया या देना है?”.
+- **Diagnostics:** when Groq refuses a request, `/api/interpret` and `/api/receipt` now log its HTTP status and short error code, for example `400:json_validate_failed`. The code must be lowercase letters and underscores only, and the message is never logged. AGENTS.md is updated to allow this. If Business or scanning still fails after the deploy, the Vercel log names the cause.
+- Tests: two new tests (453). One checks Business best-effort, Personal strict, and the refusal log. The other checks the scan refusal log, with names in Groq's message kept out of logs and replies.

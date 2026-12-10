@@ -174,14 +174,14 @@ test('AI fields: words must appear; amounts, methods and dates are read again by
   assert.equal(khataSchema.properties.entries.maxItems, 5);
 });
 
-test('Groq khata pack: strict schema, words and date only, K error codes', async () => {
+test('Groq khata pack: best-effort schema, words and date only, K error codes', async () => {
   const words = 'Sharma Traders ka 15000 ka bill';
   let sent;
   const reply = value => async (_url, options) => { sent = JSON.parse(options.body); return Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(value) } }] }); };
   const result = await interpretWithGroq({ mode: 'khata', transcript: words, today: '2026-12-08', groups: [{ id: 'x', name: 'ignored' }] }, { apiKey: 'k', fetcher: reply({ entries: [entry({ sourceText: words, intent: 'credit_sale', partyText: 'Sharma Traders', amountText: '15000' })] }) });
   assert.equal(result.entries[0].amount, 1500000);
   assert.equal(sent.response_format.json_schema.name, 'khata_command');
-  assert.equal(sent.response_format.json_schema.strict, true);
+  assert.equal(sent.response_format.json_schema.strict, false, 'Groq refused every strict Business request on the live site');
   assert.deepEqual(JSON.parse(sent.messages[1].content), { transcript: words, today: '2026-12-08' }, 'no names, groups or balances go to the model');
   await assert.rejects(interpretWithGroq({ mode: 'khata', transcript: words, today: '2026-12-08' }, { apiKey: 'k', fetcher: reply({ entries: [entry({ sourceText: words, intent: 'credit_sale', amountText: '51000' })] }) }),
     error => error.status === 422 && /\(K4-entry1-amount\)/.test(error.message));

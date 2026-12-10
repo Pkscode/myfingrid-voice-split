@@ -5,6 +5,7 @@ import {WorkspaceFlow,commitWorkspaceExpense} from '../public/workspace-voice.js
 import {interpretationSchema,validateInterpretation,interpretationContext} from '../public/ai-fields.js';
 import {interpretWithGroq,MODEL,validateRequest} from '../lib/groq.js';
 import {handleInterpretation} from '../lib/interpret-endpoint.js';
+import {khataContext} from '../public/khata/khata-fields.js';
 import {createAIRunner} from '../public/ai-runner.js';
 import {createInterpreter} from '../public/ai-client.js';
 const text='Please put Priyansh, Piyush and Shivam together in a new group Test. Priyansh covered rupees 900 for dinner; spread equal between everyone.';
@@ -104,7 +105,7 @@ test('the stored You identifier supplies only Guest member display context',()=>
 });
 
 test('fallback notices distinguish limits, expired sessions and unverifiable interpretations without exposing raw errors',async()=>{
- for(const [error,expected] of [[{status:429},/limit reached/],[{status:401},/connection expired/],[{status:503},/not configured/],[{status:502},/service is unavailable/],[{status:422},/could not verify/],[{code:'AI_TIMEOUT'},/took too long/],[{status:504},/took too long/]]){
+ for(const [error,expected] of [[{status:429},/limit reached/],[{status:401},/connection expired/],[{status:503},/not configured/],[{status:502},/service is unavailable/],[{status:422},/could not verify/],[{status:422,validationCode:'V19'},/^AI doesn’t read this kind of split\. Using rule-based entry; your words are kept\.$/],[{code:'AI_TIMEOUT'},/took too long/],[{status:504},/took too long/]]){
   const f=fixture();let notice='',fallbacks=0;const runner=createAIRunner({client:{interpret:async()=>{throw Object.assign(Error('private provider details'),error);}},currentFlow:()=>f,onBusy(){},onAction(){},onNotice:message=>notice=message});await runner.run(f,text,f.ticket(),{fallback:()=>fallbacks++});assert.match(notice,expected);assert.ok(!notice.includes('private'));assert.equal(fallbacks,1);assert.equal(f.ledger.groups.length,3);
  }
  const client=createInterpreter({getToken:async()=>null,fetcher:async(_url,options)=>options?.method==='POST'?Response.json({error:'quota'},{status:429}):Response.json({enabled:true})});await assert.rejects(client.interpret(input()),error=>error.status===429);
@@ -163,4 +164,16 @@ test('pressing to speak wakes the AI function at most once a minute, and only wh
  }
  const broken=createInterpreter({fetcher:async()=>{throw Error('offline');}});
  broken.warm(0);await settle();assert.equal(await broken.enabled(),false);
+});
+
+test('Business is sent best-effort and Personal strict; a Groq refusal logs only its status and short code',async()=>{
+ const sent=[],logs=[],headers={Authorization:'Bearer valid.jwt.here'};
+ const fetcher=async(url,options)=>{if(url.includes('/rpc/'))return Response.json(true);sent.push(JSON.parse(options.body));return Response.json({error:{message:'Ramesh owes 1000 (private words)',type:'invalid_request_error',code:'json_validate_failed'}},{status:400});};
+ const options={env,fetcher,logger:entry=>logs.push(entry)};
+ const personal=await handleInterpretation(request(input(),headers),options);
+ const khata=await handleInterpretation(request({...khataContext(),transcript:'ABC Distributors ko 10000 bhejo'},headers),options);
+ assert.equal(personal.status,502);assert.equal(khata.status,502);
+ assert.equal(sent[0].response_format.json_schema.strict,true);assert.equal(sent[1].response_format.json_schema.strict,false);
+ for(const log of logs){assert.equal(log.provider,'400:json_validate_failed');assert.equal(log.stage,'groq');assert.ok(!JSON.stringify(log).includes('Ramesh'));}
+ assert.ok(!JSON.stringify(await khata.json()).includes('json_validate_failed'));
 });
