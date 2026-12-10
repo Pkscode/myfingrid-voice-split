@@ -771,3 +771,47 @@ Owner request (9 December): Clerk as the sole sign-up/sign-in/session provider, 
 - **Not checked:**
   - A real Clerk sign-in, code email, session token or profile save: no Clerk keys, and the migration is not applied.
   - Clerk's sign-up captcha.
+
+## Optional UPI ID, encrypted on the server — 10 December 2026
+
+Owner request (9 December): an optional "Add your UPI ID" step after onboarding, with add/edit/remove in Settings, encrypted on the server with a separate key and masked by default.
+
+- **New public/upi-rules.js (shared):**
+  - Example `username@okaxis`; values are trimmed and lowercased.
+  - Pattern: `^[a-z0-9._-]{2,256}@[a-z][a-z0-9]{1,63}$`, at most 255 characters.
+  - Any handle after the @ is accepted, and nothing claims the ID is verified.
+- **New lib/upi-crypto.js:**
+  - AES-256-GCM with `UPI_ENCRYPTION_KEY` (32 bytes, base64), a fresh 12-byte nonce each save, and the profile id as associated data, so a ciphertext copied onto another profile won't open.
+  - Key version 1. `shortcut:` no rotation yet; add a previous key and re-encrypt on read before rotating.
+  - Masking keeps the first one or two characters, then dots, then the @handle (`as••••@okaxis`).
+- **New lib/upi-endpoint.js (`/api/upi`, api/upi.js, router, vercel.json):**
+  - GET returns the masked ID, nothing, or "unreadable".
+  - POST `{upiId}` saves it; POST `{action:'reveal'}` is the owner's explicit Show; DELETE removes it.
+  - Every call is for the verified Clerk user only.
+  - Without `UPI_ENCRYPTION_KEY`: 503 "UPI IDs are not configured."
+  - Logs carry only request id, status, stage and time.
+- **New `supabase/migrations/20261210130000_profile_upi.sql` (not applied; needs the owner's go-ahead):**
+  - Ciphertext, nonce and key-version columns on `profiles`, all-or-none, with size checks.
+  - `profile_upi_get` / `profile_upi_set` (the write must match the profile id the ciphertext is bound to) / `profile_upi_clear`, for `service_role` only.
+  - SQL check: `supabase/tests/profile_upi.sql`.
+- **Screen:**
+  - After the first sign-in, and after the username step if there is one, "Add your UPI ID" with **Skip for now**. It appears only when none is saved.
+  - Profile Settings gets a UPI ID row with the masked value and **Show** (re-masks after 30 s or on close), **Add/Change** and **Remove**.
+  - The form is never prefilled with the plaintext.
+- **Not linked to:**
+  - Splitwise: there is no Splitwise account linkage in this app, so nothing is stored against one.
+  - The ledger, voice words, AI requests or payments.
+- Tests: new test/upi.test.js (5):
+  - sealing and opening;
+  - another profile, key, tampering or version fails;
+  - format and masking;
+  - add, masked read, Show, remove, and only the owner's own;
+  - input, origin, sign-in and set-up checks, and a changed key reading as unreadable;
+  - safe logs;
+  - the browser calls.
+- `npm run check` passed; `npm test` passed (412); `npm run build` passed.
+- **Checked in the browser** (restarted local server, no keys):
+  - `/api/upi` answers 503 "Sign-in is not configured.";
+  - the Profile Settings UPI row and the "Add your UPI ID" dialog render correctly;
+  - the dialog shows the format message for "asha iyer".
+- **Not checked:** a real save or read against Supabase. It needs Clerk keys, `UPI_ENCRYPTION_KEY` and both migrations.

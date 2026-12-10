@@ -38,14 +38,14 @@ const readable = (error, fallback) => Error(error?.errors?.[0]?.longMessage || e
 
 export function createAccount({ clerk, fetcher = fetch }) {
   let pending = null;
-  async function api(method, body) {
+  async function api(method, body, path = '/api/profile') {
     const token = await clerk.session?.getToken();
     if (!token) throw Error('Sign in again to see your profile.');
-    const response = await fetcher('/api/profile', { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    const response = await fetcher(path, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     let value = {};
     try { value = await response.json(); } catch { /* The status says enough. */ }
     if (!response.ok) throw Object.assign(Error(value.error || 'Your profile could not be loaded. Try again.'), { status: response.status, field: value.field ?? null });
-    return value.profile;
+    return path === '/api/profile' ? value.profile : value.upi;
   }
   return {
     get signedIn() { return Boolean(clerk.user && clerk.session); },
@@ -90,5 +90,10 @@ export function createAccount({ clerk, fetcher = fetch }) {
     async signOut() { pending = null; await clerk.signOut(); },
     profile: () => api('GET'),
     saveProfile: fields => api('POST', fields),
+    // The optional UPI ID: masked by default; the plaintext only on an explicit Show. It never leaves the server otherwise.
+    upi: () => api('GET', null, '/api/upi'),
+    saveUpi: upiId => api('POST', { upiId }, '/api/upi'),
+    revealUpi: () => api('POST', { action: 'reveal' }, '/api/upi'),
+    removeUpi: () => api('DELETE', null, '/api/upi'),
   };
 }

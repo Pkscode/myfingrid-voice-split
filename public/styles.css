@@ -475,3 +475,7 @@ dialog.coach::backdrop { background:transparent; }
 .member-handle { margin-left: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
 .profile-footer { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
 #codeForm .text-button { display: block; margin: 6px auto 0; }
+.upi-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.upi-row small { color: var(--muted); font-size: 11px; }
+.upi-row p { margin: 2px 0 0; overflow-wrap: anywhere; }
+#upiForm .text-button { display: block; margin: 6px auto 0; }

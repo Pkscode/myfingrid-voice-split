@@ -111,7 +111,22 @@
       <button class="button primary full" type="submit">Save profile</button>
       <button id="profileLater" class="text-button" type="button" hidden>Not now</button>
     </form>
+    <section id="upiRow" class="upi-row" aria-labelledby="upiLabel">
+      <div><strong id="upiLabel">UPI ID</strong> <small>optional</small><p id="upiMasked" class="field-hint">Not added</p></div>
+      <div class="recurring-actions"><button id="upiShow" class="text-button" type="button" hidden>Show</button><button id="upiEdit" class="text-button" type="button">Add</button><button id="upiRemove" class="text-button" type="button" hidden>Remove</button></div>
+    </section>
     <div class="profile-footer"><button id="signOut" class="text-button" type="button">Sign out</button></div>
+  </dialog>
+  <dialog id="upiDialog" aria-labelledby="upiTitle" aria-describedby="upiNote">
+    <div class="dialog-heading"><div><p class="eyebrow">OPTIONAL</p><h2 id="upiTitle">Add your UPI ID</h2></div><button id="closeUpi" class="icon-button" type="button" aria-label="Close UPI ID">×</button></div>
+    <p id="upiNote" class="field-hint">So people can pay you back in their own UPI app. Voice Split doesn’t check that this ID is yours or that it works, never sends or requests money with it, and never marks anything as paid. It’s stored encrypted and shown masked.</p>
+    <form id="upiForm">
+      <label for="upiInput">Your UPI ID</label><input id="upiInput" maxlength="255" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="email" placeholder="username@okaxis" aria-describedby="upiHint">
+      <p id="upiHint" class="field-hint">Example: username@okaxis. Any bank or app handle after the @ is fine.</p>
+      <p id="upiError" class="field-hint" role="alert"></p>
+      <button class="button primary full" type="submit">Save UPI ID</button>
+      <button id="upiSkip" class="text-button" type="button">Skip for now</button>
+    </form>
   </dialog>
   <dialog id="recurringDialog" aria-labelledby="recurringTitle" aria-describedby="recurringNote">
     <div class="dialog-heading"><div><p class="eyebrow">RECURRING EXPENSE</p><h2 id="recurringTitle">Add a recurring expense</h2></div><button id="closeRecurring" class="icon-button" type="button" aria-label="Close recurring expense">×</button></div>
