@@ -1099,3 +1099,24 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - a real invitation between two Clerk accounts;
   - Clerk's Backend API answer on a real instance;
   - the migration and its SQL test (owner only).
+
+## Paste-ready SQL for the owner — 10 December 2026
+
+- **Why:** pasting `1-apply-migrations.sql` into a project without the 9 December khata migrations stopped at its first check, as designed. The owner then had no single file for the missing earlier ones.
+- **New `supabase/owner-steps/`**, for the Supabase SQL Editor, in order:
+  - `0-catch-up-migrations.sql` runs each earlier migration only if what it creates is missing, then lists what it applied. The checks are: a table, a constraint, a privilege, or a function. All of it is one transaction. The optional demo-day AI quota is left out.
+  - `1-apply-migrations.sql` contains the five 10 December migrations. It refuses, changing nothing, if anything earlier is missing or these are already there.
+  - `2-check-migrations.sql` contains `khata_rls.sql` and the five matching tests. All of them roll back.
+  - The migration bodies are unchanged.
+- **Generator:** `scripts/owner-sql.mjs` (`npm run owner-sql`) builds the three files from `supabase/migrations` and `supabase/tests`.
+- **Tests:** new `test/owner-sql.test.js` (2) checks that:
+  - the committed files match the generator;
+  - every migration has exactly one place, in filename order;
+  - each apply file has a single transaction;
+  - the quota change stays out.
+- **SQL test fix (on the B1′ branch, carried forward):** `supabase/tests/merchant_accounts.sql` read `private.khata_link_claims` as `service_role`. Supabase gives that role no access to the `private` schema, so the test failed. The pay-link check now runs as the admin.
+- **Checked on PGlite**, an in-process PostgreSQL, with stand-ins for Supabase's `auth` schema, roles, default grants and Realtime publication. Four starting states, from empty to all earlier migrations applied:
+  - 0 → 1 → 2 all succeed;
+  - a second run of 0 applies nothing;
+  - a second run of 1 refuses.
+- **Not checked:** the files on the real Supabase project (owner only).

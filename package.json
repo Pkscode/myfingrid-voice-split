@@ -13,7 +13,8 @@
     "test": "node --test test/*.test.js",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
-    "test:cloud": "node scripts/verify-cloud.mjs"
+    "test:cloud": "node scripts/verify-cloud.mjs",
+    "owner-sql": "node scripts/owner-sql.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
