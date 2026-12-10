@@ -135,6 +135,11 @@
     <div class="entry-pair"><div><label for="receiptName">What for</label><input id="receiptName" maxlength="60" placeholder="Dinner" autocomplete="off"></div><div><label for="receiptDate">Date</label><input id="receiptDate" type="date"></div></div>
     <label for="receiptPayer">Paid by</label><select id="receiptPayer"></select>
     <fieldset id="receiptPeople" class="receipt-people"></fieldset>
+    <form id="receiptWordsForm" class="receipt-words-form">
+      <label for="receiptWords">Say or type who had what</label>
+      <div class="receipt-words"><input id="receiptWords" maxlength="400" autocomplete="off" placeholder="Alcohol sirf main aur Asha piyenge, Kabir veg hai"><button id="receiptVoice" class="button" type="button" aria-label="Speak who had what">🎤</button><button class="button" type="submit">Apply</button></div>
+      <p id="receiptWordsStatus" class="field-hint" role="status" aria-live="polite">For example “Priya veg hai”, “Kabir doesn’t drink” or “Prawn curry sirf Asha aur main ne khaya”. 🎤 uses your browser’s speech service, which may send audio outside this device. Nothing is saved until Good to go.</p>
+    </form>
     <h3 class="receipt-heading">Bill lines</h3>
     <ol id="receiptItems" class="receipt-items"></ol>
     <p id="receiptEmpty" class="field-hint">No lines yet. Add each item, then the taxes and charges, as printed.</p>
@@ -148,6 +153,7 @@
       <label for="receiptTotal">Bill total as printed <small>optional</small></label><input id="receiptTotal" inputmode="decimal" placeholder="1,702" autocomplete="off">
       <div id="receiptSummary" class="receipt-summary" aria-live="polite"></div>
       <p id="receiptGap" class="receipt-gap" hidden><label><input id="receiptAcceptGap" type="checkbox"> <span id="receiptGapLabel"></span></label></p>
+      <label class="receipt-remember"><input id="receiptRemember" type="checkbox" checked> <span id="receiptRememberLabel">Remember drinks and veg settings for this group</span></label>
       <p id="receiptError" class="field-hint" role="alert"></p>
       <button id="receiptReview" class="button primary full" type="submit">Check the split</button>
       <p id="receiptReviewHint" class="field-hint" aria-live="polite"></p>

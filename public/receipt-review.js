@@ -3,11 +3,13 @@
 // here: "Check the split" hands an ordinary exact-split draft, with its item summary, to the usual preview, where
 // Good to go saves it. Built with DOM nodes only, so names and item text never become markup.
 import { planReceipt, toPaise, guessTag, chargeScope, CHARGE_TAG, MAX_ITEMS, ReceiptError } from './receipt-split.js';
+import { readReceiptWords, applyReceiptWords } from './receipt-words.js';
+import { DEFAULT_PREFERENCE } from './meal-preferences.js';
 
 const TAG_LABELS = { ALCOHOL: '🍷 Drink (alcohol)', NON_VEG: '🍗 Non-veg', VEG: '🥗 Veg or shared', [CHARGE_TAG]: '🧾 Tax or charge' };
 const SCOPE_LABELS = { ALCOHOL: 'On drinks', FOOD: 'On food', ALL: 'On everything' };
 
-export function createReceiptReview({ doc = document, money, today, memberName = member => member.name, onReview, scanner = null, shrinkImage = null }) {
+export function createReceiptReview({ doc = document, money, today, memberName = member => member.name, onReview, scanner = null, shrinkImage = null, saved = () => ({}), actorFor = () => null, prepare = text => text }) {
   const $ = id => doc.getElementById(id);
   const node = (tag, text = '', className = '') => { const el = doc.createElement(tag); if (text) el.textContent = text; if (className) el.className = className; return el; };
   let model = null, lineCount = 0;
@@ -16,8 +18,8 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     return {
       groupId: group.id, group, lines: [], acceptedGap: null, open: new Set(),
       people: group.members.map(member => member.id),
-      // Defaults until S3 saves preferences: nobody drinks, everyone eats non-veg. A drink with no drinkers asks.
-      preferences: Object.fromEntries(group.members.map(member => [member.id, { alcohol: false, diet: 'nonveg' }])),
+      // The group's remembered drinks and veg settings, or the defaults (nobody drinks, everyone eats non-veg).
+      preferences: Object.fromEntries(group.members.map(member => [member.id, { ...(saved(group)?.[member.id] ?? DEFAULT_PREFERENCE) }])),
     };
   }
   const nameOf = id => memberName(model.group.members.find(member => member.id === id) ?? { name: id });
@@ -159,9 +161,18 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     const result = update(), description = $('receiptName').value.trim() || 'Bill', date = $('receiptDate').value || today();
     if (!result?.draft || !$('receiptPayer').value) return;
     $('receiptDialog').close();
-    onReview({ groupId: model.groupId, description, date, paidById: $('receiptPayer').value, method: 'exact', ...result.draft }, event);
+    onReview({ groupId: model.groupId, description, date, paidById: $('receiptPayer').value, method: 'exact', ...result.draft, ...($('receiptRemember').checked ? { preferences: structuredClone(model.preferences) } : {}) }, event);
   };
   $('closeReceipt').onclick = () => $('receiptDialog').close();
+
+  // Words (typed, dictated or from 🎤) change only this review. A question changes nothing.
+  function useWords(text) {
+    const read = readReceiptWords(prepare(text), { group: model.group, people: model.group.members.map(m => m.id).filter(id => model.people.includes(id)), lines: model.lines, actorId: actorFor(model.group) });
+    if (read.question) { $('receiptWordsStatus').textContent = read.question; return false; }
+    $('receiptWordsStatus').textContent = applyReceiptWords(model, read.actions, nameOf);
+    update(); return true;
+  }
+  $('receiptWordsForm').onsubmit = event => { event.preventDefault(); if (model && $('receiptWords').value.trim() && useWords($('receiptWords').value)) $('receiptWords').value = ''; };
 
   // A photo replaces the lines with what the reader copied; the person still checks every line, the people and the
   // total. A printed round-off that explains the whole gap is pre-accepted, visibly, and can be unticked.
@@ -206,11 +217,15 @@ export function createReceiptReview({ doc = document, money, today, memberName =
       $('receiptPayer').replaceChildren(Object.assign(node('option', 'Choose who paid'), { value: '' }), ...group.members.map(member => Object.assign(node('option', memberName(member)), { value: member.id })));
       $('receiptPayer').value = model.payerId ?? '';
       $('receiptGroup').textContent = group.name;
+      $('receiptRememberLabel').textContent = `Remember drinks and veg settings for ${group.name}`;
       update(); show($('receiptDialog'), event); $(model.lines.length ? 'receiptReview' : 'receiptItemName').focus();
       // Opened from Scan a bill: the file picker needs the same tap, so it opens straight away.
       if (scan && scanner) $('receiptPhoto').click();
     },
     clear() { model = null; },
+    // Words heard by 🎤: shown in the field as heard, then read like typed words.
+    hear(text) { if (!model || !$('receiptDialog').open) return; $('receiptWords').value = text; if (useWords(text)) $('receiptWords').value = ''; },
+    say(message) { $('receiptWordsStatus').textContent = message; },
     get model() { return model; },
   };
 }

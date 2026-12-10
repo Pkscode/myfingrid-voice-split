@@ -514,3 +514,9 @@ dialog.coach::backdrop { background:transparent; }
 .receipt-scan .button { justify-self: start; }
 .receipt-scan p { margin: 0; }
 .receipt-line-head .text-button { font-size: 12px; }
+.receipt-words-form { margin: 0 0 12px; }
+.receipt-words { display: flex; gap: 8px; align-items: stretch; }
+.receipt-words input { flex: 1; min-width: 0; }
+.receipt-words .button { flex: none; }
+#receiptVoice[aria-pressed="true"] { background: #b3261e; color: #fff; border-color: #b3261e; }
+.receipt-remember { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 13px; }

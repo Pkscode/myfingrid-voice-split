@@ -6,6 +6,7 @@ import { normalizeHandle, handleProblem, normalizeDisplayName, displayNameProble
 import { normalizeUpi, upiProblem } from './upi-rules.js';
 import { createReceiptReview } from './receipt-review.js';
 import { createReceiptScanner, shrinkImage } from './receipt-scan.js';
+import { preferencesFor, rememberPreferences } from './meal-preferences.js';
 // Signed-in account and Voice Split profile (see the sign-in section at the end of this file).
 let account=null,profile=null;
 const ownHandle=(groupId,memberId)=>profile?.handle&&memberId&&actors.get(groupId)===memberId?`@${profile.handle}`:'';
@@ -502,7 +503,9 @@ async function saveExpense(value,batch=null){
     await locked(async()=>{
       const current=load(storage);
       if(current.error)throw Error(current.error);
-      const committed=batchValue?commitExpenseBatch(current.state,batchValue):operation?commitWorkspaceExpense(current.state,operation,submitted):commitDraft(current.state,submitted);
+      let committed=batchValue?commitExpenseBatch(current.state,batchValue):operation?commitWorkspaceExpense(current.state,operation,submitted):commitDraft(current.state,submitted);
+      // An itemized bill saved with “Remember …” ticked keeps that group's drinks and veg settings in the same save.
+      if(submitted.preferences&&committed!==current.state)committed=rememberPreferences(committed,submitted.groupId,submitted.preferences);
       const next=await sealed(current.state,committed,batchValue?(batchValue.operation?'group+batch':'batch'):operation?'group+expense':submitted.editId?'edit':'expense');
       const raw=next===current.state?current.raw:persist(storage,next,expected);
       snapshot={state:next,raw,error:null};
@@ -729,12 +732,32 @@ function showReceiptLines(expense,group){
 }
 // Bill photos use the same guest token and AI allowance as voice interpretation (one scan = one use).
 const receiptScanner=createReceiptScanner({getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
-const receiptReview=createReceiptReview({money,today,memberName,scanner:receiptScanner,shrinkImage,onReview(value,event){
+const receiptReview=createReceiptReview({money,today,memberName,scanner:receiptScanner,shrinkImage,saved:group=>preferencesFor(state,group),actorFor:group=>actors.get(group.id)||null,prepare:text=>prepareWords(text,{spoken:true,fallback:'en'}).text,onReview(value,event){
   startEntry(event);flow.mode='expense';
   try{handle(flow.manual({...value,requestId:flow.requestId}));}catch(error){flow.message=error.message;showFlow();}
 }});
 $('splitBill').onclick=event=>{if(!saving)receiptReview.open(activeGroup,event,openDialog);};
 $('scanBill').onclick=event=>{if(!saving)receiptReview.open(activeGroup,event,openDialog,{scan:true});};
+// 🎤 in the bill review: its own recognizer, tap to start and tap to stop like every other mic; the words only change the
+// open review (receipt-words.js), never save anything, and are never read aloud.
+let receiptVoiceState='idle';
+const receiptSpeech=createSpeech(window,{
+  choose:candidates=>bestHearing(candidates,hearingNames()),
+  onText(text){receiptReview.hear(text);},
+  onState(status){
+    receiptVoiceState=status;const on=RECORDING.includes(status);
+    $('receiptVoice').setAttribute('aria-pressed',String(on));$('receiptVoice').textContent=on?'■':'🎤';$('receiptVoice').setAttribute('aria-label',on?'Stop and use these words':'Speak who had what');
+    if(on)receiptReview.say(['listening','speech'].includes(status)?'Speak now. Tap ■ when finished.':'Starting… Allow access if asked.');
+    else if(status==='processing')receiptReview.say('Reading your words…');
+  },
+  onError(message){receiptReview.say(message);},
+});
+bindTapToSpeak($('receiptVoice'),{
+  recording:()=>RECORDING.includes(receiptVoiceState),
+  begin(){if(!receiptSpeech.supported){receiptReview.say('Browser speech is unavailable here. Type who had what instead.');return false;}receiptSpeech.start(language,null,{hold:true});return true;},
+  finish(){receiptSpeech.finish();},
+});
+$('receiptDialog').addEventListener('close',()=>receiptSpeech.stop());
 function startRecurringEntry(item,event){
   if(saving)return;
   startEntry(event);handle(flow.prefillRecurring(item));$('transcript').focus();

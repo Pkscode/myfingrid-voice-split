@@ -2,6 +2,7 @@ import { isReservedMemberName } from './language.js';
 import { computeSplit, normalizeSplit } from './split-engine.js';
 import { validateRecurring } from './recurring.js';
 import { receiptMatches } from './receipt-split.js';
+import { validatePreferences } from './meal-preferences.js';
 // JSONB may reorder object keys; array order and every value still matter.
 export const canonicalJson = value => JSON.stringify(value,(_key,item)=>item && typeof item==='object' && !Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);
 export const MAX_AMOUNT = 1_000_000_000; // ₹1 crore, in paise.
@@ -129,6 +130,7 @@ export function validateState(state) {
   }
   for (const group of state.groups) balances(state, group.id);
   validateRecurring(state);
+  validatePreferences(state);
   return state;
 }
 
