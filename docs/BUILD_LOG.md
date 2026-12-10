@@ -1045,3 +1045,57 @@ The owner approved the receipt-scan plan (S1–S4) on 10 December. S1 is the mat
   - a real Clerk re-verification email;
   - the `fva` claim on a real token: decode one after an email code and confirm `fva[0]` is 0;
   - approval against real Supabase.
+
+## Staff on a shop (plan B3) — 10 December 2026
+
+- **New migration `20261210170000_merchant_staff.sql`** (not applied; owner only):
+  - `merchant_invites`: shop, lowercase address, who invited, when. No browser access.
+  - Service-role functions:
+    - `merchant_team`: members for everyone on the team; invitations for the owner only.
+    - `merchant_invite`: owner only; asking twice is one invitation; at most 10 open (54000).
+    - `merchant_invite_revoke`.
+    - `merchant_member_remove`: owner only; staff only, never the owner.
+    - `merchant_invites_for`: invitations for given addresses, with the shop name.
+    - `merchant_join`: needs an invitation for one of the given addresses, uses it up, and refuses a person who already has a shop.
+    - `merchant_leave`: staff only.
+  - New `supabase/tests/merchant_staff.sql` covers:
+    - owner-only invitations and removal;
+    - lowercase storage, malformed addresses, the 10-invitation limit;
+    - matching by address, single use, withdrawn invitations;
+    - staff saving by version, staff refused owner actions;
+    - the team view per role;
+    - one shop per person;
+    - the owner can't be removed or leave; staff leaving;
+    - no browser access.
+- **lib/clerk-auth.js `verifiedEmails()`:** reads the account's verified addresses from Clerk's Backend API with `CLERK_SECRET_KEY`. An invitation is matched only against these, never against an address the browser sends. Unverified addresses never count.
+- **`/api/khata`:**
+  - `GET ?team=1` returns the team;
+  - `GET ?invites=1` returns invitations for this account's verified addresses;
+  - POST actions `invite`, `revoke`, `remove`, `join` and `leave`;
+  - plain messages for owner-only actions, used invitations, an existing shop and the limit;
+  - addresses are never logged or echoed in errors.
+  - Saves pass the role to `khataChangeProblem`. Staff may not change the business (GSTIN included), vendor bank and UPI details, or AutoPay. Approval was already owner-only (B2′).
+- **Shop client:** `team`, `invite`, `revoke`, `remove`, `invites`, `join`, `leave`. The 30-second check now notices when this account no longer reaches the shop (`onGone`).
+- **App:**
+  - In “Your shop on this account”, a **Team** section, loaded when opened.
+    - The owner sees members and invitations, invites by email, removes staff and withdraws invitations. The app sends no email; the owner tells the person.
+    - Staff see the team and a two-tap **Leave this shop**.
+  - A signed-in person with no shop sees **Join <shop> as staff** for each invitation.
+  - When removed, the next check removes the shop's copy from the device and says so.
+  - For staff, the vendor bank and UPI form, the GST on/off controls and AutoPay setup are hidden with a short note, and **Approve** reads “Only the shop owner approves payouts”.
+- **Tests:** new test/khata-staff.test.js (4):
+  - the staff change rules;
+  - `/api/khata` end to end with a fictional Clerk user record: invite, unverified address refused, join, staff limits, staff queue but can't approve, owner can't leave, remove, withdraw, leave, and logs without addresses or names;
+  - `verifiedEmails`;
+  - the shop client's `onGone` and team calls.
+- `supabase-server.js` `rpc()` now accepts an empty answer from functions that return nothing.
+- `npm run check` passed; `npm test` passed (449); `npm run build` passed.
+- **Checked in the browser** (local server, no Clerk):
+  - the guest demo is unchanged;
+  - `/api/khata?team=1` and an invite answer 503;
+  - with the staff role set by hand: the payee form, GST controls and AutoPay are hidden, the notes show, and the AutoPay note stays hidden for a supplier;
+  - the Team section's layout, un-hidden by hand with fictional rows.
+- **Not checked:**
+  - a real invitation between two Clerk accounts;
+  - Clerk's Backend API answer on a real instance;
+  - the migration and its SQL test (owner only).

@@ -18,9 +18,18 @@ export const CHANGE_MESSAGES = {
   newPayout: 'A new payout must wait for approval.',
   approval: 'Payouts for a shop on your account are approved on the server, with your PIN and a recent email code.',
   entries: 'Saved entries can’t be changed or removed. Add a correcting entry instead.',
+  staffMerchant: 'Only the shop owner can change the business details.',
+  staffPayees: 'Only the shop owner can add vendor bank and UPI details.',
+  staffMandates: 'Only the shop owner can set up or change AutoPay.',
 };
 
-export function khataChangeProblem(before, after) {
+// Staff (plan B3) also leave the business, vendor details and AutoPay exactly as they are.
+export function khataChangeProblem(before, after, { role = 'owner' } = {}) {
+  if (role !== 'owner') {
+    if (!same(before.merchant, after.merchant)) return 'staffMerchant';
+    if (!same(before.payees, after.payees)) return 'staffPayees';
+    if (!same(before.mandates ?? [], after.mandates ?? [])) return 'staffMandates';
+  }
   if (!same(withoutGstin(before.merchant), withoutGstin(after.merchant))) return 'merchant';
   if (after.payees.length < before.payees.length || before.payees.some((payee, i) => !same(payee, after.payees[i]))) return 'payees';
   const next = new Map(after.payouts.map(payout => [payout.id, payout]));

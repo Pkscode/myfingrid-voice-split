@@ -586,34 +586,72 @@ const khataStoreLoaded=()=>{
 // Shops on a Voice Split account (plan B1′, /api/khata): signed in, Business opens the account's shop instead of this
 // device's guest khata. With no shop yet it offers to move this device's khata there, start with the fictional demo or
 // start empty. Signing out goes back to the guest khata and removes the shop's copy from this device.
-const shop={client:null,store:null,status:'off',message:''};
+const shop={client:null,store:null,status:'off',message:'',notice:''};
 const khataStoreFor=()=>shop.store??khataStoreLoaded();
 function showShop(){
   const card=$('shopCard'),texts={checking:'Opening your shop…',none:'You’re signed in. Choose how to start the shop on your account. Use fictional names only; real business data isn’t supported yet.',open:'This shop is saved on your account; this device keeps a copy. Changes made on another device show up within half a minute.',error:shop.message};
   card.hidden=shop.status==='off';$('shopText').textContent=texts[shop.status]??'';
   $('shopChoices').hidden=shop.status!=='none';$('shopMove').hidden=!cloudEnabled;$('shopRetry').hidden=shop.status!=='error';
+  $('shopNotice').hidden=!shop.notice;$('shopNotice').textContent=shop.notice;$('shopTeam').hidden=shop.status!=='open';
 }
-function shopStore(merchantId){
+// Staff (plan B3): the owner invites by email; the invited person signs in with that address and chooses to join. Staff
+// record entries and queue payouts; the server refuses anything else, and the screens hide what staff can't change.
+const TEAM_TEXT={owner:'Invite staff by email. They sign in with that address and choose to join; this app sends no email, so tell them yourself. Staff record entries and queue payouts. Only you approve payouts and change vendor details, GST and AutoPay.',staff:'You’re staff here: you record entries and queue payouts. The owner approves payouts and changes vendor details, GST and AutoPay.'};
+function teamItem(text,action){
+  const item=document.createElement('li');const label=document.createElement('span');label.textContent=text;item.append(label);
+  if(action){const button=document.createElement('button');button.type='button';button.className='text-button';button.textContent=action.label;button.onclick=()=>void teamChange(action.run);item.append(button);}
+  return item;
+}
+function renderTeam(team){
+  const owner=team.role==='owner';
+  $('teamText').textContent=TEAM_TEXT[owner?'owner':'staff'];$('teamInviteForm').hidden=!owner;$('teamLeave').hidden=owner;
+  $('teamList').replaceChildren(
+    ...team.members.map(member=>teamItem([member.name??(member.handle?'@'+member.handle:'A Voice Split user'),member.name&&member.handle?'@'+member.handle:'',member.role==='owner'?'· Owner':'· Staff',member.me?'(you)':''].filter(Boolean).join(' '),
+      owner&&member.role==='staff'?{label:'Remove',run:()=>shop.client.remove(member.id)}:null)),
+    ...team.invites.map(invite=>teamItem(invite.email+' · invited',{label:'Withdraw',run:()=>shop.client.revoke(invite.email)})));
+}
+async function loadTeam(){
+  $('teamError').textContent='';if(!shop.client||shop.status!=='open')return;
+  try{const team=await shop.client.team();if(team)renderTeam(team);}catch(error){$('teamError').textContent=error.message;}
+}
+async function teamChange(run){
+  $('teamError').textContent='';if(!shop.client||shop.status!=='open')return;
+  try{const team=await run();if(team)renderTeam(team);}catch(error){$('teamError').textContent=error.message;}
+}
+// Invitations for this account's verified addresses (the server asks Clerk), shown beside the ways to start a shop.
+async function showInvites(){
+  const box=$('shopInvites');box.replaceChildren();box.hidden=true;
+  let invites=[];try{invites=await shop.client.invites();}catch{return;}
+  if(shop.status!=='none')return;
+  for(const invite of invites){const button=document.createElement('button');button.type='button';button.className='button primary';button.textContent='Join '+invite.shopName+' as staff';button.onclick=()=>startShop(()=>shop.client.join(invite.merchantId));box.append(button);}
+  box.hidden=!invites.length;
+}
+// A check found this account no longer reaches the shop (removed by the owner, or left on another device).
+function shopGone(){
+  if(!shop.store)return;
+  leaveShop();shop.notice='You’re no longer on that shop’s team, so its copy was removed from this device.';syncShop();
+}
+function shopStore(merchantId,role){
   const store=new CloudKhataStore(storage,undefined,{key:`${KHATA_KEY}:shop:${merchantId}`,cloudKey:`${KHATA_CLOUD_KEY}:shop:${merchantId}`});
   // Payouts are approved on the server (plan B2′): the owner, after the device PIN, with an email code from the last 5 minutes.
   store.serverApproval={approve:async ids=>{await shop.client.approve(ids);await store.pull();},startCode:()=>account.startReverify(),confirmCode:code=>account.confirmReverify(code)};
-  store.load();return store;
+  store.role=role;store.load();return store;
 }
 async function openShop(found){
-  const store=shopStore(found.merchantId);
+  const store=shopStore(found.merchantId,found.role);
   const connected=await store.connect(shop.client.remote,()=>{if(appMode==='khata')khata.refresh();},{create:false});
   if(!account?.signedIn){store.dispose({forget:true});return;}
-  shop.store?.dispose();shop.store=store;shop.status=connected?'open':'error';shop.message=connected?'':'Your shop couldn’t be reached. Showing the copy on this device; saving is paused.';
+  shop.store?.dispose();shop.store=store;shop.notice='';document.body.dataset.shopRole=found.role;shop.status=connected?'open':'error';shop.message=connected?'':'Your shop couldn’t be reached. Showing the copy on this device; saving is paused.';
 }
 async function checkShop(){
-  shop.client??=createShopClient({getToken:()=>account.sessionToken()});
+  shop.client??=createShopClient({getToken:()=>account.sessionToken(),onGone:shopGone});
   shop.status='checking';showShop();
-  try{const found=await shop.client.shop();if(found)await openShop(found);else if(shop.status==='checking')shop.status='none';}
+  try{const found=await shop.client.shop();if(found)await openShop(found);else if(shop.status==='checking'){shop.status='none';void showInvites();}}
   catch(error){shop.status='error';shop.message=error.message;}
   showShop();if(appMode==='khata')khata.refresh();
 }
 function leaveShop(){
-  const had=Boolean(shop.store);shop.store?.dispose({forget:true});
+  const had=Boolean(shop.store);shop.store?.dispose({forget:true});delete document.body.dataset.shopRole;$('shopTeam').open=false;$('teamList').replaceChildren();
   shop.store=null;shop.client=null;shop.status='off';shop.message='';showShop();if(appMode==='khata')khata.refresh();
   return had;
 }
@@ -640,6 +678,16 @@ $('shopMove').onclick=()=>startShop(async()=>{
   return found;
 });
 $('shopRetry').onclick=()=>{shop.status='off';syncShop();};
+$('shopTeam').addEventListener('toggle',()=>{if($('shopTeam').open)void loadTeam();});
+$('teamInviteForm').onsubmit=event=>{event.preventDefault();void teamChange(async()=>{const team=await shop.client.invite($('teamEmail').value);$('teamEmail').value='';return team;});};
+// Leaving takes two taps; the shop's copy then leaves this device.
+$('teamLeave').onclick=async()=>{
+  const button=$('teamLeave');
+  if(button.dataset.armed!=='1'){button.dataset.armed='1';button.textContent='Tap again to leave. This shop’s copy leaves this device.';return;}
+  delete button.dataset.armed;button.textContent='Leave this shop';
+  try{await shop.client.leave();leaveShop();shop.notice='You left the shop. Its copy was removed from this device.';syncShop();}
+  catch(error){$('teamError').textContent=error.message;}
+};
 const khata=createKhataScreen({doc:document,getStore:khataStoreFor,client:aiClient,openDialog,today,onMode:mode=>setMode(mode),stopSpeech:()=>speech.stop()});
 // A payment in another tab (the simulated pay page) updates this one: balances, ledger and collect screen.
 window.addEventListener('storage',event=>{const current=shop.store??khataStore;if(!current||event.key!==current.key)return;current.load();if(appMode==='khata')khata.refresh();});

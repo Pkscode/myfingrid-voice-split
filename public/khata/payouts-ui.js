@@ -77,8 +77,10 @@ export function createPayoutsScreen({ doc, getStore, openDialog, pins, now = () 
     }) : [element('li', 'Nothing is waiting for approval. Say “डिस्ट्रीब्यूटर को 25,000 सेटल करना है” to queue one.', 'list-note')]));
     const sum = picked.reduce((total, id) => total + s.payouts.find(p => p.id === id).amount, 0);
     $('approveSelected').hidden = !pending.length || Boolean(pinMode);
-    $('approveSelected').disabled = busy || !picked.length;
-    $('approveSelected').textContent = picked.length ? `Approve & send ${picked.length === 1 ? '1 payout' : `${picked.length} payouts`} · ${money(sum)}` : 'Tick a payout to approve';
+    // Staff on a shop (plan B3) never approve; the server refuses it too.
+    const staff = getStore().role === 'staff';
+    $('approveSelected').disabled = busy || !picked.length || staff;
+    $('approveSelected').textContent = staff ? 'Only the shop owner approves payouts' : picked.length ? `Approve & send ${picked.length === 1 ? '1 payout' : `${picked.length} payouts`} · ${money(sum)}` : 'Tick a payout to approve';
     $('payoutsCap').textContent = `Daily payout limit left: ${money(capLeft(s, at))}. One approval covers up to ${BATCH_MAX} payouts.`;
     renderPin(s, picked, sum);
     // Recent results, newest first.
