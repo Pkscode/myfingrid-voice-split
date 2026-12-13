@@ -14,7 +14,7 @@ function rememberEdit(row,...fields){
 const explicitGroupAddress=words=>/^(?:in|for)\s+(?:the\s+)?group\s+|\s+in\s+(?:the\s+)?group\s+.+$/iu.test(words);
 const blank=()=>({description:'',amountText:'',payer:'',participants:[],split:null,date:today(),issue:''});
 
-export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid,startVoice,onSaved,storage,onInvite}){
+export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid,startVoice,onSaved,storage,onInvite,trace=()=>{}}){
   const $=id=>doc.getElementById(id), dialog=$('sharedLedgerDialog'), body=$('sharedLedgerBody'), status=$('sharedLedgerStatus');
   let model=null,loading=0;
   function label(person){
@@ -70,6 +70,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     m.review.mappings ||= Object.create(null);
     m.mappings=m.review.mappings;
     if(!retained&&!m.offerMic)persist(m);
+    trace('expense_review',{rows:m.review.rows,groupId:m.group.id});
     edit(m);
   }
   function finishReview(m){
@@ -111,8 +112,10 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         m.review.rows=merged;m.heard=words;m.lastCorrection='';
         m.originalWords??=words;
       }
+      trace('review_updated',{transcript:words,rows:m.review.rows,groupId:m.group.id});
       m.editingWords=false;m.wordChanges=false;m.wordBuffer='';m.choiceWords='';fresh(m);edit(m);
     }catch(err){
+      trace('review_update_failed',{transcript:words,message:err.message});
       m.wordBuffer=words;m.wordChanges=true;m.editingWords=true;m.choiceWords='';edit(m);status.textContent=err.message;
     }
   }
@@ -428,6 +431,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     const intent=sharedFinanceIntent(utterance);
     if(intent!=='info' && /\b(?:create|invite|accept|decline)\b|ग्रुप.*बनाओ|स्वीकार|निमंत्रण/iu.test(words))return false;
     const kind=isReceipt?'receipt':intent||fallbackIntent;
+    trace('finance_intent',{kind:kind||'unknown',groupId:selected||'',transcript:words});
     if(!kind||(!matched.length&&!allowUnqualified))return false;
     if(!available.length){
       show({owner:getProfile().id,group:{name:isReceipt?'Review received payment':'Shared groups'}});

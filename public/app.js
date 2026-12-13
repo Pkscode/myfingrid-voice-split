@@ -1,3 +1,4 @@
+import {createVoiceTrace} from './voice-trace.js';
 import { createSharedVoiceDialog } from './shared-voice-dialog.js';
 import { createSharedGroups } from './shared-groups.js';
 import { balances, simplifyBalances, money, today, validateDraft, commitDraft, commitGroup, commitMembers, seedState } from './domain.js';
@@ -234,7 +235,7 @@ function resetPageVoice(){
 }
 const aiClient=createInterpreter({getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
 const aiRunner=createAIRunner({client:aiClient,currentFlow:()=>flow,onAction:handle,
-  onNotice:message=>{$('aiInterpretationStatus').textContent=message;},
+  onNotice:message=>{voiceTrace.record('interpretation_status',{message});$('aiInterpretationStatus').textContent=message;},
   onBusy(active){if(!flow)return;showFlow();if(active)$('assistantText').textContent='Understanding your words…';else if(flow.phase==='preview')$(flow.batch?'confirmBatch':'confirmExpense').focus({preventScroll:true});}
 });
 void aiClient.availability().then(enabled=>{$('aiAvailability').textContent=enabled?'Groq interpretation configured. Words and relevant group/member names are sent for interpretation.':enabled===false?'Groq key not set. Rule-based and manual entry remain available.':'Could not check AI availability. Try speaking again or type your entry.';});
@@ -282,9 +283,15 @@ function hearingNames(){
   if(flow?.contextGroup||flow?.expense)return activeGroup.members.filter(m=>m.id!=='you').map(m=>nameVariants(m.name));
   return sharedGroups.hearingNames();
 }
+const voiceTrace=createVoiceTrace({getAccount:()=>account,getOwner:()=>profile?.id,
+  enabled:()=>appMode!=='khata'&&Boolean(account?.signedIn),
+  onStatus:message=>{$('voiceTraceStatus').textContent=message;}});
+window.addEventListener('error',event=>voiceTrace.record('client_error',{message:String(event.message||'Client error').slice(0,240)}));
+window.addEventListener('unhandledrejection',event=>voiceTrace.record('client_error',{message:String(event.reason?.message||'Uncaught client error').slice(0,240)}));
+window.addEventListener('online',()=>void voiceTrace.flush());
 const speech=createVoiceSpeech(window,{
   choose:candidates=>bestHearing(candidates,hearingNames()),
-  onText(text,confidence,ticket,metadata){const captureNotice=metadata?.notice;if(groupVoice.receive(ticket,text,captureNotice))return;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)hearKhata(text,confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
+  onText(text,confidence,ticket,metadata){voiceTrace.record('transcript_received',{transcript:text});const captureNotice=metadata?.notice;if(groupVoice.receive(ticket,text,captureNotice))return;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)hearKhata(text,confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
   // Live words while recording: beside the page button, in the open dialog, or in the Khata dialog. Shown only; never read until the second tap.
   onPreview(text,ticket){
     if(ticket?.sharedVoice)return;
@@ -294,6 +301,7 @@ const speech=createVoiceSpeech(window,{
     if(flow&&ticket?.generation===flow.generation){showWords(words.text,text,words.language);showHindi('transcriptHindi',text,words.language);}
   },
   onState(status){
+    voiceTrace.state(status);
     voiceState=status;const active=RECORDING.includes(status);
     const messages={restarting:'The browser paused speech. Resuming… wait for Speak now.',starting:'Starting… Allow access if asked.',listening:'Speak now. Tap again when finished.',speech:'Hearing speech… tap again when finished.',ended:'Microphone stopped. Tap to review captured words.',processing:'Processing your words…',idle:'Tap, wait for “Speak now”, speak, then tap again.'};
     if(groupVoice.groupId){groupVoice.state(status,messages[status]||messages.idle);return;}
@@ -309,8 +317,8 @@ const speech=createVoiceSpeech(window,{
     $('startVoice').setAttribute('aria-pressed',String(active));$('startVoice').dataset.voice=status;$('holdVoiceLabel').textContent=voiceLabel(status);
     $('transcript').readOnly=active||status==='processing';$('useTranscript').disabled=active||status==='processing'||saving;
   },
-  onError(message){if(groupVoice.error(message))return;if(pageCapture.receive({error:message}))return;if(khata.isOpen)khata.error(message);else speechError(message);}
-}, {getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
+  onError(message){voiceTrace.record('capture_error',{message});if(groupVoice.error(message))return;if(pageCapture.receive({error:message}))return;if(khata.isOpen)khata.error(message);else speechError(message);}
+}, {traceHeaders:()=>voiceTrace.headers(),onDiagnostic:(stage,data)=>voiceTrace.record(stage,data),getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
 function prepareTranscript(text,spoken=false){
   const words=prepareWords(text,{spoken,fallback:language});
   // Presentation language must not clear an uncertain transcript or invalidate its listening ticket.
@@ -383,6 +391,7 @@ function showFlow() {
 }
 function handle(action={}) {
   if(!flow)return;
+  voiceTrace.record('flow_result',{kind:action.preview?'expense_review':action.batchPreview?'batch_review':action.navigate||action.cancel&&'cancelled'||flow.phase,groupId:flow.group?.id||'',message:flow.message,rows:(flow.batch?.drafts||(flow.draft?[flow.draft]:[])).map(d=>({amount:d.amount,paidById:d.paidById,participants:d.participants,description:d.description,shares:d.shares}))});
   if(action.cancel){const message=flow.message;$('expenseDialog').close();$('ledgerStatus').textContent=message;return;}
   if(action.navigate){
     const group=state.groups.find(g=>g.id===action.groupId);
@@ -1328,9 +1337,10 @@ const paymentQr=createPaymentQr({doc:document,getAccount:()=>account,getProfile:
 $('receivePayment').onclick=event=>void paymentQr.open(event);
 const sharedGroups=createSharedGroups({doc:document,getAccount:()=>account,getProfile:()=>profile,openDialog,
   startVoice:(id,name,callbacks)=>groupVoice.open(id,name,callbacks),storage:{getItem:k=>sessionStorage.getItem(k),setItem:(k,v)=>sessionStorage.setItem(k,v),removeItem:k=>sessionStorage.removeItem(k)},
-  allowUnqualified:()=>!flow?.expense&&!flow?.contextGroup});
+  allowUnqualified:()=>!flow?.expense&&!flow?.contextGroup,trace:(stage,data)=>voiceTrace.record(stage,data)});
 $('createGroupButton').onclick=event=>{if(!profile?.handle){void openAccount(event);return;}sharedGroups.openCreate(event);};
 function closeAccountWorkspace(){
+  voiceTrace.reset();
   groupVoice.close();aiRunner.cancel();pageCapture.cancel();speech.dispose();receiptSpeech.stop();flow?.close();flow=null;khata.invalidate();paymentQr.close();
   for(const dialog of document.querySelectorAll('dialog[open]'))if(dialog.id!=='signInDialog')dialog.close();
 }

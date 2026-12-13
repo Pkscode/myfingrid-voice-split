@@ -1,6 +1,6 @@
 # Codebase map
 
-Updated: 12 December 2026. Source baseline: `82c2094` on `origin/main`, plus `feat/shared-groups-invitations`.
+Updated: 13 December 2026. Source baseline: `bf1ac2b` on `origin/main`, plus `fix/personal-voice-traces`.
 This maps the checked-out implementation, not the configuration or verification status of the live deployment.
 
 ## Start here
@@ -37,7 +37,7 @@ The client is plain browser JavaScript with ES modules, HTML and CSS. There is n
 | [numbers.js](../public/numbers.js), [word-roles.js](../public/word-roles.js), [name-match.js](../public/name-match.js), [member-entry.js](../public/member-entry.js) | Exact money parsing, role highlighting, explicit name handling/suggestions and member-list input. |
 | [ai-client.js](../public/ai-client.js), [ai-runner.js](../public/ai-runner.js) | API requests, cancellation/timeouts, freshness checks and deterministic fallback. |
 | [ai-fields.js](../public/ai-fields.js), [khata-fields.js](../public/khata/khata-fields.js) | Separate Personal/Business schemas and source-evidence validation. |
-| [lib/transcribe-endpoint.js](../lib/transcribe-endpoint.js), [api/transcribe.js](../api/transcribe.js) | Validated audio upload, guest quota and server-only Whisper Large V3 transcription; no persistence. |
+| [lib/transcribe-endpoint.js](../lib/transcribe-endpoint.js), [api/transcribe.js](../api/transcribe.js) | Validated audio upload, guest quota and server-only Whisper Large V3 transcription. Optional verified Personal attempt headers persist the resulting words or failure in private diagnostics; audio is never persisted. |
 | [lib/groq.js](../lib/groq.js), [lib/interpret-endpoint.js](../lib/interpret-endpoint.js) | Mode-specific prompts/provider calls, input validation, guest authentication/usage reservation and safe diagnostics. Model choices live here; do not duplicate them in UI code. |
 
 Normal path: capture or type words → normalize/source mapping → mode-specific rule flow → optional AI when needed → validate proposed fields → editable review → explicit confirmation → ledger commit. AI extracts proposed values; deterministic code computes shares. A microphone or model result cannot save by itself.
@@ -201,3 +201,11 @@ The **Add expense** actions in the shared group directory and detail dialog open
 Personal-only grammar helpers run before the existing review and deterministic split engine. personal-expense-words.js normalizes coordinated purpose-first clauses, allocation markers and explicit replacement totals. personal-correction-words.js resolves multilingual corrections and purpose synonyms. personal-payment-words.js separates incoming/outgoing payment grammar. personal-group-words.js handles named group introductions without a create verb. personal-contributions.js expands explicit bill contributions into labelled entries with exact row and column totals, saved using the existing atomic batch. These helpers do not import Business or Khata.
 
 The unchanged independent suite is under test/fixtures/personal-audit. personal-independent-audit.test.js checks its manifest and executes it. personal-audit-regressions.test.js supplies unseen cases. The complete [before/after report](audits/personal-2026-12-13/REPORT.md) includes remaining IDs and verification boundaries.
+
+
+## Personal voice diagnostics
+
+- [voice-trace.js](../public/voice-trace.js) assigns a recording attempt UUID and ordered, deduplicated event UUIDs. It sends Clerk-authenticated events separately from audio upload, bounds token lookup and network waits, drops pending records on account changes, and distinguishes pending uploads from acknowledged storage. Business/Khata recording does not create a trace.
+- [voice-events-endpoint.js](../lib/voice-events-endpoint.js), [api adapter](../api/voice-events.js) and [server database adapter](../lib/supabase-server.js) verify the actor and enforce allowed metadata, batch size and transcript limits. The transcription endpoint independently verifies a supplied Clerk trace token before recording its server result. Browser guest authorization and existing speech quotas still apply to transcription.
+- [Personal diagnostics migration](../supabase/migrations/20261213060000_personal_voice_attempts.sql) creates private events and a service-only RPC. Direct anonymous/authenticated table and RPC access are revoked. Each actor reads their latest 150 events within seven days. New writes purge expired rows. The write cap is 2,500 events per actor per day with a transaction lock and idempotent event IDs.
+- [Diagnostic runbook](PERSONAL_VOICE_DIAGNOSTICS.md) explains timeline analysis, release order and limits. [Endpoint tests](../test/voice-events-endpoint.test.js), [client tests](../test/voice-trace.test.js), [SQL checks](../supabase/tests/voice_attempts.sql) and [Chrome fixture](../scripts/verify-finale-browser.mjs) cover the new path. A review delivery exception now surfaces an error after transcription instead of being swallowed after microphone cleanup.

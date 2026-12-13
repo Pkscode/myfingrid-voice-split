@@ -1,6 +1,7 @@
 // Optional real Chrome verification. All accounts, provider responses and ledger writes are fictional.
 import assert from 'node:assert/strict';
 import {server} from '../server.mjs';
+import {voiceEvents as validateVoiceEvents} from '../lib/voice-events-endpoint.js';
 import {expenseShares} from '../public/shared-expense-rules.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
@@ -13,7 +14,7 @@ async function verify(width,height) {
   const group={id:crypto.randomUUID(),name:'Weekend rehearsal',version:1,invites:[],members:
     ['Priyansh','Piyush','Shivam'].map((displayName,i)=>({id:crypto.randomUUID(),profileId:crypto.randomUUID(),displayName,handle:'tester_'+i}))};
   const owner=group.members[0];
-  const ledger=[],writes=[],errors=[];
+  const ledger=[],writes=[],errors=[],voiceEvents=[];
   let words=spoken,uploads=0,failNextRead=false,dropAcknowledgement=true;
   const list=Promise.withResolvers();
   const page=await context.newPage();
@@ -25,6 +26,7 @@ async function verify(width,height) {
   await page.route('**/auth-config.js',route=>route.fulfill({contentType:'text/javascript',body:"export default {publishableKey:'pk_test_"+Buffer.from('fixture.example$').toString('base64')+"'}"}));
   await page.route('**/api/**',async route=>{
     const request=route.request(),path=new URL(request.url()).pathname;
+    if(path==='/api/voice-events'){validateVoiceEvents(request.postDataJSON());voiceEvents.push(...request.postDataJSON());return route.fulfill({json:{stored:true}});}
     if(path==='/api/profile')return route.fulfill({json:{profile:{id:owner.profileId,displayName:owner.displayName,handle:owner.handle}}});
     if(path==='/api/transcribe'){
       if(request.method()==='GET')return route.fulfill({json:{enabled:true}});
@@ -134,6 +136,11 @@ async function verify(width,height) {
     await go.waitFor();assert.ok(await go.isDisabled());
     await go.evaluate(node=>node.onclick());
     assert.equal(writes.length,2);assert.equal(uploads,10);assert.deepEqual(errors,[]);
+    await page.waitForFunction(()=>document.getElementById('voiceTraceStatus').textContent.includes('diagnostics stored'));
+    assert.ok(voiceEvents.some(e=>e.stage==='transcript_received'&&e.transcript===spoken));
+    assert.ok(voiceEvents.some(e=>e.stage==='expense_review'));
+    assert.ok(voiceEvents.some(e=>e.stage==='action_failed'&&e.details.operation==='saveExpenses'));
+    assert.ok(voiceEvents.some(e=>e.stage==='action_succeeded'&&e.details.operation==='saveExpenses'));
     console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, no overflow.');
   }finally{list.resolve();await context.close();}
 }
