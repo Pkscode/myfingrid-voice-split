@@ -11,11 +11,11 @@ class Element{
   addEventListener(name,fn){(this.events[name]??=[]).push(fn);}close(){this.open=false;for(const fn of this.events.close??[])fn();}querySelectorAll(){return [];}
 }
 function descendants(node){return [node,...node.children.flatMap(descendants)];}
-async function fixture(startVoice){
+async function fixture(startVoice,storage){
   const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
   let profile={id:A,handle:'asha'},signedIn=true,failSave=false,read={groups:[],invitations:[]},gate=null,uuid=0;
   const calls=[],writes=[],doc={getElementById:$,createElement:tag=>new Element(tag),createTextNode:text=>Object.assign(new Element(),{textContent:text}),hidden:false,addEventListener(){}};
-  const screen=createSharedGroups({doc,getAccount:()=>({signedIn,sessionToken:async()=> 'fictional'}),getProfile:()=>profile,openDialog:el=>{el.open=true;},startVoice,every:()=>1,stopEvery(){},uuid:()=>`00000000-0000-4000-8000-${String(++uuid).padStart(12,'0')}`,
+  const screen=createSharedGroups({doc,getAccount:()=>({signedIn,sessionToken:async()=> 'fictional'}),getProfile:()=>profile,openDialog:el=>{el.open=true;},startVoice,storage,every:()=>1,stopEvery(){},uuid:()=>`00000000-0000-4000-8000-${String(++uuid).padStart(12,'0')}`,
     allowUnqualified:()=>true, fetcher:async(url,options)=>{
       const body=options.body?JSON.parse(options.body):{action:'list'};calls.push(body);
       if(body.action==='list')return Response.json(read);
@@ -275,5 +275,61 @@ test('shared directory and activity use the same joined groups, account balances
   assert.equal(f.calls.at(-1).groupId,G);assert.equal(f.writes.length,0);
   f.signOut();assert.equal(f.screen.listed,false);assert.equal(f.$('sharedOverview').hidden,true);assert.equal(f.$('groups').children.length,0);
   assert.doesNotMatch(f.$('sharedActivity').children[0].textContent,/Dinner/);
+  f.screen.dispose();
+});
+
+test('Hindi group with two named friends retains both bills and needs two exact accounts before creation',async()=>{
+  const cache=new Map();
+  const f=await fixture(()=>{}, {getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)});
+  const words='मुझे अपने दो दोस्तों इस ग्रुप बनाना है शौरया और पियूश ग्रुप का नाम रहेगा गोआ और उसमें अभी के लिए शौरया ने 500 रुपए का खाना खाया है दिन में शौरया और पियूश ने खाया है और मैंने सिर्फ 100 रुपए खड़चे है टैक्सी में जो हम तीनों में बटेंगे';
+  assert.equal(f.screen.offerVoice(words),true);await tick();
+  assert.equal(f.$('sharedGroupName').value,'गोआ');
+  assert.match(f.$('sharedExpenseNotes').children[0].textContent,/₹500.*Choose who paid/u);
+  assert.match(f.$('sharedExpenseNotes').children[1].textContent,/₹100.*Paid by you/u);
+  for(const [name,id,handle] of [['शौरया',B,'first_test'],['पियूश',I,'second_test']]){
+    await f.submit();assert.equal(f.writes.length,0);
+    f.lookupGate(()=>Response.json({person:{id,handle}}));
+    f.$('sharedUsername').value=handle;f.$('lookupSharedUsername').onclick();await tick();
+    descendants(f.$('sharedLookupResult')).find(e=>e.textContent==='Link @'+handle+' to '+name).onclick();
+  }
+  await f.submit();
+  assert.deepEqual(f.writes.map(w=>w.action),['create']);
+  assert.equal(f.writes[0].invitees.length,2);
+  const rows=JSON.parse(cache.get('voicesplit:shared-review:'+A+':'+G)).rows;
+  assert.deepEqual(rows.map(r=>[r.amountText,r.description,r.payer,r.participants]),[
+    ['500','खाना','',[B,I]],['100','टैक्सी',A,[A,B,I]]
+  ]);
+  f.screen.dispose();
+});
+
+test('mixed trip narration opens a new group instead of an existing group chooser, with zero writes',async()=>{
+  const f=await fixture(()=>{});
+  f.setRead({groups:[{id:G,name:'scaler',version:1,members:[{id:A,profileId:A,handle:'asha'}],invites:[]}],invitations:[]});
+  await f.screen.refresh();
+  const text='Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।';
+  f.screen.offerVoice(text);await tick();
+  assert.equal(f.$('sharedGroupDialog').open,true);
+  assert.equal(f.$('sharedGroupName').value,'scaler');
+  assert.equal(f.$('sharedLedgerDialog').open,false);
+  assert.equal(f.$('confirmSharedGroup').disabled,true);
+  assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/4 friends.*3 people.*₹1000/);
+  await f.submit();assert.equal(f.writes.length,0);
+  f.screen.dispose();
+});
+
+test('adding a new spoken person retains the expense and opens a scoped invitation without writes',async()=>{
+  const cache=new Map();
+  const f=await fixture(()=>{}, {getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)});
+  const group={id:G,name:'Practice',version:1,members:[{id:A,profileId:A,handle:'asha',displayName:'Asha'},{id:B,profileId:B,handle:'kabir',displayName:'Kabir'}],invites:[]};
+  f.setRead({groups:[group],invitations:[]});await f.screen.refresh();
+  f.screen.offerVoice('Shaurya paid 100 rupees for cab split equally between everyone',G);await tick();
+  const invite=descendants(f.$('sharedLedgerBody')).find(n=>n.textContent==='Invite Shaurya to this group');
+  assert.ok(invite);invite.onclick();
+  assert.equal(f.$('sharedGroupDialog').open,true);
+  assert.equal(f.$('sharedTarget').value,G);
+  assert.match(f.$('sharedReviewStatus').textContent,/Shaurya/);
+  assert.equal(f.$('confirmSharedGroup').disabled,true);
+  assert.ok(cache.get('voicesplit:shared-review:'+A+':'+G));
+  await f.submit();assert.deepEqual(f.writes,[]);
   f.screen.dispose();
 });

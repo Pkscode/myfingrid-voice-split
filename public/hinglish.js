@@ -2,6 +2,7 @@ import {digits, inHindi} from './language.js';
 import {hindiNumberRoman, numericAmounts} from './numbers.js';
 const words={...hindiNumberRoman,
   ग्रुप:'group',समूह:'group',बनाओ:'banao',बनाएं:'banaiye',नाम:'naam',का:'ka',जोड़ो:'jodo',जोड़ें:'jodiye',खोलो:'kholo',दिखाओ:'dikhao',में:'mein',सदस्य:'members',गोवा:'Goa',
+  कैब:'cab',स्प्लिट:'split',एक़ुअल:'equal',इक्वल:'equal',होगा:'hoga',रहेगा:'rahega',करके:'karke',हमारा:'hamara',आते:'aate',हैं:'hain',रुपे:'rupe',
   मैं:'main',मैंने:'maine',मैने:'maine',मेरे:'mere',मुझे:'mujhe',मेरा:'mera',हम:'hum',हमने:'humne',ने:'ne',
   रुपये:'rupaye',रुपए:'rupaye',रुपया:'rupaya',पैसे:'paise',
   चाय:'chai',खाना:'khaana',खाने:'khaane',लिए:'liye',के:'ke',दिए:'diye',दिये:'diye',दिया:'diya',बीच:'beech',
@@ -91,17 +92,33 @@ export function toDevanagari(text){
   // Capitals such as UPI or GST stay as written.
   return String(text).normalize('NFC').replace(/[A-Za-z]+/gu,word=>{const hindi=word.length>1&&word===word.toUpperCase()?word:hindiWord(word,previous);previous=word;return hindi;}).replace(/\.(?!\d)/gu,'।');
 }
-// Hindi is shown in Devanagari (owner request, 9 December 2026). The browser's own Devanagari is kept when it heard
-// Hindi; Latin words are converted. The app keeps reading the Latin words, so names keep their spelling.
+// Mixed speech is presented in Roman Hinglish. Keep typed Hindi in its original script.
 const DEVANAGARI=/[\u0900-\u0963\u0971-\u097f]/u;
 export function shownWords(text,language,heard=''){
+  const source=String(heard||text);
+  const withoutHandles=source.replace(/@[a-z0-9_]+/giu,'');
+  const mixed=DEVANAGARI.test(withoutHandles)&&(/[a-z]{2,}/iu.test(withoutHandles)||/स्प्लिट|एक़ुअल|इक्वल|कैब|ग्रुप/u.test(withoutHandles));
+  if(language==='hinglish'||mixed)return toHinglish(source);
   if(!inHindi(language))return String(text);
   return toDevanagari(DEVANAGARI.test(heard)?numericAmounts(String(heard)):text);
 }
 // Words edited in Devanagari go back to the Latin words they were shown for; new Devanagari words are left for
 // prepareWords to romanize, as typed Hindi always was.
 export function sourceWords(edited,source,shown=toDevanagari(source)){
-  const value=String(edited).normalize('NFC');if(!DEVANAGARI.test(value)||!source)return value;
+  const value=String(edited).normalize('NFC');
+  if(source&&DEVANAGARI.test(source)&&!DEVANAGARI.test(shown)){
+    const original=String(source).normalize('NFC').match(/@?[\p{L}\p{M}\p{N}_]+/gu)||[];
+    const rendered=String(shown).match(/@?[\p{L}\p{M}\p{N}_]+/gu)||[];
+    const back=new Map();
+    if(original.length===rendered.length){
+      rendered.forEach((word,i)=>{
+        const key=word,prior=back.get(key);
+        back.set(key,prior===undefined?original[i]:prior===original[i]?prior:null);
+      });
+      return value.replace(/@?[\p{L}\p{M}\p{N}_]+/gu,word=>back.get(word)??word);
+    }
+  }
+  if(!DEVANAGARI.test(value)||!source)return value;
   const bare=word=>word.replace(/^["“'(]+/u,'').replace(/[,.;:!?।"”')]+$/u,'');
   const latin=String(source).split(/\s+/u).filter(Boolean),seen=String(shown).normalize('NFC').split(/\s+/u).filter(Boolean),back=new Map();
   // A capitalised spelling wins, so “Asha” the name is not lost to “asha” the word.

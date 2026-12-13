@@ -66,3 +66,34 @@ test('financial commands naming a shared group cannot fall through into a same-n
   assert.equal(sharedVoiceCommand('How much do I owe in Goa Trip',{groups}).kind,'unsupported');
   assert.equal(sharedVoiceCommand('Kabir paid 900 in private group Goa Trip',{groups}),null);
 });
+
+test('Hindi meal wording retains an unknown payer and unsupported or contradictory money stays blocked',()=>{
+  const prefix='मुझे ग्रुप बनाना है आशा और कबीर ग्रुप का नाम रहेगा पुणे और ';
+  for(const tail of ['आशा ने ५०० रुपए का खाना खाया है आशा और कबीर ने खाया है',
+    'मैंने १०० रुपये खर्च किए हैं टैक्सी में जो हम तीनों में बँटेंगे']){
+    const cmd=sharedVoiceCommand(prefix+tail);
+    assert.equal(cmd.name,'पुणे');assert.equal(cmd.blocked,false);
+    assert.deepEqual(cmd.spokenPeople,['आशा','कबीर']);
+    assert.equal(cmd.expenseNotes.length,1);
+  }
+  for(const tail of ['मैंने 100 रुपये खर्च किए हैं टैक्सी में जो हम दोनों में बटेंगे',
+    'आशा ने 500 रुपए का खाना 700 का खाया है आशा और कबीर ने खाया है','मैंने 100 रुपए नहीं दिए']){
+    assert.equal(sharedVoiceCommand(prefix+tail).blocked,true);
+  }
+});
+
+test('future group naming in mixed Hinglish routes to creation and retains cab ambiguities',()=>{
+  const words='Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।';
+  for(const phrase of [words,words.replace('group ka naam hoga','ग्रुप का नाम होगा'),words.replace('hoga','rahega')]){
+    const parsed=sharedVoiceCommand(phrase,{groups:[{id:A,name:'scaler'}]});
+    assert.equal(parsed.kind,'create');assert.equal(parsed.name,'scaler');
+    assert.deepEqual(parsed.spokenPeople,['प्यूश','हेमंग','शौर्य','प्रियांज']);
+    assert.equal(parsed.expenseNotes[0].amountText,'1000');
+    assert.equal(parsed.expenseNotes[0].payer,null);
+    assert.deepEqual(parsed.expenseNotes[0].participants,[]);
+    assert.match(parsed.expenseNotes[0].issue,/4 friends.*3 people/);
+  }
+  const fewer=words.replace('हेमंग ,शौर्य और प्रियांज','शौर्य');
+  assert.deepEqual(sharedVoiceCommand(fewer).expenseNotes[0].participants,['@me','प्यूश','शौर्य']);
+  assert.equal(sharedVoiceCommand(words.replace('हजार','कितने')).blocked,true);
+});

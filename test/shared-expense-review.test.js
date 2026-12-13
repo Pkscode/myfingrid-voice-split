@@ -199,7 +199,7 @@ test('Hindi and Hinglish review words keep digits and verified @usernames across
     const f=fixture();f.ledger.open(group,words,'expense');await tick();
     f.button('Edit words').onclick();
     const input=f.input('Words or correction');
-    assert.match(input.value,/मैंने/u);assert.match(input.value,/900/u);
+    assert.match(input.value,words.startsWith('Maine')?/Maine/u:/मैंने/u);assert.match(input.value,/900/u);
     assert.match(input.value,/@blue_train/u);assert.match(input.value,/@green_boat/u);
     assert.ok(f.find('p',input.value));
     f.button('Update review').onclick();assert.equal(f.input('Amount (₹)').value,'900');
@@ -261,4 +261,73 @@ test('held reviews remain independent across two groups and two signed-in member
     assert.equal(f.writes.length,1);assert.equal(f.writes[0].groupId,g.id);
   }
   assert.equal(store.size,0);
+});
+
+test('edited transcript replaces payer and participants on successive updates before any save',async()=>{
+  const f=fixture();
+  f.ledger.open(group,'Pransh paid 900 for dinner split equally between Pransh and Piyush','expense');
+  await tick();
+  f.words('Priyansh paid 900 for dinner split equally between Priyansh and Shivam');
+  assert.equal(f.input('Paid by').value,group.members[0].profileId);
+  assert.equal(f.button('Good to go').disabled,false);
+  f.words('Piyush paid 900 for dinner split equally between Piyush and Shivam');
+  assert.equal(f.input('Paid by').value,group.members[1].profileId);
+  await f.button('Good to go').onclick();
+  assert.equal(f.writes.length,1);
+  assert.deepEqual(f.writes[0].items[0].participants,group.members.slice(1).map(m=>m.id));
+});
+
+test('an edited name on a handle-only account requires an explicit match before updating the payer',async()=>{
+  const g={...group,members:group.members.map((p,i)=>i?{...p,displayName:null}:p)};
+  const f=fixture(g);
+  f.ledger.open(g,'Wrongname paid 900 for dinner split equally between everyone','expense');
+  await tick();
+  f.words('Piyush paid 900 for dinner split equally between everyone');
+  assert.equal(f.button('Good to go').disabled,true);
+  const match=f.input('Who is “Piyush” in Weekend?');
+  assert.ok(match);
+  match.value=g.members[1].profileId;match.onchange();
+  assert.equal(f.input('Paid by').value,g.members[1].profileId);
+  assert.equal(f.button('Good to go').disabled,false);
+  await f.button('Good to go').onclick();
+  assert.equal(f.writes[0].items[0].paidById,g.members[1].id);
+});
+
+test('the screenshot cab transcript retains its total and explicitly matched name throughout the review',async()=>{
+  const g={...group,members:group.members.map((p,i)=>i?{...p,displayName:null,handle:i===1?'finale_work':'sahoo'}:p)};
+  const f=fixture(g);
+  f.ledger.open(g,'मैं प्यूश, हेमंग, शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।','expense');
+  await tick();
+  assert.equal(f.input('Amount (₹)').value,'1000');
+  assert.equal(f.input('Purpose').value,'कैब');
+  assert.ok(f.input('Who is “हेमंग” in Weekend?'));
+  const match=f.input('Who is “हेमंग” in Weekend?');match.value=g.members[1].profileId;match.onchange();
+  assert.ok(f.input('Paid by').children.some(option=>option.textContent==='हेमंग · @finale_work'));
+  assert.ok(f.get('sharedLedgerBody').all().some(n=>n.textContent==='हेमंग · @finale_work'));
+  assert.equal(f.button('Good to go').disabled,true);
+  f.button('Edit words').onclick();
+  const editor=f.input('Words or correction');editor.value=editor.value.replace('hemang','Hemang');editor.oninput();f.button('Update review').onclick();
+  assert.ok(f.input('Who is “Hemang” in Weekend?'));
+  const updated=f.input('Who is “Hemang” in Weekend?');updated.value=g.members[1].profileId;updated.onchange();
+  assert.ok(f.input('Paid by').children.some(option=>option.textContent==='Hemang · @finale_work'));
+  assert.deepEqual(f.writes,[]);
+  const stored=[...f.storageMap.values()][0];
+  const resumed=fixture(g,new Map([['voicesplit:shared-review:'+actor+':'+g.id,stored]]));
+  resumed.ledger.open(g);await tick();resumed.button('Resume expense review').onclick();
+  assert.ok(resumed.input('Paid by').children.some(option=>option.textContent==='Hemang · @finale_work'));
+});
+
+test('mixed-script display stays Roman Hinglish while edited names and amounts reach the parser',async()=>{
+  const words='मैं प्यूश, हेमंग, शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।';
+  const f=fixture();f.ledger.open(group,words,'expense');await tick();
+  f.button('Edit words').onclick();
+  const editor=f.input('Words or correction');
+  assert.doesNotMatch(editor.value,/[\u0900-\u097f]/u);
+  assert.match(editor.value,/cab.*1000.*split equal/u);
+  editor.value=editor.value.replace('hemang','Hemang').replace('1000','1200');
+  editor.oninput();f.button('Update review').onclick();
+  assert.equal(f.input('Amount (₹)').value,'1200');
+  assert.ok(f.input('Who is “Hemang” in Weekend?'));
+  assert.equal(f.button('Good to go').disabled,true);
+  assert.deepEqual(f.writes,[]);
 });

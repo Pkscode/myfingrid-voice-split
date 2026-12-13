@@ -89,3 +89,17 @@ These browser observations test UI rendering/handoff with controlled words and A
 3. Two consenting real accounts and two devices: exact username invite, pending denial, acceptance and group availability after reload. Verify stranger and revoked-invite rejection. Check an account switch and offline retry.
 4. Actual English, Hindi and Hinglish microphone examples on desktop Chrome and iPhone Safari/Android where available. The existing recorder/consent/tap-to-stop is reused; only handoff into the new review changed. A model/microphone result never saves or sends an invitation alone.
 5. Shared expenses, pending-person expense drafts, legacy migration, settlements and recipient QR belong to later PRs. Compound expense/payment words are preserved and blocked in this membership-only review, not partially saved.
+
+### Hindi create-and-split rehearsal, 13 December
+
+The iPhone transcript put two friends before “ग्रुप का नाम रहेगा गोआ”. The previous review selected “बनाना है शौरया”, accepted zero invites, and missed both rupee amounts. The group review now prompts for each spoken friend's exact account and previews the ₹500 meal and ₹100 taxi. Eating the meal identifies its participants. Its payer remains open. The creator paid the taxi and all three share it. Confirmation creates invitations and retains the structured expense drafts for the creator in the same browser tab. Posting the expenses requires accepted participants and separate ledger confirmation. The UI regression exercises the capture-to-confirm path with fictional accounts. The reported production lookup error still needs a signed-in device retest.
+
+The PR preview includes `/hindi-review.html` for iPhone rehearsal with fictional @shaurya and @piyush accounts. Choose **Review words** to replay the supplied transcript, or **Speak in Hindi** to use the device’s browser recognition. This page uses the app's shared group and ledger review controls with an in-memory account service. Refreshing clears its entries. Only this branch’s Vercel Preview build includes the page. The main app continues to enforce its standard sign-in requirements.
+
+The Bangalore trip regression uses the owner's mixed-script words through the actual controlled Chrome recording flow at both viewports. It expects a **scaler** creation review and ₹1,000, with four unresolved account links and a focused question about the three-person head count. Payer and participants stay open for explicit review. The isolated preview offers **Try the Bangalore command** to reproduce this without a fresh recording.
+
+### Corrected names and additional people
+
+The screenshot cab command opens named account matches above the expense fields and retains ₹1,000. After explicitly linking Hemang to a joined account, the payer selector and participant labels show that review name beside the account's exact handle. The test edits the spelling again and verifies the updated label and retained draft. Another regression adds Shaurya to the words and verifies that the invitation action targets the existing group, keeps the expense draft and issues zero writes before confirmation.
+
+Mixed speech presentation now uses Roman Hinglish. The edited-word regression checks a screenshot-style cab command, alters the displayed name and amount, updates the review and verifies both changes without financial writes. Romanization is deterministic and names remain editable before account matching.

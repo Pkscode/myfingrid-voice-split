@@ -56,3 +56,10 @@ test('an eligible QR lookup returns only recipient payment details and excludes 
   assert.deepEqual(await (await handlePersonalGroups(request(action),opts)).json(),{recipient:null});
   assert.equal((await handlePersonalGroups(request({...action,amount:-1}),opts)).status,400);
 });
+
+test('unavailable username lookup keeps a retry distinct from an unknown username',async()=>{
+  const db={personalGroups:async()=>{throw Object.assign(Error('private SQL'),{code:'PGRST202',status:502});}};
+  const response=await handlePersonalGroups(request({action:'lookup',handle:'fictional'}),options(db));
+  assert.equal(response.status,503);
+  assert.match((await response.json()).error,/lookup is unavailable.*Find again/i);
+});

@@ -1297,3 +1297,19 @@ The authenticated directory includes group positions, pending receipt confirmati
 All 676 Node tests passed, along with the syntax check and static build. Actual desktop Chrome and a 390×844 Chrome viewport used a synthetic microphone and controlled provider responses. The two-bill review, correction, denied microphone fallback, interrupted acknowledgement and stale balance refresh passed. Two isolated browser sessions also exercised recipient confirmation and converged at +₹550, ₹0 and −₹550. The desktop and phone-size Business checks verified the ₹1,000 collection flow. No physical microphone timing or new-release production transaction is asserted.
 
 See the [before-and-after evidence and rollback](SHARED_GROUPS_VERIFICATION.md), [command guide](COMMANDS.md), [two-minute demo](DEMO_SCRIPT.md) and [codebase map](CODEBASE_MAP.md).
+
+## 13 December 2026 · Hindi group and expense review
+
+Replayed the iPhone transcript for गोआ. Verified two explicit username links, zero writes before confirmation, one group creation, and two separate unsaved expense drafts. The meal needs a payer. The taxi uses the creator as payer. All 679 tests, syntax checks, and the static build passed. Chrome replayed the supplied words at desktop and phone widths with controlled transcription. A fresh physical iPhone recording and production username lookup remain unverified.
+
+## 13 December 2026 · Mixed trip introduction
+
+Reproduced a Home voice command falling through to the existing ledger chooser because “group ka naam hoga scaler” was unknown to the creation router. Future-tense Hindi and Hinglish group naming now selects new-group review ahead of expense routing. The exact transcript retains all four names, the ₹1,000 cab, an unknown payer and the three-person count conflict. The preview includes the Bangalore example with fictional usernames. The regression exercises the same-name existing-group case and verifies zero financial writes before review.
+
+## 13 December 2026 · Corrected member names in an expense review
+
+Replayed the screenshot's standalone Hindi cab narration. Its amount and purpose previously remained empty, hiding the spoken names from the matching controls. The parser now retains the ₹1,000 cab and the contradictory head count. Name matching appears before the expense fields. An explicit match such as Hemang → @finale_work supplies a review-local name in the payer choices, participant labels and summaries. Structured drafts retain this choice when reopened. Adding an unknown person exposes an invitation action for the current group and keeps the expense draft before opening the invitation review. Membership and financial writes continue to require their existing confirmations.
+
+## 13 December 2026 · Roman Hinglish transcript display
+
+Mixed Hindi and English speech now displays in Roman Hinglish in the captured words and editable group/expense reviews. English words and literal @usernames retain their spelling. Typed Hindi can retain Devanagari. The review keeps the source representation for account matching and parsing, and maps unchanged displayed words back to it when the user changes another name or amount. A regression edits a name and ₹1,000 to ₹1,200 through the actual review controls and verifies that confirmation remains gated.

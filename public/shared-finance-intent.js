@@ -1,3 +1,4 @@
+import {hindiCabNarrative,hindiExpenseNotes} from './hindi-group-draft.js';
 import {parseMoney} from './numbers.js';
 
 function paymentToPerson(text) {
@@ -24,6 +25,8 @@ export function sharedFinanceIntent(words) {
   if (question) return balance && !/\bhow (?:do|can) I (?:add|record|split)\b/iu.test(text) ? 'ledger' : 'info';
   if (/\b(?:did not|have not|never|didn['’]t|haven['’]t|nahi[n]?)\s+(?:pay|receive|send|paid|received|diye|diya)\b|(?:नहीं|नही)\s*(?:दिए|दिया|मिले)|\b(?:if|would|might|never)\b|अगर/iu.test(text)) return 'info';
   if (/\b(?:repaid|repay(?:ment)?|pay back|paid back|settle(?:d|ment)?|reimburse(?:d|ment)?)\b|चुकाना|निपटाना/iu.test(text)) return 'settle';
+  const cab=hindiCabNarrative(text);
+  if(cab&&hindiExpenseNotes(cab.tail,cab.names))return 'expense';
   if (paymentToPerson(text)) return 'ambiguous-payment';
   if (/^(?:change|remove|actually|correct|undo)\b/iu.test(text)) return 'info';
   const bill = /\b(?:paid|spent|expenses?|split|kharch\w*|diye|diya|maine|bharwaya|baant\w*|baat\w*)\b|खर्च|मैंने|दिए|दिये|बाँट|बांट/iu.test(text);

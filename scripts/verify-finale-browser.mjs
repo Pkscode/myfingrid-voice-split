@@ -64,6 +64,18 @@ async function verify(width,height) {
       // The recorder emits real media from Chrome's synthetic device before the app's stop gesture.
       await page.waitForTimeout(350);await stop.click();await page.locator('#sharedVoiceDialog').waitFor({state:'hidden'});
     }
+    await capture(page.locator('#speakSharedDetail'),'मुझे अपने दो दोस्तों इस ग्रुप बनाना है शौरया और पियूश ग्रुप का नाम रहेगा गोआ और उसमें अभी के लिए शौरया ने 500 रुपए का खाना खाया है दिन में शौरया और पियूश ने खाया है और मैंने सिर्फ 100 रुपए खड़चे है टैक्सी में जो हम तीनों में बटेंगे');
+    await page.locator('#sharedGroupDialog[open]').waitFor();
+    assert.equal(await page.locator('#sharedGroupName').inputValue(),'गोआ');
+    assert.match(await page.locator('#sharedExpenseNotes').textContent(),/₹500.*Choose who paid.*₹100.*Paid by you/u);
+    assert.equal(await page.locator('#confirmSharedGroup').isDisabled(),true);
+    await page.locator('#closeSharedGroup').click();
+    await capture(page.locator('#speakSharedDetail'),'Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।');
+    await page.locator('#sharedGroupDialog[open]').waitFor();
+    assert.equal(await page.locator('#sharedGroupName').inputValue(),'scaler');
+    assert.match(await page.locator('#sharedExpenseNotes').textContent(),/4 friends.*3 people.*₹1000/u);
+    assert.equal(await page.locator('#confirmSharedGroup').isDisabled(),true);
+    await page.locator('#closeSharedGroup').click();
     await capture(page.locator('#speakSharedDetail'),spoken);
     const body=page.locator('#sharedLedgerBody'),summary=body.locator('.ledger-summary');
     await summary.getByText(/2 expenses · ₹1,400/).waitFor();
@@ -85,6 +97,12 @@ async function verify(width,height) {
     await body.getByRole('button',{name:'Retry',exact:true}).click();
     await body.getByText(/@tester_2 · owes ₹550/).waitFor();
     const ledgerMic=body.getByRole('button',{name:'Speak an expense or payment'});
+    await capture(ledgerMic,'मैं प्यूश, हेमंग, शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।');
+    await body.getByLabel('Who is “हेमंग” in '+group.name+'?',{exact:true}).selectOption(group.members[1].profileId);
+    await body.getByLabel('Paid by',{exact:true}).getByRole('option',{name:'हेमंग · @tester_1',exact:true}).waitFor({state:'attached'});
+    assert.equal(await body.getByLabel('Amount (₹)',{exact:true}).inputValue(),'1000');
+    assert.equal(await go.isDisabled(),true);
+    await body.getByRole('button',{name:'Discard this draft'}).click();
     for(const transcript of ['Maine dinner ke liye 900 diye, sab mein barabar baanto.',
       'मैंने खाने के लिए नौ सौ दिए, सब में बराबर बाँट दो।']){
       await capture(ledgerMic,transcript);
@@ -100,7 +118,7 @@ async function verify(width,height) {
     await page.locator('#groupVoiceForm button[type=submit]').click();
     await go.waitFor();assert.ok(await go.isDisabled());
     await go.evaluate(node=>node.onclick());
-    assert.equal(writes.length,2);assert.equal(uploads,4);assert.deepEqual(errors,[]);
+    assert.equal(writes.length,2);assert.equal(uploads,7);assert.deepEqual(errors,[]);
     console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, no overflow.');
   }finally{list.resolve();await context.close();}
 }
