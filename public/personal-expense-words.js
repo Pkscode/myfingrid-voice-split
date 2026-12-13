@@ -1,4 +1,4 @@
-import {numericAmounts} from './numbers.js';
+import {numericAmounts,numberToken} from './numbers.js';
 
 // Only grammatical markers are normalized. Purposes, account tokens and literal amounts stay separate.
 export function personalExpenseWords(source) {
@@ -11,6 +11,14 @@ export function personalExpenseWords(source) {
     .replace(/[\p{L}\p{M}]+/gu,word=>markers[word]??word);
   text=text.replace(/\b(?:has|have)\s+(?:made|incurred)\s+(?:an?\s+)?expense\s+of\s+/giu,'paid ')
     .replace(/\b(paid\s+[^.!;]+?\s+rupees?)\s+on\s+/giu,'$1 for ');
+  // Amount-first bill narration states shares, not who paid the bill.
+  const amountWords=numberToken+'(?:[ -]+'+numberToken+')*';
+  const bill=text.match(new RegExp('^('+amountWords+'(?:\\s*(?:rupees?|rupaye|रुपये|रुपए))?)\\s+(.+?)\\s+ka\\s+(?:hua|हुआ|tha|था|hai|है)\\s*[,;।]?\\s*(?:usme(?:in)? se|usmein se|उसमें से|उसमे से)\\s+(.+)$','iu'));
+  if(bill){
+    const allocation=bill[3].replace(new RegExp('('+amountWords+')\\s+([\\p{L}\\p{M}]+)\\s+ka(?=\\s|[,;।]|$)','giu'),(_,amount,name)=>name+' owes '+amount)
+      .replace(/(?:\bbaaki|बाकी|बाक़ी)\s+(?:mera|mere|मेरा|मेरे)(?=\s|[.!;।]|$)/giu,'and I owe the rest');
+    text=bill[2]+' bill is '+bill[1]+'. '+allocation;
+  }
   // An explicit replacement total preserves the affirmative amount and removes only its rejected predecessor.
   text=text.replace(/(\d+(?:\.\d+)?)\s+nahi\s*[,،]?\s*(\d+(?:\.\d+)?)(?=\s+(?:rupaye|रुपये|रुपए|diye|diya))/giu,'$2');
   text=text.replace(/\bdono\s+(?=sab\b)/giu,'');

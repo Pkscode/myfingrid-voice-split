@@ -1,6 +1,6 @@
 # Codebase map
 
-Updated: 13 December 2026. Source baseline: PR #58 (`b61fca8`) on `origin/main`, plus `fix/personal-review-confirmation`.
+Updated: 13 December 2026. Source baseline: PR #60 (`e268f59`) on `origin/main`, plus `fix/personal-voice-and-groups`.
 This maps the checked-out implementation, not the configuration or verification status of the live deployment.
 
 ## Start here
@@ -244,3 +244,12 @@ The unchanged independent suite is under test/fixtures/personal-audit. personal-
 `app.js` starts in Personal irrespective of the legacy mode key and refuses non-Personal mode commands. `index.html` removes mode buttons and marks historical Business panels/dialogs hidden/inert (`data-paused-business`); CSS and the shared dialog opener keep them unavailable. `access-gate.js` never reveals the empty mode switch, including after sign-in. `coach-marks.js` describes shared Personal groups only. No Business ledger, module or endpoint is deleted or migrated.
 
 `shared-groups.js` uses one `confirmationIssue` decision for the CTA label, its adjacent live hint and submit guard. Missing/unfinished accounts, changed words and unclear intent lead to the required field or review; they never perform a membership write. Account approval clears the lookup input before refreshing readiness. Only complete reviews display **Good to go**; saves show **Saving…** and preserve existing payload/request IDs on failure. The browser rehearsal covers a real DOM button click after known-account prefill and unfamiliar-account approval, rejected save and same-request retry, at desktop and phone sizes with fictional API responses. Unit tests also cover the unresolved-account next step and invalidated word approvals.
+
+
+## Voice recovery and group removal (13 December 2026)
+
+- `shared-ledger-ui.js` keeps an explicit Understanding view while incomplete speech is being interpreted. Existing-group/manual choices appear after failure or deliberate manual continuation. Complete splits missing only the payer immediately retain their fields and ask for that member; no payer is inferred. `shared-groups.js` likewise hides its partial form while group understanding is pending, with a cancelling manual option and stale-response guards.
+- `personal-expense-words.js` normalizes amount-first bill/share/remainder grammar and Indian number words into the existing literal split parser. It preserves the total, named shares, purpose and speaker remainder independently of the payer. The paise engine remains authoritative.
+- `transcribe-endpoint.js` rejects predominantly unsupported scripts or a phrase repeated at least three times before financial routing. Private diagnostics can retain the rejected words and reason; runtime logs/audio storage remain unchanged. An explicit quality-error flag lets `voice-speech.js` reuse the same failed recording through the existing two-retry/120-second memory-only boundary.
+- `personal_group_manage` in `20261213071718_personal_group_visibility.sql` wraps the directory with actor-specific `hiddenGroups` and a capability flag, then version-checks hide/restore and owner-only empty-group deletion. The list keeps all financial positions, including hidden ones. Deletion checks every revision/payment, removes access/invitations and retains a tombstone plus append-only events. All commands use the existing request journal and write limits. The RPC is invoker-only and executable only by the authenticated server role. `supabase-server.js` falls back to the older directory only if the new RPC is absent.
+- `shared-groups.js` offers Hide in group details, Restore under Hidden groups, and owner-only Delete empty group with exact typed-name confirmation. A rejected or interrupted operation keeps the review/request. No voice command deletes a group. `group_visibility.sql` and the isolated Postgres script test permissions, hiding, restoring, financial-history refusal, tombstone/audit retention, idempotency and deletion versus first-save concurrency.

@@ -14,7 +14,7 @@ async function verify(width,height) {
   const context=await browser.newContext({viewport:{width,height},permissions:['microphone']});
   const group={id:crypto.randomUUID(),name:'Weekend rehearsal',version:1,invites:[],members:
     ['Priyansh','Piyush','Shivam'].map((displayName,i)=>({id:crypto.randomUUID(),profileId:crypto.randomUUID(),displayName,handle:'tester_'+i}))};
-  const owner=group.members[0];
+  const owner=group.members[0];group.ownerId=owner.profileId;let hiddenGroup=false;
   const newPerson={id:crypto.randomUUID(),handle:'nisha',displayName:'Nisha'};
   const ledger=[],writes=[],groupWrites=[],businessRequests=[],errors=[],voiceEvents=[];let failGroupSave=true;
   let words=spoken,uploads=0,failNextRead=false,dropAcknowledgement=true,failTranscription=false;const recordingBodies=[];
@@ -41,12 +41,14 @@ async function verify(width,height) {
     if(path!=='/api/personal-groups')return route.fulfill({json:{enabled:false}});
     if(request.method()==='GET'){
       await list.promise;
-      return route.fulfill({json:{groups:[group],invitations:[],positions:{[group.id]:{net:ledger.length?60000:0,pending:0}},activity:[]}});
+      return route.fulfill({json:{groupManagement:true,groups:hiddenGroup?[]:[group],hiddenGroups:hiddenGroup?[group]:[],invitations:[],positions:{[group.id]:{net:ledger.length?60000:0,pending:0}},activity:[]}});
     }
     const command=request.postDataJSON();
     if(command.action==='lookup'){const found=group.members.find(p=>p.handle===command.handle);return route.fulfill({json:{person:found?{id:found.profileId,handle:found.handle,displayName:found.displayName}:command.handle===newPerson.handle?newPerson:null}});}
     if(command.action==='create'){groupWrites.push(command);if(failGroupSave){failGroupSave=false;return route.fulfill({status:503,json:{error:'Fictional connection interrupted. Try again.'}});}return route.fulfill({json:{groupId:crypto.randomUUID()}});}
     assert.equal(command.groupId,group.id);
+    if(command.action==='hideGroup'){assert.equal(command.version,group.version);hiddenGroup=command.hidden;return route.fulfill({json:{groupId:group.id}});}
+    if(command.action==='deleteGroup')return route.fulfill({status:409,json:{error:'This group has financial history and cannot be deleted. Hide it from your list instead.'}});
     if(command.action==='ledger'){
       if(failNextRead){failNextRead=false;return route.fulfill({status:503,json:{error:'Fixture connection interrupted.'}});}
       return route.fulfill({json:{group,expenses:ledger,settlements:[]}});
@@ -206,7 +208,22 @@ async function verify(width,height) {
     assert.equal(groupWrites.length,1);assert.equal(await confirmGroup.isEnabled(),true);assert.equal(await confirmGroup.textContent(),'Good to go');
     await confirmGroup.dblclick();await page.locator('#sharedGroupDialog').waitFor({state:'hidden'});
     assert.equal(groupWrites.length,2);assert.deepEqual(groupWrites[0],groupWrites[1]);assert.equal(groupWrites[1].invitees.length,2);assert.equal(uploads,15);assert.deepEqual(errors,[]);assert.deepEqual(businessRequests,[]);
-    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → reload recovery of pending line edit → one confirmed save, same-recording retry after provider failure, Personal-only startup despite remembered Business mode, spoken known-account prefill and unfamiliar-account approval → Good to go → failed group save → same-request retry, no overflow.');
+    if(await page.locator('#sharedLedgerDialog').isVisible())await page.locator('#closeSharedLedger').click();
+    if(!await page.locator('#sharedDetailDialog').isVisible())await page.locator('#sharedGroupCards').getByRole('button',{name:'View group',exact:true}).click();
+    await page.locator('#deleteSharedGroup').click();assert.equal(await page.locator('#confirmSharedGroup').textContent(),'Confirm group name');
+    await page.locator('#sharedDeleteName').fill(group.name);await page.locator('#confirmSharedGroup').click();
+    await page.locator('#sharedGroupError').filter({hasText:/financial history/}).waitFor();assert.equal(ledger.length,3);await page.locator('#closeSharedGroup').click();
+    await page.locator('#sharedGroupCards').getByRole('button',{name:'View group',exact:true}).click();await page.locator('#hideSharedGroup').click();await page.locator('#confirmSharedGroup').click();
+    await page.locator('#sharedGroupDialog').waitFor({state:'hidden'});await page.locator('#hiddenSharedGroups:visible').waitFor();assert.equal(await page.locator('#sharedGroupCards > article').count(),0);
+    await page.locator('#hiddenSharedGroups summary').click();await page.getByRole('button',{name:'Restore '+group.name,exact:true}).click();await page.locator('#confirmSharedGroup').click();
+    await page.locator('#sharedGroupDialog').waitFor({state:'hidden'});await page.locator('#sharedGroupCards').getByRole('button',{name:'View group',exact:true}).click();await page.locator('#openSharedLedger').click();
+    await capture(body.getByRole('button',{name:'Speak an expense or payment',exact:true}),'800 cab ka hua usme se 500 Piyush ka baaki mera');
+    await body.locator('input[aria-label="Amount (₹)"]').waitFor();
+    assert.equal(await body.locator('input[aria-label="Amount (₹)"]').inputValue(),'800');assert.equal(await body.locator('input[aria-label="Purpose"]').inputValue(),'cab');
+    assert.equal(await body.locator('select[aria-label="Paid by"]').inputValue(),'');assert.equal(await go.isDisabled(),true);
+    await body.locator('select[aria-label="Paid by"]').selectOption(owner.profileId);await go.waitFor();assert.equal(await go.isEnabled(),true);assert.equal(writes.length,3);
+    await body.getByRole('button',{name:'Discard this draft',exact:true}).click();assert.equal(uploads,16);assert.deepEqual(errors,[]);
+    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → reload recovery of pending line edit → one confirmed save, same-recording retry after provider failure, Personal-only startup despite remembered Business mode, spoken known-account prefill and unfamiliar-account approval → Good to go → failed group save → same-request retry, hidden group restore, financial-history deletion refusal, colloquial ₹800/₹500/remainder with explicit payer choice, no overflow.');
   }catch(error){console.error(JSON.stringify({receiptScan:await page.locator('#receiptScanStatus').textContent(),receiptWords:await page.locator('#receiptWordsStatus').textContent(),receiptError:await page.locator('#receiptError').textContent(),pageErrors:errors}));throw error;}finally{list.resolve();await context.close();}
 }
 try { for(const [width,height] of [[1440,900],[390,844]])await verify(width,height); }

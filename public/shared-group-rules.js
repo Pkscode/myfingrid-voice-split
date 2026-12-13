@@ -30,6 +30,11 @@ export function sharedRequest(body) {
       id(body.paymentId)&&['confirm','decline','cancel'].includes(body.decision):id(body.toId)&&version(body.amount)&&body.amount<=1000000000))return body;
     throw Error('Review the payment details.');
   }
+  if(['hideGroup','deleteGroup'].includes(body?.action)){
+    if(id(body.groupId)&&id(body.requestId)&&version(body.version)&&
+      (body.action==='hideGroup'?fields==='action,groupId,hidden,requestId,version'&&typeof body.hidden==='boolean':fields==='action,groupId,requestId,version'))return body;
+    throw Error('Review the group removal details.');
+  }
   const create=body?.action==='create'&&fields==='action,invitees,name,requestId';
   const invite=body?.action==='invite'&&fields==='action,groupId,invitees,requestId,version'&&id(body.groupId)&&version(body.version);
   if(create||invite){
