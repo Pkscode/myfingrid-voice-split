@@ -32,3 +32,7 @@ Give a first-time tester the two-bill scenario without prescribing their words. 
 ## Personal invoice rehearsal
 
 Open **Scan or read an invoice** inside a three-member shared group. Read a fictional ₹500 paneer, ₹200 rice and 5% food GST, total ₹735. Allocate paneer 2:1 between two named members and rice equally between everyone. Check that item shares and GST reconcile exactly. Correct one line, show the mismatch with the unchanged printed total, then correct the total. **Check the split** prepares the shared review; **Good to go** is the only financial save. Reload the other account after confirmation. This script is a rehearsal, not evidence of a physical microphone pass.
+
+## Recording before people join
+
+In a fresh fictional practice group, leave two exact, consenting account invitations pending. Speak the same dinner and repairs example as the owner. The review must show each unjoined account as **provisional**, preserve the different participant sets, and allow Good to go. The owner's group ledger shows +₹600, −₹50 and −₹550; an unaccepted invitee cannot open it or receive account activity. Accepting later keeps the same participant and expense IDs. For a draft left open during acceptance, use **Refresh members**, check the unchanged amounts/shares and then confirm. Payment reporting and recipient QR require joined accounts; a provisional person has no payment confirmation button.

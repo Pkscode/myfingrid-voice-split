@@ -1,3 +1,5 @@
+import {expenseGroup} from './shared-participants.js';
+import {reviewPeople} from './shared-expense-voice.js';
 import {validateInterpretation} from './ai-fields.js';
 import {isSelfReference,normalizedName} from './language.js';
 import {parseMoney} from './numbers.js';
@@ -7,6 +9,7 @@ import {toDevanagari} from './hinglish.js';
 import {sharedGroupName} from './shared-group-rules.js';
 const all=name=>/^(?:everyone|all members)$/iu.test(name);
 export function sharedAIContext(text,groups,group,actor){
+ if(group)group=expenseGroup(group);
  const members=group?.members||[],name=p=>p.displayName||'@'+p.handle;
  return {mode:'shared_personal',transcript:text,today:today(),groups:(group?[group]:[]).map(g=>({id:g.id,name:g.name})),contextGroup:group?{id:group.id,name:group.name,members:members.map(p=>({name:name(p)})),speaker:members.find(p=>p.profileId===actor)?name(members.find(p=>p.profileId===actor)):null}:null};
 }
@@ -31,9 +34,10 @@ export function mergeSharedAIFields(old,proposed){
  });
 }
 export function sharedAIResult(value,text,group,actor,mappings={}){
+ if(group)group=expenseGroup(group);
  const verified=validateInterpretation(value,text),items=verified.expenses?.length?verified.expenses:verified.expense?[verified.expense]:[];
  if(!['create_group','expense'].includes(verified.kind))return null;
- const participants=group?[...group.members,...(group.invites||[])]:[];
+ const participants=group?reviewPeople(group):[];
  const resolve=name=>{
   if(!name)return null;if(isSelfReference(name))return actor;
   if(mappings[name]&&participants.some(p=>p.profileId===mappings[name]))return mappings[name];

@@ -1,3 +1,4 @@
+import {expenseGroup} from './shared-participants.js';
 import {contributionRows} from './personal-contributions.js';
 import {personalExpenseWords} from './personal-expense-words.js';
 import {hindiCabNarrative,hindiExpenseNotes} from './hindi-group-draft.js';
@@ -10,7 +11,8 @@ import {toDevanagari} from './hinglish.js';
 import {spokenHandles} from './shared-group-voice.js';
 
 export function reviewPeople(group) {
-  return [...group.members, ...group.invites.map(person=>({...person,pending:true}))];
+  const members=expenseGroup(group).members;
+  return [...members, ...group.invites.filter(person=>!members.some(p=>p.profileId===person.profileId)).map(person=>({...person,pending:true}))];
 }
 const escape=s=>s.replace(/[.*+?^$\{}()|[\]\\]/gu,'\\$&');
 function groupAddresses(text, groupName) {
@@ -36,8 +38,9 @@ export function addressedGroups(text,groups) {
   const prefix=longest('prefix'),suffix=longest('suffix');
   return mentions.filter(m=>(prefix&&m.prefix.length===prefix)||(suffix&&m.suffix.length===suffix)).map(m=>m.group);
 }
-// Draft selections use profile IDs. Acceptance creates a new membership ID but keeps the person's profile ID.
+// Draft selections use profile IDs. Only server-issued participant IDs enter saved expenses.
 export function sharedExpenseRows(text,group,actor,mappings={}) {
+  group=expenseGroup(group);
   const people=reviewPeople(group);
   const aliases=new Map(), handles=new Map(), accounts=new Map();
   let words=spokenHandles(stripGroupIntro(text,group.name));
