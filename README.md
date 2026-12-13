@@ -144,7 +144,7 @@ Failed writes keep the preview and do not change the in-memory ledger. A changed
 
 ## Design and provenance
 
-The interface follows myFinGrid’s moss, white and champagne visual direction with independently written HTML/CSS/JavaScript. Private app code and history were not copied. At the owner’s subsequent request, the actual myFinGrid logo and favicon are included under `public/assets/brand/`; see its provenance notes. System fonts avoid external requests. Splitwise’s documented group-and-expense flow informed the simpler navigation; no Splitwise assets, screenshots, personal data or code are included. See [design notes](docs/DESIGN_NOTES.md).
+The interface is a page of the hisaab notebook: ruled paper, ballpoint blue and highlighter over the words you say, with independently written HTML/CSS/JavaScript ([design notes](docs/DESIGN_NOTES.md)). Private app code and history were not copied. At the owner’s subsequent request, the actual myFinGrid logo and favicon are included under `public/assets/brand/`; see its provenance notes. System fonts avoid external requests. Splitwise’s documented group-and-expense flow informed the simpler navigation; no Splitwise assets, screenshots, personal data or code are included. See [design notes](docs/DESIGN_NOTES.md).
 
 The initial commit contains the previously uncommitted standalone scaffold plus repository setup, foundation work and this visual revision. Development used AI assistance. Tests verify the supported behaviors; real-device speech accuracy remains unverified.
 

@@ -138,7 +138,7 @@ Tests generally mirror feature names: `ledger`, `settlements`, `split-engine`, `
 
 For a UI change, start in `app.js` or `khata-screen.js` and the HTML/CSS. For money or saved-state changes, start in the relevant domain/split engine and its tests. For AI failures, inspect the mode schema, `ai-runner.js`, handler and provider module; keep source evidence validation. For storage conflicts, inspect the store/cloud adapter and matching SQL constraints before changing retries.
 
-Original brand assets and provenance are under [public/assets/brand/](../public/assets/brand/). `dist/` is generated output. Local `output/`, `.local/`, environment files and pitch artifacts are not authoritative application source.
+Original brand assets and provenance are under [public/assets/brand/](../public/assets/brand/); the self-hosted Anek fonts, their licence and source are under [public/assets/fonts/](../public/assets/fonts/). `dist/` is generated output. Local `output/`, `.local/`, environment files and pitch artifacts are not authoritative application source.
 
 Update this map when adding/removing an entry point, API, state schema, major feature module or operational command. Verify links against the checkout, record the new source baseline/date, and distinguish implementation from deployment evidence.
 

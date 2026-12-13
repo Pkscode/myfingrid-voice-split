@@ -28,6 +28,17 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
   }
   const el=(tag,text='')=>{const node=doc.createElement(tag);node.textContent=text;return node;};
   function button(text,action,primary=false){const b=el('button',text);b.type='button';b.className=primary?'button primary':'button';b.onclick=action;return b;}
+  // Layout only: an element keeps its full text; laying it out swaps that text for the same words in parts, so each
+  // person’s share takes their highlighter and figures line up on the right.
+  function shareMarks(shares,who){
+    const list=el('p',shares.map(s=>who(s.memberId)+' '+money(s.amount)).join(' · '));list.className='share-marks';
+    list.replaceChildren(...shares.map((share,i)=>{const mark=el('span'),gap=el('span',i?' · ':'');gap.className='sr-only';mark.className='share-mark';mark.append(gap,el('span',who(share.memberId)+' '),el('strong',money(share.amount)));return mark;}));
+    return list;
+  }
+  function positionRow(name,text,net){
+    const row=el('p',name+' · '+text),gap=el('span',' · ');gap.className='sr-only';row.className='ledger-balance '+(net>0?'receive':net<0?'owe':'settled');
+    row.replaceChildren(el('span',name),gap,el('strong',text));return row;
+  }
   function field(parent,text,input){input.setAttribute('aria-label',text);const l=el('label',text);l.className='ledger-field';l.append(input);parent.append(l);}
   const active=m=>model===m&&m.owner===getProfile()?.id;
   const key=m=>'voicesplit:shared-review:'+m.owner+':'+m.group.id;
@@ -128,7 +139,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
   }
   function showWords(m){
     if(m.heard){
-      body.append(el('h3','What I heard'),el('p',sharedWords(m.heard).shown));
+      const heard=el('p',sharedWords(m.heard).shown);heard.className='heard';body.append(el('h3','What I heard'),heard);
       if(m.originalWords&&m.originalWords!==m.heard){
         const original=el('details');original.append(el('summary','Original recording'),el('p',sharedWords(m.originalWords).shown));body.append(original);
       }
@@ -169,7 +180,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     if(onInvoice&&review.rows.length===1&&review.rows[0].receipt){body.append(button('Edit invoice by voice',()=>{try{const row=review.rows[0],member=id=>m.group.members.find(p=>p.profileId===id)?.id;const receipt=mapReceipt(row.receipt,member);close();onInvoice(m.group,{receipt,amount:receiptTotal(receipt),paidById:member(row.payer),description:row.description,date:row.date});}catch(err){status.textContent=err.message;}}));}
     if(m.offerMic){
       sectionTitle('Add expense · '+m.group.name);
-      m.micButton=button('Speak an expense',()=>{close();startVoice(m.group.id,m.group.name);},true);
+      m.micButton=button('Speak an expense',()=>{close();startVoice(m.group.id,m.group.name);},true);m.micButton.className='button primary mic';
       body.append(m.micButton);
     }
     const names=[...new Set([...review.rows.flatMap(row=>row.unresolvedNames||[]),...Object.keys(m.mappings)])];
@@ -229,10 +240,10 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         for(const item of impact.items){
           summary.append(el('strong',item.description+' · '+money(item.amount)),
             el('p','Paid by '+who(item.paidById)+' · '+item.shares.length+' participant'+(item.shares.length===1?'':'s')),
-            el('p',item.shares.map(s=>who(s.memberId)+' '+money(s.amount)).join(' · ')));
+            shareMarks(item.shares,who));
         }
         summary.append(el('strong','Impact of these expenses'));
-        for(const p of impact.members)summary.append(el('p',label(p)+' · '+positionText(p.impact)));
+        for(const p of impact.members)summary.append(positionRow(label(p),positionText(p.impact),p.impact));
         if(history){
           const projection=el('details');projection.append(el('summary','Current and projected balances'));
           for(const p of impact.members)projection.append(el('p',label(p)+' · Current: '+positionText(p.before)+' → Projected: '+positionText(p.net)));
@@ -366,11 +377,12 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       if(!saved.payload)body.append(button('Discard draft',()=>{clear(m);detail(m);}));
     }
     const protect=fn=>()=>{if(read(m)){status.textContent='Resume or discard the existing draft first.';return;}fn();};
-    body.append(button('Speak an expense or payment',protect(()=>{close();startVoice(m.group.id,m.group.name);}),true),button('Enter expense',protect(()=>start(m,[blank()]))));
+    const speak=button('Speak an expense or payment',protect(()=>{close();startVoice(m.group.id,m.group.name);}),true);speak.className='button primary mic';
+    body.append(speak,button('Enter expense',protect(()=>start(m,[blank()]))));
     if(onInvoice)body.append(button('Scan or read an invoice',protect(()=>{close();onInvoice(m.group);})));
     const state={groups:[m.group],expenses:[...m.expenses.map(e=>({...e,groupId:m.group.id})),...settlementMovements(m.settlements,m.group.id)]};
     body.append(el('h3','Balances'));
-    for(const p of balances(state,m.group.id))body.append(el('p','@'+p.handle+' · '+(p.net>0?'is owed '+money(p.net):p.net<0?'owes '+money(-p.net):'settled up')));
+    for(const p of balances(state,m.group.id))body.append(positionRow('@'+p.handle,p.net>0?'is owed '+money(p.net):p.net<0?'owes '+money(-p.net):'settled up',p.net));
     const transfers=simplifyBalances(state,m.group.id);
     payments.render(m,transfers);
     if(m.settleWords){
@@ -391,8 +403,8 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     body.append(el('h3','Expenses'));
     for(const entry of m.expenses){if(entry.receipt){const evidence=el('details');evidence.append(el('summary','Invoice · '+entry.receipt.items.length+' items'));if(entry.receipt.allocation)evidence.append(el('p','Whole bill allocation · '+entry.receipt.allocation.method));for(const line of [...entry.receipt.items,...entry.receipt.charges])evidence.append(el('p',line.name+' · '+money(line.amount)));body.append(evidence);}
       const profile=id=>m.group.members.find(p=>p.id===id)?.profileId;
-      body.append(button(entry.description+' · '+money(entry.amount)+' · Edit',protect(()=>start(m,[{description:entry.description,amountText:String(entry.amount/100),date:entry.date,
-        payer:profile(entry.paidById),participants:entry.participants.map(profile),split:mapSplit(entry.split,profile),...(entry.receipt?{receipt:mapReceipt(entry.receipt,profile)}:{}),editId:entry.id,baseVersion:entry.revision}]))));}
+      const line=button(entry.description+' · '+money(entry.amount)+' · Edit',protect(()=>start(m,[{description:entry.description,amountText:String(entry.amount/100),date:entry.date,
+        payer:profile(entry.paidById),participants:entry.participants.map(profile),split:mapSplit(entry.split,profile),...(entry.receipt?{receipt:mapReceipt(entry.receipt,profile)}:{}),editId:entry.id,baseVersion:entry.revision}])));line.className='button ledger-expense';body.append(line);}
   }
   async function understand(m,words,provided=null){
     if(!active(m)||!m.review||m.review.payload||!words||(!interpret&&!provided))return;

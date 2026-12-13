@@ -14,7 +14,7 @@ const vendored = new Map(Object.entries({
   '/vendor/pdf.js': './node_modules/pdfjs-dist/legacy/build/pdf.min.mjs',
   '/vendor/pdf.worker.js': './node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs',
 }).map(([path, file]) => [path, fileURLToPath(new URL(file, import.meta.url))]));
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const clerkHost = frontendApi(process.env.CLERK_PUBLISHABLE_KEY);
 // A production Clerk instance (clerk.<domain>) is allowed here automatically; vercel.json needs it added by hand.
 const policy = contentSecurityPolicy(clerkHost && !clerkHost.endsWith('.clerk.accounts.dev') ? clerkHost : null);

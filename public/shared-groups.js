@@ -15,6 +15,8 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
   let listed=false,owner=null,epoch=0,data={groups:[],invitations:[]},refreshing=null,draft=null,lookupTurn=0,voiceTurn=0,detailId=null,timer=null,homeTask=null;
   const ledger=startVoice?createSharedLedger({doc,client,getProfile,groups:()=>data.groups,openDialog,uuid,startVoice,storage,onSaved:refresh,trace,onInvoice,interpret,onCreate:text=>void offer(text,null,{kind:'create',name:'',handles:[],spokenPeople:[],needsPeople:false,blocked:false,issue:'Enter the group name and exact usernames. Your words are kept.'}),onInvite:(id,name)=>{openInvite(id);draft.spokenPeople=[name];draft.needsPeople=true;paintPeople();}}):null;
   function node(tag,text,css){const el=doc.createElement(tag);el.textContent=text;if(css)el.className=css;return el;}
+  // Layout only: an element keeps its full text; laying it out swaps that text for the same words in parts.
+  function figure(css,before,amount){const el=node('p',before+amount,css);el.replaceChildren(node('span',before),node('strong',amount));return el;}
   function button(text,action,css='button'){const el=node('button',text,css);el.type='button';el.onclick=action;return el;}
   const ready=()=>Boolean(getAccount()?.signedIn&&getProfile()?.id&&getProfile()?.handle);
   const current=(ticket,accountId)=>ticket===epoch&&owner===accountId&&getProfile()?.id===accountId&&ready();
@@ -61,8 +63,10 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       return (data.activity??[]).slice(0,limit).flatMap(change=>{
         const group=data.groups.find(g=>g.id===change.groupId);
         if(!group)return [];
-        return [button(change.title+' · '+money(change.amount)+' · '+group.name+' · '+change.kind,
-          ()=>ledger?.open(group),'activity-row')];
+        const row=button(change.title+' · '+money(change.amount)+' · '+group.name+' · '+change.kind,
+          ()=>ledger?.open(group),'activity-row');
+        row.replaceChildren(node('strong',change.title),node('span',' · ','sr-only'),node('span',money(change.amount),'activity-amount'),node('span',' · ','sr-only'),node('small',group.name+' · '+change.kind));
+        return [row];
       });
     }
     const recent=activityRows(3);$('homeActivity').hidden=!recent.length;
@@ -78,8 +82,8 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       const row=node('article','', 'shared-group-card');const info=node('div','');info.append(node('h3',group.name),node('p',`${group.members.length} joined · ${group.invites.length} invited`,'field-hint'));
       const position=positions?.[group.id];
       if(position){
-        info.append(node('p',position.net===0?'Settled up':position.net>0?'You are owed '+money(position.net):'You owe '+money(-position.net)));
-        if(position.pending)info.append(node('small',position.pending+' payment'+(position.pending===1?'':'s')+' to confirm'));
+        info.append(position.net===0?node('p','Settled up','group-position settled'):position.net>0?figure('group-position receive','You are owed ',money(position.net)):figure('group-position owe','You owe ',money(-position.net)));
+        if(position.pending)info.append(node('small',position.pending+' payment'+(position.pending===1?'':'s')+' to confirm','group-pending'));
       }
       const actions=node('div','','shared-card-actions');
       if(ledger)actions.append(button('Add expense',()=>ledger.open(group,'','entry'),'button primary'));

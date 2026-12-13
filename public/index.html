@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#284b32">
+  <meta name="theme-color" content="#eef1fa">
   <meta name="description" content="Shared expenses, simply. A standalone myFinGrid Voice Split preview with fictional groups.">
   <title>Split & share · myFinGrid</title>
   <link rel="icon" href="/assets/brand/myfingrid-favicon.svg" type="image/svg+xml">
@@ -26,26 +26,24 @@
   <main id="landing" class="landing" tabindex="-1" hidden>
     <section class="landing-hero" aria-labelledby="landingTitle">
       <div class="landing-copy">
-        <p class="eyebrow">LESS TYPING. MORE LIVING.</p>
         <h1 id="landingTitle">Shared expenses.<br><em>In your own words.</em></h1>
         <p class="landing-intro">Dinner with friends. A weekend away. Just say who paid and who shared it. Check the split, then you’re good to go.</p>
-        <button id="landingStart" class="button primary landing-start" type="button">Sign in to get started <span aria-hidden="true">↗</span></button>
-        <p class="landing-caption">One email. One code. No password.</p>
-        <p class="landing-languages">English <span aria-hidden="true">·</span> हिंदी <span aria-hidden="true">·</span> Hinglish</p>
+        <div class="landing-cta"><button id="landingStart" class="button primary landing-start" type="button">Sign in to get started</button>
+        <p class="landing-caption">One email. One code. No password.</p></div>
       </div>
       <button id="landingExample" class="landing-example" type="button" aria-label="Sign in to try a voice expense">
-        <span class="example-top"><span class="example-mic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 10v2a6 6 0 0 0 12 0v-2M12 18v3M9 21h6"/></svg></span><span>It starts with a sentence</span><span class="example-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
-        <span class="example-quote">“I paid ₹900 for dinner.<br>Split it between Asha,<br>Kabir and me.”</span>
-        <span class="example-review"><span class="example-review-label">THE SPLIT <span>3 people · equally</span></span><span class="example-person"><span class="example-avatar">Y</span><span>You</span><strong>₹300</strong></span><span class="example-person"><span class="example-avatar">A</span><span>Asha</span><strong>₹300</strong></span><span class="example-person"><span class="example-avatar">K</span><span>Kabir</span><strong>₹300</strong></span></span>
-        <span class="example-bottom"><span aria-hidden="true">✓</span> Review first. Save when you’re ready.</span>
+        <span class="example-top"><span class="example-mic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 10v2a6 6 0 0 0 12 0v-2M12 18v3M9 21h6"/></svg></span><span>Say it in English, <span lang="hi">हिंदी</span> or Hinglish</span><span class="example-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+        <span class="example-quote">“I paid <span class="hl">₹900</span> for dinner. Split it between <span class="hl hl-a">Asha</span>, <span class="hl hl-b">Kabir</span> and <span class="hl hl-me">me</span>.”</span>
+        <span class="example-split"><span class="example-share hl-me"><span>You</span><strong>₹300</strong></span><span class="example-share hl-a"><span>Asha</span><strong>₹300</strong></span><span class="example-share hl-b"><span>Kabir</span><strong>₹300</strong></span></span>
+        <span class="example-bottom">Review first. Save when you’re ready.</span>
       </button>
     </section>
     <section class="landing-benefits" aria-label="How Voice Split helps">
-      <div><span class="benefit-symbol" aria-hidden="true">“ ”</span><h2>Say it naturally</h2><p>Use English, Hindi or Hinglish.</p></div>
-      <div><span class="benefit-symbol" aria-hidden="true">÷</span><h2>See every share</h2><p>Edit names and amounts before saving.</p></div>
-      <div><span class="benefit-symbol" aria-hidden="true">₹</span><h2>Keep it together</h2><p>Expenses and balances, in one place.</p></div>
+      <div><h2>Say it naturally</h2><p>Use English, Hindi or Hinglish.</p></div>
+      <div><h2>See every share</h2><p>Edit names and amounts before saving.</p></div>
+      <div><h2>Keep it together</h2><p>Expenses and balances, in one place.</p></div>
     </section>
-    <footer class="landing-footer"><span>A little less “who owes what?”</span><span>myFinGrid Voice Split</span></footer>
+    <footer class="landing-footer"><span>Less typing. More living.</span><span>myFinGrid Voice Split</span></footer>
   </main>
   <div id="workspace" class="workspace" hidden inert>
     <aside class="sidebar" aria-label="Groups">
@@ -57,20 +55,27 @@
       <p id="ledgerStatus" class="composer-notice" role="status"></p>
       <button id="reloadLedger" class="text-button" hidden>Load latest saved data</button>
       <nav class="bottom-nav" aria-label="Main navigation"><button id="groupsTab" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M19 20v-2a6 6 0 0 0-2-4"/></svg>Groups</button><button id="activityTab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="m6 13 4-4 3 6 3-4h2"/></svg>Activity</button><button id="aboutTab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg>About</button></nav>
-      <div class="page-heading"><div class="personal-heading"><p class="eyebrow">SHARED EXPENSES, SIMPLY</p><h1 id="pageTitle">Your groups</h1></div><div class="khata-heading"><p class="eyebrow">BUSINESS खाता</p><h1>खाता</h1></div><div class="page-actions"><button id="createGroupButton" class="button">Create group</button><button id="addExpenseButton" class="button primary" aria-describedby="pageVoicePrivacy pageVoiceStatus" aria-pressed="false"><span aria-hidden="true">◉</span> <span id="pageVoiceLabel">Tap to speak</span></button></div></div>
-      <p id="voiceTraceStatus" class="field-hint" role="status"></p>
-      <p id="pageVoicePrivacy" class="field-hint">Speak English, Hindi or Hinglish. Speech uses external services; review before saving. Personal voice diagnostics keep transcribed words and review actions in a private seven-day window. <button id="typeCommand" class="text-button" type="button">Type instead</button></p>
-      <details class="voice-privacy"><summary>Voice &amp; privacy</summary><p class="field-hint">Groq voice transcription sends your completed recording to Groq. The app does not store audio. Browser dictation is used when Groq is not configured and may use an external speech service. Groq interpretation also receives your words and relevant group/member names; processing may occur outside India. On first use, allow microphone access, then tap again if the prompt interrupts.</p></details>
-      <p id="pageVoiceStatus" class="field-hint" role="status" aria-live="polite" hidden></p>
-      <div id="pageVoiceWords" class="live-words" hidden><p class="eyebrow">HEARING</p><p id="pageVoiceText"></p><p id="pageVoiceHindi" class="hindi-words" lang="hi"></p></div>
+      <div class="page-heading"><div class="personal-heading"><p class="eyebrow">SHARED EXPENSES, SIMPLY</p><h1 id="pageTitle">Your groups</h1></div><div class="khata-heading"><p class="eyebrow">BUSINESS खाता</p><h1>खाता</h1></div><div class="page-actions"><button id="createGroupButton" class="button">Create group</button></div></div>
+      <section class="speak-panel" aria-label="Speak an entry">
+        <p class="speak-line personal-heading">“Maine <span class="hl">₹900</span> dinner ke liye diye, <span class="hl hl-a">sab mein barabar</span>.”</p>
+        <p class="speak-line khata-heading">“<span class="hl hl-me">Ramesh</span> ko <span class="hl">₹1,180</span> udhaar diya, 15 din baad due.”</p>
+        <button id="addExpenseButton" class="button primary" aria-describedby="pageVoicePrivacy pageVoiceStatus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="pageVoiceLabel">Tap to speak</span></button>
+        <p id="pageVoiceStatus" class="field-hint" role="status" aria-live="polite" hidden></p>
+        <div id="pageVoiceWords" class="live-words" hidden><p class="eyebrow">HEARING</p><p id="pageVoiceText"></p><p id="pageVoiceHindi" class="hindi-words" lang="hi"></p></div>
+        <div class="speak-notes">
+          <p id="voiceTraceStatus" class="field-hint" role="status"></p>
+          <p id="pageVoicePrivacy" class="field-hint">Speak English, Hindi or Hinglish. Speech uses external services; review before saving. Personal voice diagnostics keep transcribed words and review actions in a private seven-day window. <button id="typeCommand" class="text-button" type="button">Type instead</button></p>
+          <details class="voice-privacy"><summary>Voice &amp; privacy</summary><p class="field-hint">Groq voice transcription sends your completed recording to Groq. The app does not store audio. Browser dictation is used when Groq is not configured and may use an external speech service. Groq interpretation also receives your words and relevant group/member names; processing may occur outside India. On first use, allow microphone access, then tap again if the prompt interrupts.</p></details>
+        </div>
+      </section>
       <section id="groupDirectory" class="group-directory" aria-label="Your groups">
         <section id="sharedGroupsPanel" aria-labelledby="sharedGroupsHeading">
           <div class="section-heading"><h2 id="sharedGroupsHeading">Shared groups</h2><button id="refreshSharedGroups" class="text-button" type="button">Refresh</button></div>
           <p id="sharedGroupsStatus" class="field-hint" role="status" aria-live="polite">Loading your shared groups…</p>
           <dl id="sharedOverview" aria-label="Your position across shared groups" hidden></dl>
+          <div id="sharedInvitations" aria-label="Group invitations"></div>
           <div id="sharedGroupCards"></div>
           <section id="homeActivity" hidden><h3>Recent shared activity</h3><div id="sharedRecent"></div></section>
-          <div id="sharedInvitations" aria-label="Group invitations"></div>
         </section>
         <details id="localGroups" class="local-groups"><summary>On this device</summary><p class="field-hint">These private groups are separate from shared account groups.</p><button id="createLocalGroup" class="text-button" type="button">Create a private group</button><div id="groupCards"></div></details>
       </section>

@@ -37,6 +37,16 @@ test('health and main screen work without credentials', async () => {
     assert.match(asset.headers.get('content-type'), /text\/javascript|text\/css|image\/svg\+xml/);
   }
 });
+test('the stylesheet’s fonts are served from this site as fonts', async () => {
+  const css = await (await fetch(`${base}/styles.css`)).text();
+  const urls = [...css.matchAll(/url\('([^']+)'\)/g)].map(match => match[1]);
+  assert.equal(urls.length, 3);
+  for (const url of urls) {
+    const font = await fetch(base + url);
+    assert.equal(font.status, 200, url);
+    assert.equal(font.headers.get('content-type'), 'font/woff2');
+  }
+});
 test('the simulated pay page and the local QR library load', async () => {
   const page = await fetch(`${base}/pay/?t=${'a'.repeat(32)}`);
   assert.equal(page.status, 200);
