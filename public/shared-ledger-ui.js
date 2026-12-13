@@ -231,8 +231,11 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       for(const paint of cards)paint();
       summary.replaceChildren();
       try{
+        submit.textContent='Good to go';
+        if(m.checkingMembers)throw Error('Refreshing members and balances…');
         if(m.interpreting)throw Error('Understanding your words. You can continue with editable details instead.');
         if(m.wordChanges||m.choiceWords)throw Error('Update your words or cancel the correction before saving.');
+        if(!review.payload&&review.version!==m.group.version)throw Error('This group changed after the review. Refresh members and check the latest shares.');
         const history=m.hasHistory?[...m.expenses.map(e=>({...e,groupId:m.group.id})),...settlementMovements(m.settlements,m.group.id)]:null;
         const impact=reviewImpact(review.rows,m.group,history);
         summary.append(el('h3',impact.items.length+' expense'+(impact.items.length===1?'':'s')+' · '+money(impact.total)));
@@ -252,7 +255,11 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         submit.disabled=Boolean(review.payload||m.saving||m.interpreting);
       }catch(err){
         const first=review.rows.findIndex(row=>{try{itemFromRow(row,m.group);return false;}catch{return true;}});
+        const used=new Set(review.rows.flatMap(row=>[row.payer,...row.participants,...(row.split?.entries||[]).map(entry=>entry.memberId)]));
+        const pending=m.group.invites.filter(p=>used.has(p.profileId)&&!m.group.members.some(member=>member.profileId===p.profileId));
+        if(pending.length)submit.textContent='Waiting for '+pending.map(p=>'@'+p.handle).join(', ')+' to join';
         summary.append(el('strong',first>=0?'Check expense '+(first+1):'Review needed'),el('p',err.message));submit.disabled=true;
+        if(!review.payload&&(pending.length||review.version!==m.group.version))summary.append(button('Refresh members',()=>rebase(m)));
       }
     }
     m.refreshImpact=refreshImpact;
@@ -335,12 +342,18 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     }
   }
   async function rebase(m){
-    if(!await load(m,false)||!active(m))return;
-    if(m.review.rows.some(row=>row.editId&&m.expenses.find(e=>e.id===row.editId)?.revision!==row.baseVersion)){status.textContent='This expense was corrected elsewhere. Reopen the saved expense to review the latest version.';return;}
-    m.review.version=m.group.version;fresh(m);edit(m);status.textContent='Latest members and balances loaded. Check the shares again.';
+    if(!active(m)||!m.review||m.saving||m.review.payload||m.checkingMembers)return;
+    const review=m.review,request=review.requestId;
+    cancelAI(m);m.checkingMembers=true;m.refreshImpact?.();
+    try{
+      if(!await load(m,false)||!active(m)||m.review!==review)return;
+      if(review.requestId!==request){status.textContent='Your edits are kept. Refresh members again to review them against the latest balances.';return;}
+      if(review.rows.some(row=>row.editId&&m.expenses.find(e=>e.id===row.editId)?.revision!==row.baseVersion)){status.textContent='This expense was corrected elsewhere. Reopen the saved expense to review the latest version.';return;}
+      review.version=m.group.version;fresh(m);edit(m);status.textContent='Latest members and balances loaded. Check the shares again.';
+    }finally{m.checkingMembers=false;if(active(m)&&m.review===review)m.refreshImpact?.();}
   }
   async function confirm(m,expectedReview){
-    if(!active(m)||m.saving||m.review!==expectedReview)return;
+    if(!active(m)||m.saving||m.checkingMembers||m.review!==expectedReview)return;
     try{
       const r=m.review;
       if(!r)return;

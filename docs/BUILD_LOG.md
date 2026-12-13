@@ -1417,3 +1417,10 @@ Production advisor review precedes the new migration. Existing service-only tabl
 
 
 Production verification caught a missing historical `personal_account_overview` function before merge. The first group-visibility migration applied, but its read-only list verification failed; the existing deployed client remained on its original directory fallback. Added a separate compatibility migration (keeping the applied migration immutable) that uses the original group RPC when the optional summary is absent. A rolled-back SQL fixture renames that summary to reproduce the exact production dependency gap, then verifies both group lists and visibility controls still work. The fix changes no group data or role boundary and is part of the same owner-approved release. It must pass the database and release checks before merge.
+
+### 13 December — notebook UI integration and retained membership review
+
+- Integrated PR #59 with main through PR #61, preserving both build-log histories and all Personal-only, transcription, split and group-removal fixes. Kept the notebook design, local licensed fonts and accessible control identities.
+- Fixed retained expense reviews that still referenced pre-acceptance membership. Refresh members reloads the roster and balances, preserves edited fields, rechecks versions and corrections, and never submits. A legacy pending participant shows its exact blocker rather than an inert Good to go. Stale versions cannot silently submit; late/account-switched refreshes cannot authorize a save.
+- Validation: full Node suite, syntax, build, isolated Postgres permissions/rollback/concurrency; controlled Chrome multilingual microphone and invoice flow at desktop and phone widths. These are synthetic audio/provider fixtures, not a physical iPhone microphone check.
+- Owner subsequently requested expense recording before invitation acceptance. That requires a separate reviewed database capability for provisional participants; this UI integration does not auto-accept invitations or change account access.
