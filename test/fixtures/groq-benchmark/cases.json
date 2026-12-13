@@ -1,0 +1,2381 @@
+[
+  {
+    "id": "en-01",
+    "language": "English",
+    "text": "I paid 840 rupees for breakfast, split equally between everyone.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "840",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "breakfast",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-02",
+    "language": "English",
+    "text": "Arjun paid 360 rupees for snacks, split equally between Nisha and Farah.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "360",
+          "payerText": "Arjun",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "description": "snacks",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-03",
+    "language": "English",
+    "text": "Nisha paid 210 for coffee split equally between everyone. Nisha paid 450 for parking split equally between Nisha and Arjun.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "210",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "coffee",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": "450",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "description": "parking",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-04",
+    "language": "English",
+    "text": "Farah paid 720 for groceries split equally between everyone. Arjun paid 300 for tickets split equally between Arjun and Farah.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "720",
+          "payerText": "Farah",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "groceries",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": "300",
+          "payerText": "Arjun",
+          "participantTexts": [
+            "Arjun",
+            "Farah"
+          ],
+          "description": "tickets",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-05",
+    "language": "English",
+    "text": "For laundry I spent 180 rupees, shared equally by Nisha and Arjun.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "180",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "description": "laundry",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-06",
+    "language": "English",
+    "text": "Create a group called Wayanad with Nisha, Arjun and Farah. Nisha paid 660 for dinner split equally between Nisha, Arjun and Farah.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "create_group",
+      "groupName": "Wayanad",
+      "memberNames": [
+        "Nisha",
+        "Arjun",
+        "Farah"
+      ],
+      "expenses": [
+        {
+          "amountText": "660",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "Farah"
+          ],
+          "description": "dinner",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-07",
+    "language": "English",
+    "text": "Make a group with Nisha and Arjun, call it Monsoon. I paid 420 for taxi split equally between Nisha, Arjun and me.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "create_group",
+      "groupName": "Monsoon",
+      "memberNames": [
+        "Nisha",
+        "Arjun"
+      ],
+      "expenses": [
+        {
+          "amountText": "420",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "me"
+          ],
+          "description": "taxi",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-08",
+    "language": "English",
+    "text": "I spent two thousand five hundred rupees for hotel, split equally between everyone.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "2500",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "hotel",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-09",
+    "language": "English",
+    "text": "I paid 85.50 for tea split equally between everyone.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "85.50",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "tea",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-10",
+    "language": "English",
+    "text": "Nisha paid 900 for lunch. Nisha owes 400 and Arjun owes 500.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "900",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "description": "lunch",
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "amount",
+              "valueText": "400"
+            },
+            {
+              "nameText": "Arjun",
+              "kind": "amount",
+              "valueText": "500"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-11",
+    "language": "English",
+    "text": "Farah paid 800 for fuel, Nisha pays 25 percent and Arjun pays 75 percent.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "800",
+          "payerText": "Farah",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "description": "fuel",
+          "splitMethod": "percent",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "percent",
+              "valueText": "25"
+            },
+            {
+              "nameText": "Arjun",
+              "kind": "percent",
+              "valueText": "75"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-12",
+    "language": "English",
+    "text": "Nisha paid 1000 for rent, split between Nisha and Farah in ratio 3:2.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "1000",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "description": "rent",
+          "splitMethod": "shares",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "shares",
+              "valueText": "3"
+            },
+            {
+              "nameText": "Farah",
+              "kind": "shares",
+              "valueText": "2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-13",
+    "language": "English",
+    "text": "Nisha paid 700 for repairs, Arjun owes 250 and Farah owes the rest.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "700",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Arjun",
+            "Farah"
+          ],
+          "description": "repairs",
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "Arjun",
+              "kind": "amount",
+              "valueText": "250"
+            },
+            {
+              "nameText": "Farah",
+              "kind": "rest",
+              "valueText": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-14",
+    "language": "English",
+    "text": "Nisha paid 600 for dinner split equally between everyone. Arjun paid for boating.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "600",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "dinner",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": null,
+          "payerText": "Arjun",
+          "participantTexts": null,
+          "description": "boating",
+          "splitMethod": null,
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-15",
+    "language": "English",
+    "text": "Do not record a 500 rupee cab expense.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "en-16",
+    "language": "English",
+    "text": "If I spent 900 for food, how would it split?",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "en-17",
+    "language": "English",
+    "text": "Who owes me money?",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "en-18",
+    "language": "English",
+    "text": "Arjun gave me 300 rupees.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "en-19",
+    "language": "English",
+    "text": "I repaid Arjun 200 rupees.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "en-20",
+    "language": "English",
+    "text": "Change the second expense to 650.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "hi-01",
+    "language": "Hindi",
+    "text": "मैंने नाश्ते के लिए 840 रुपये दिए, सभी में बराबर बाँटो।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "840",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "नाश्ते",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-02",
+    "language": "Hindi",
+    "text": "अर्जुन ने नाश्ते पर 360 रुपये खर्च किए, निशा और फ़राह में बराबर बाँटो।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "360",
+          "payerText": "अर्जुन",
+          "participantTexts": [
+            "निशा",
+            "फ़राह"
+          ],
+          "description": "नाश्ते",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-03",
+    "language": "Hindi",
+    "text": "निशा ने कॉफ़ी पर 210 रुपये खर्च किए, सभी में बराबर बाँटो। निशा ने पार्किंग पर 450 रुपये दिए, निशा और अर्जुन में बराबर बाँटो।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "210",
+          "payerText": "निशा",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "कॉफ़ी",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": "450",
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "description": "पार्किंग",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-04",
+    "language": "Hindi",
+    "text": "फ़राह ने किराने के लिए 720 रुपये दिए, सभी में बराबर बाँटो। अर्जुन ने टिकट पर 300 रुपये दिए, अर्जुन और फ़राह में बराबर बाँटो।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "720",
+          "payerText": "फ़राह",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "किराने",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": "300",
+          "payerText": "अर्जुन",
+          "participantTexts": [
+            "अर्जुन",
+            "फ़राह"
+          ],
+          "description": "टिकट",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-05",
+    "language": "Hindi",
+    "text": "कपड़े धोने के लिए मैंने 180 रुपये खर्च किए, निशा और अर्जुन में बराबर बाँटो।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "180",
+          "payerText": "me",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "description": "कपड़े धोने",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-06",
+    "language": "Hindi",
+    "text": "वायनाड नाम का नया ग्रुप बनाओ, लोग होंगे निशा, अर्जुन और फ़राह। निशा ने खाने के लिए 660 रुपये दिए, निशा, अर्जुन और फ़राह में बराबर बाँटो।",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "create_group",
+      "groupName": "वायनाड",
+      "memberNames": [
+        "निशा",
+        "अर्जुन",
+        "फ़राह"
+      ],
+      "expenses": [
+        {
+          "amountText": "660",
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन",
+            "फ़राह"
+          ],
+          "description": "खाने",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-07",
+    "language": "Hindi",
+    "text": "निशा और अर्जुन के साथ नया ग्रुप बनाओ जिसका नाम मानसून है। मैंने टैक्सी के लिए 420 रुपये दिए, निशा, अर्जुन और मुझमें बराबर बाँटो।",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "create_group",
+      "groupName": "मानसून",
+      "memberNames": [
+        "निशा",
+        "अर्जुन"
+      ],
+      "expenses": [
+        {
+          "amountText": "420",
+          "payerText": "me",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन",
+            "me"
+          ],
+          "description": "टैक्सी",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-08",
+    "language": "Hindi",
+    "text": "मैंने होटल के लिए ढाई हजार रुपये दिए, सभी में बराबर बाँटो।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "2500",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "होटल",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-09",
+    "language": "Hindi",
+    "text": "मैंने चाय पर 85.50 रुपये खर्च किए, सभी में बराबर बाँटो।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "85.50",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "चाय",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-10",
+    "language": "Hindi",
+    "text": "निशा ने भोजन के लिए 900 रुपये दिए। निशा का हिस्सा 400 रुपये और अर्जुन का 500 रुपये है।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "900",
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "description": "भोजन",
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "निशा",
+              "kind": "amount",
+              "valueText": "400"
+            },
+            {
+              "nameText": "अर्जुन",
+              "kind": "amount",
+              "valueText": "500"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-11",
+    "language": "Hindi",
+    "text": "फ़राह ने पेट्रोल के लिए 800 रुपये दिए, निशा का हिस्सा 25 प्रतिशत और अर्जुन का 75 प्रतिशत है।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "800",
+          "payerText": "फ़राह",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "description": "पेट्रोल",
+          "splitMethod": "percent",
+          "shares": [
+            {
+              "nameText": "निशा",
+              "kind": "percent",
+              "valueText": "25"
+            },
+            {
+              "nameText": "अर्जुन",
+              "kind": "percent",
+              "valueText": "75"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-12",
+    "language": "Hindi",
+    "text": "निशा ने किराये के लिए 1000 रुपये दिए, निशा और फ़राह में 3:2 के अनुपात में बाँटो।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "1000",
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "फ़राह"
+          ],
+          "description": "किराये",
+          "splitMethod": "shares",
+          "shares": [
+            {
+              "nameText": "निशा",
+              "kind": "shares",
+              "valueText": "3"
+            },
+            {
+              "nameText": "फ़राह",
+              "kind": "shares",
+              "valueText": "2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-13",
+    "language": "Hindi",
+    "text": "निशा ने मरम्मत के लिए 700 रुपये दिए, अर्जुन का हिस्सा 250 रुपये और बाकी फ़राह का है।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "700",
+          "payerText": "निशा",
+          "participantTexts": [
+            "अर्जुन",
+            "फ़राह"
+          ],
+          "description": "मरम्मत",
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "अर्जुन",
+              "kind": "amount",
+              "valueText": "250"
+            },
+            {
+              "nameText": "फ़राह",
+              "kind": "rest",
+              "valueText": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-14",
+    "language": "Hindi",
+    "text": "निशा ने खाने के लिए 600 रुपये दिए, सभी में बराबर बाँटो। अर्जुन ने नौकायन के पैसे दिए।",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "निशा",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "अर्जुन",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "फ़राह",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "600",
+          "payerText": "निशा",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "खाने",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": null,
+          "payerText": "अर्जुन",
+          "participantTexts": null,
+          "description": "नौकायन",
+          "splitMethod": null,
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "hi-15",
+    "language": "Hindi",
+    "text": "500 रुपये का कैब खर्च मत जोड़ो।",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "hi-16",
+    "language": "Hindi",
+    "text": "अगर मैंने खाने पर 900 रुपये खर्च किए तो कितना बँटेगा?",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "hi-17",
+    "language": "Hindi",
+    "text": "मुझे किससे पैसे लेने हैं?",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "hi-18",
+    "language": "Hindi",
+    "text": "अर्जुन ने मुझे 300 रुपये दिए।",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "hi-19",
+    "language": "Hindi",
+    "text": "मैंने अर्जुन को 200 रुपये वापस दिए।",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "hi-20",
+    "language": "Hindi",
+    "text": "दूसरा खर्च 650 कर दो।",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "mix-01",
+    "language": "Hinglish",
+    "text": "Maine breakfast ke liye 840 rupaye diye, sab mein equally split karo.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "840",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "breakfast",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-02",
+    "language": "Hinglish",
+    "text": "Arjun ne snacks ke 360 rupaye diye, Nisha aur Farah mein barabar split karo.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "360",
+          "payerText": "Arjun",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "description": "snacks",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-03",
+    "language": "Hinglish",
+    "text": "Nisha ne coffee ke 210 diye, sab mein equal. Nisha ne parking ke 450 diye, Nisha aur Arjun mein equal.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "210",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "coffee",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": "450",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "description": "parking",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-04",
+    "language": "Hinglish",
+    "text": "Farah ne groceries ke 720 diye, sab mein equally. Arjun ne tickets ke 300 diye, Arjun aur Farah mein equal.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "720",
+          "payerText": "Farah",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "groceries",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": "300",
+          "payerText": "Arjun",
+          "participantTexts": [
+            "Arjun",
+            "Farah"
+          ],
+          "description": "tickets",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-05",
+    "language": "Hinglish",
+    "text": "Laundry ke liye maine 180 diye, Nisha aur Arjun mein barabar.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "180",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "description": "Laundry",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-06",
+    "language": "Hinglish",
+    "text": "Wayanad naam ka naya group banao, members Nisha, Arjun aur Farah. Nisha ne dinner ke 660 diye, Nisha, Arjun aur Farah mein equal.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "create_group",
+      "groupName": "Wayanad",
+      "memberNames": [
+        "Nisha",
+        "Arjun",
+        "Farah"
+      ],
+      "expenses": [
+        {
+          "amountText": "660",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "Farah"
+          ],
+          "description": "dinner",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-07",
+    "language": "Hinglish",
+    "text": "Nisha aur Arjun ke saath naya group banao, naam Monsoon hoga. Maine taxi ke 420 diye, Nisha, Arjun aur main equally split karenge.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "create_group",
+      "groupName": "Monsoon",
+      "memberNames": [
+        "Nisha",
+        "Arjun"
+      ],
+      "expenses": [
+        {
+          "amountText": "420",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "me"
+          ],
+          "description": "taxi",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-08",
+    "language": "Hinglish",
+    "text": "Maine hotel ke liye dhai hazaar rupaye diye, sab mein barabar split karo.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "2500",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "hotel",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-09",
+    "language": "Hinglish",
+    "text": "Maine tea ke 85.50 diye, sab mein equal.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "85.50",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "tea",
+          "splitMethod": "equal",
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-10",
+    "language": "Hinglish",
+    "text": "Nisha ne lunch ke 900 diye, Nisha ka 400 aur Arjun ka 500 hoga.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "900",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "description": "lunch",
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "amount",
+              "valueText": "400"
+            },
+            {
+              "nameText": "Arjun",
+              "kind": "amount",
+              "valueText": "500"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-11",
+    "language": "Hinglish",
+    "text": "Farah ne fuel ke 800 diye, Nisha ka 25 percent aur Arjun ka 75 percent.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "800",
+          "payerText": "Farah",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "description": "fuel",
+          "splitMethod": "percent",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "percent",
+              "valueText": "25"
+            },
+            {
+              "nameText": "Arjun",
+              "kind": "percent",
+              "valueText": "75"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-12",
+    "language": "Hinglish",
+    "text": "Nisha ne rent ke 1000 diye, Nisha aur Farah ka ratio 3:2 hai.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "1000",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "description": "rent",
+          "splitMethod": "shares",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "shares",
+              "valueText": "3"
+            },
+            {
+              "nameText": "Farah",
+              "kind": "shares",
+              "valueText": "2"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-13",
+    "language": "Hinglish",
+    "text": "Nisha ne repairs ke 700 diye, Arjun ka 250 aur baaki Farah ka.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "700",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Arjun",
+            "Farah"
+          ],
+          "description": "repairs",
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "Arjun",
+              "kind": "amount",
+              "valueText": "250"
+            },
+            {
+              "nameText": "Farah",
+              "kind": "rest",
+              "valueText": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-14",
+    "language": "Hinglish",
+    "text": "Nisha ne dinner ke 600 diye sab mein equal. Arjun ne boating ke paise diye.",
+    "group": {
+      "id": "benchmark-group",
+      "name": "Weekend home",
+      "members": [
+        {
+          "id": "0",
+          "profileId": "0",
+          "displayName": "Nisha",
+          "handle": "nisha"
+        },
+        {
+          "id": "1",
+          "profileId": "1",
+          "displayName": "Arjun",
+          "handle": "arjun"
+        },
+        {
+          "id": "2",
+          "profileId": "2",
+          "displayName": "Farah",
+          "handle": "farah"
+        }
+      ],
+      "invites": []
+    },
+    "actor": "0",
+    "expected": {
+      "kind": "expense",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": [
+        {
+          "amountText": "600",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "everyone"
+          ],
+          "description": "dinner",
+          "splitMethod": "equal",
+          "shares": null
+        },
+        {
+          "amountText": null,
+          "payerText": "Arjun",
+          "participantTexts": null,
+          "description": "boating",
+          "splitMethod": null,
+          "shares": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "mix-15",
+    "language": "Hinglish",
+    "text": "500 ka cab kharcha mat jodo.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "mix-16",
+    "language": "Hinglish",
+    "text": "Agar maine food pe 900 kharch kiye toh kaise split hoga?",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "mix-17",
+    "language": "Hinglish",
+    "text": "Mujhe kis se paise lene hain?",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "mix-18",
+    "language": "Hinglish",
+    "text": "Arjun ne mujhe 300 diye.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "mix-19",
+    "language": "Hinglish",
+    "text": "Maine Arjun ko 200 wapas diye.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  },
+  {
+    "id": "mix-20",
+    "language": "Hinglish",
+    "text": "Dusra expense 650 kar do.",
+    "group": null,
+    "actor": "0",
+    "expected": {
+      "kind": "unknown",
+      "groupName": null,
+      "memberNames": [],
+      "expenses": []
+    }
+  }
+]

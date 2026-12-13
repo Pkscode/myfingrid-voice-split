@@ -1,6 +1,6 @@
 # Codebase map
 
-Updated: 13 December 2026. Source baseline: `c07d664` on `origin/main`, plus `feat/personal-voice-invoice`.
+Updated: 13 December 2026. Source baseline: PR #56 (`edec1a2`) on `origin/main`, plus `fix/personal-ai-reliability`.
 This maps the checked-out implementation, not the configuration or verification status of the live deployment.
 
 ## Start here
@@ -31,12 +31,13 @@ The client is plain browser JavaScript with ES modules, HTML and CSS. There is n
 
 | Files | Responsibility |
 | --- | --- |
-| [voice-speech.js](../public/voice-speech.js), [speech.js](../public/speech.js), [tap-to-speak.js](../public/tap-to-speak.js) | Groq MediaRecorder transcription when configured, browser recognition fallback without a key, cancellation, recording limits and tap toggle. The earlier hold-to-speak adapter has been removed. |
+| [voice-speech.js](../public/voice-speech.js), [speech.js](../public/speech.js), [tap-to-speak.js](../public/tap-to-speak.js) | Groq MediaRecorder transcription when configured, browser recognition fallback without a key, cancellation, recording limits and tap toggle. Personal failures can retain one recording in memory for 120 seconds with at most two explicit retries; close, edits, hide and account changes clear it. The earlier hold-to-speak adapter has been removed. |
 | [capture-review.js](../public/capture-review.js), [best-hearing.js](../public/best-hearing.js) | Capture/review coordination and choosing among recognition alternatives. |
-| [auto-language.js](../public/auto-language.js), [hinglish.js](../public/hinglish.js), [language.js](../public/language.js) | Language inference, editable Devanagari presentation/source mapping, labels and name/pronoun helpers. |
+| [auto-language.js](../public/auto-language.js), [hinglish.js](../public/hinglish.js), [language.js](../public/language.js) | Language inference, editable Hindi/Roman Hinglish presentation/source mapping, labels and name/pronoun helpers. |
 | [numbers.js](../public/numbers.js), [word-roles.js](../public/word-roles.js), [name-match.js](../public/name-match.js), [member-entry.js](../public/member-entry.js) | Exact money parsing, role highlighting, explicit name handling/suggestions and member-list input. |
 | [ai-client.js](../public/ai-client.js), [ai-runner.js](../public/ai-runner.js) | API requests, cancellation/timeouts, freshness checks and deterministic fallback. |
-| [ai-fields.js](../public/ai-fields.js), [khata-fields.js](../public/khata/khata-fields.js) | Separate Personal/Business schemas and source-evidence validation. |
+| [ai-fields.js](../public/ai-fields.js), [shared-ai-validation.js](../public/shared-ai-validation.js), [khata-fields.js](../public/khata/khata-fields.js) | Separate legacy Personal, shared Personal and Business contracts. Shared fields have semantic descriptions, deterministic intent prechecks and literal evidence checks. |
+| [shared-ai-fields.js](../public/shared-ai-fields.js), [abortable.js](../public/abortable.js) | Freeze the selected group/speaker context, map validated proposals to review rows, retain known facts and reject conflicting money/people/shares; cancellation also bounds token providers that ignore signals. |
 | [lib/transcribe-endpoint.js](../lib/transcribe-endpoint.js), [api/transcribe.js](../api/transcribe.js) | Validated audio upload, guest quota and server-only Whisper Large V3 transcription. Optional verified Personal attempt headers persist the resulting words or failure in private diagnostics; audio is never persisted. |
 | [lib/groq.js](../lib/groq.js), [lib/interpret-endpoint.js](../lib/interpret-endpoint.js) | Mode-specific prompts/provider calls, input validation, guest authentication/usage reservation and safe diagnostics. Model choices live here; do not duplicate them in UI code. |
 
@@ -60,7 +61,7 @@ Personal state is stored under `myfingrid-voice-split:v1`. Schemas 1/2 remain re
 ### Itemized bills
 
 - [receipt-split.js](../public/receipt-split.js): item eligibility, per-item and whole-bill equal/exact/percent/ratio/remainder allocation, scoped proportional charges, percentage recomputation and printed-total reconciliation. Explicitly empty consumers and OCR check flags block review.
-- [receipt-review.js](../public/receipt-review.js), [invoice-conversation.js](../public/invoice-conversation.js), [receipt-words.js](../public/receipt-words.js): atomic typed/spoken invoice turns, line corrections, duplicate-item clarification, diets and allocations. Manual edits retain their original line until finished or cancelled. Shared invoices require explicit participants and payer.
+- [receipt-review.js](../public/receipt-review.js), [invoice-conversation.js](../public/invoice-conversation.js), [receipt-words.js](../public/receipt-words.js): atomic typed/spoken invoice turns, line corrections, duplicate-item clarification, diets and allocations. Manual edits retain their original line until finished or cancelled. Shared invoices require explicit participants and payer. Structured pre-review editor work recovers through account/group-scoped session storage in the same tab; audio and raw transcript are excluded. Unknown former members block review.
 - [meal-preferences.js](../public/meal-preferences.js): per-group drinks/diet settings, validated and saved only with confirmation.
 - [receipt-scan.js](../public/receipt-scan.js): resize/re-encode photos and request a reading; [receipt-pdf.js](../public/receipt-pdf.js): render only PDF page 1 locally using bundled pdf.js.
 - [lib/receipt-reader.js](../lib/receipt-reader.js): vision model/prompt and reading checks; [lib/receipt-endpoint.js](../lib/receipt-endpoint.js): image validation, shared guest quota and request boundary.
@@ -154,7 +155,7 @@ Profile recovery: `public/app.js` keeps sign-in and profile loading separate. `p
 
 ## Account-owned shared groups (first step)
 
-This is a separate membership model from the anonymous guest ledger and Business shops. Existing group/expense mathematics, browser personas and private backups remain on their original path. Shared expense records, settlements, guest migration and recipient UPI sharing are not implemented in this step.
+This is a separate membership model from the anonymous guest ledger and Business shops. Existing group/expense mathematics, browser personas and private backups remain on their original path. The membership foundation below is extended by the shared expense and settlement sections that follow. Guest-ledger migration remains separate.
 
 | File | Responsibility |
 | --- | --- |
@@ -217,6 +218,14 @@ The unchanged independent suite is under test/fixtures/personal-audit. personal-
 - `personal-group-words.js` / `shared-group-voice.js` retain named-trip stories even when the group noun was damaged. Unclear action intent needs a separate acknowledgment. English group-plus-expense narration and edited words retain literal people and costs; no account is inferred from a similar name. Explicitly linking a name to the signed-in creator records self and sends no self-invitation. Expense drafts wait for joined accounts and a valid split.
 - `app.js` / `shared-groups.js` / `shared-ledger-ui.js` open **Scan or read an invoice** in the chosen shared group. Its final review uses the same versioned, idempotent save. `mapReceipt` translates stable member/profile identifiers without losing invoice evidence. The invoice remains exact-split financial data plus canonical receipt metadata in the existing immutable JSONB entry; no migration is needed.
 - `personal-groups-endpoint.js` obtains authoritative joined members for receipt-bearing saves, recomputes shares, and rejects altered lines, totals or allocations. `shared_invoices.sql` and overlapping request checks exercise persistence and retries. Pending accounts cannot receive shares.
-- Model roles: `whisper-large-v3` transcribes before routing; `openai/gpt-oss-20b` interprets only through the existing legacy optional AI runner; `qwen/qwen3.8-27b` reads invoice images. Shared-group, shared-finance and invoice rule paths do **not** currently call the text interpreter. Changing its model does not repair a command intercepted by those paths. No model upgrade is claimed or included here.
-- [Model selection, routing and recovery review](GROQ_RELIABILITY_REVIEW.md) distinguishes current behavior from proposed shared AI coordination and unrun model benchmarks.
-- [Market cases and boundaries](PERSONAL_VOICE_MARKET_PLAN.md), `invoice-conversation.test.js`, `declared-group-story.test.js`, `shared-invoice.test.js`, `speech-vocabulary.test.js` and the Chrome rehearsal describe coverage. Real iPhone speech accuracy remains a separate measurement. One invoice editor draft lives in memory; after Check the split, normal shared-review recovery applies. Page reload before that handoff can lose editor work.
+- Model roles: `whisper-large-v3` transcribes before routing; `/api/interpret` now has a dedicated `shared_personal` contract for incomplete shared expenses and group stories. Complete rule results, corrections, payments, confirmations and invoice allocations stay deterministic. `qwen/qwen3.8-27b` remains the optional image reader. Shared Personal uses GPT-OSS 120B with one bounded 20B availability fallback; legacy Personal/Business keep 20B. Server-only selection lives in `lib/groq.js`; rejected financial interpretations return to editable review rather than trying models until one accepts.
+- [Model selection, routing and recovery review](GROQ_RELIABILITY_REVIEW.md) records measured model comparisons, source-validation failures and remaining release limits.
+- [Market cases and boundaries](PERSONAL_VOICE_MARKET_PLAN.md), `invoice-conversation.test.js`, `declared-group-story.test.js`, `shared-invoice.test.js`, `speech-vocabulary.test.js` and the Chrome rehearsal describe coverage. Real iPhone speech accuracy remains a separate measurement. Personal shared invoice editors and final expense reviews each have account/group-scoped same-tab recovery. Closing the tab can lose this session storage; only confirmed server saves synchronize across devices.
+
+
+## Personal reliability verification
+
+- `shared-groups.js` routes unsupported Home financial/group stories into the shared interpreter before asking for an existing group. All proposed people still need explicit account resolution and invitation acceptance. Edited words invalidate pending interpretation.
+- `shared-ledger-ui.js` offers **Continue with editable details** while understanding is pending. Manual edits, dismissal, account changes and hiding cancel the old request. Amount/payer/participant/share disagreements preserve the existing rows and ask for review. No model output confirms a save.
+- `voice-speech.js` and the three microphone surfaces offer **Retry this recording** only while a failed Personal recording remains in memory. Provider-wide failure, expired credentials and exhausted quota retain typing/manual entry. No automatic fan-out or raw-audio persistence is added.
+- `scripts/benchmark-groq.mjs`, `scripts/score-groq-benchmark.mjs` and `test/fixtures/groq-benchmark/cases.json` define an explicit opt-in protected-deployment comparison with frozen fictional conversations. The temporary guarded evaluation endpoint is outside this source tree and is not a product API. Results distinguish literal model accuracy, source validation, safety prechecks and controlled browser recovery; they do not measure physical microphone accuracy.

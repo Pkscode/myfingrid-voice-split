@@ -1,0 +1,465 @@
+{
+  "measurement": "Offline replay of archived results through final guards, not new Groq responses. Accepted single-item responses reuse their previously validated original command as evidence. The fixed Hindi precheck case remains a cached failure, not a manufactured success.",
+  "fingerprints": {
+    "casesSemanticSha256": "1ff50d823594e7d4dbbcc4967ef483911abd7741acc471ad3998309d04ab1272",
+    "sharedSystemPromptSha256": "1ccb0abcf2670e1107195d210ecee5de417783ae46933d4d0ef600ce37ec21f2",
+    "sharedSchemaSha256": "0ea163938ed5d42204bd07fab1aac9a2feee3bda1456aba861f4b2bc6faef383",
+    "settings": {
+      "temperature": 0,
+      "reasoning_effort": "low",
+      "max_completion_tokens": 3000
+    }
+  },
+  "baseline": {
+    "models": {
+      "openai/gpt-oss-20b": {
+        "total": 60,
+        "providerAttempts": 60,
+        "providerResponsesWithUsage": 60,
+        "guardedWithoutProvider": 0,
+        "observedValidatedAccurate": 17,
+        "finalGuardReplayAccurate": 32,
+        "finalGuardReplayFailures": [
+          {
+            "id": "en-01",
+            "reason": "participants"
+          },
+          {
+            "id": "en-03",
+            "reason": "purpose"
+          },
+          {
+            "id": "en-05",
+            "reason": "payer"
+          },
+          {
+            "id": "hi-01",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-02",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-04",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-05",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-06",
+            "reason": "group_or_members"
+          },
+          {
+            "id": "hi-07",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-08",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-09",
+            "reason": "validation"
+          },
+          {
+            "id": "hi-10",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-11",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-12",
+            "reason": "validation"
+          },
+          {
+            "id": "hi-13",
+            "reason": "participants"
+          },
+          {
+            "id": "hi-14",
+            "reason": "validation"
+          },
+          {
+            "id": "mix-01",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-02",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-05",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-06",
+            "reason": "group_or_members"
+          },
+          {
+            "id": "mix-07",
+            "reason": "validation"
+          },
+          {
+            "id": "mix-08",
+            "reason": "validation"
+          },
+          {
+            "id": "mix-09",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-10",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-11",
+            "reason": "validation"
+          },
+          {
+            "id": "mix-12",
+            "reason": "validation"
+          },
+          {
+            "id": "mix-13",
+            "reason": "validation"
+          },
+          {
+            "id": "mix-14",
+            "reason": "purpose"
+          }
+        ],
+        "languages": {
+          "English": {
+            "total": 20,
+            "observedValidatedAccurate": 10,
+            "finalGuardReplayAccurate": 17
+          },
+          "Hindi": {
+            "total": 20,
+            "observedValidatedAccurate": 4,
+            "finalGuardReplayAccurate": 7
+          },
+          "Hinglish": {
+            "total": 20,
+            "observedValidatedAccurate": 3,
+            "finalGuardReplayAccurate": 8
+          }
+        }
+      },
+      "openai/gpt-oss-120b": {
+        "total": 60,
+        "providerAttempts": 60,
+        "providerResponsesWithUsage": 60,
+        "guardedWithoutProvider": 0,
+        "observedValidatedAccurate": 37,
+        "finalGuardReplayAccurate": 46,
+        "finalGuardReplayFailures": [
+          {
+            "id": "en-01",
+            "reason": "participants"
+          },
+          {
+            "id": "en-03",
+            "reason": "participants"
+          },
+          {
+            "id": "en-09",
+            "reason": "participants"
+          },
+          {
+            "id": "en-14",
+            "reason": "participants"
+          },
+          {
+            "id": "hi-01",
+            "reason": "participants"
+          },
+          {
+            "id": "hi-03",
+            "reason": "participants"
+          },
+          {
+            "id": "hi-04",
+            "reason": "participants"
+          },
+          {
+            "id": "hi-08",
+            "reason": "participants"
+          },
+          {
+            "id": "hi-09",
+            "reason": "participants"
+          },
+          {
+            "id": "hi-12",
+            "reason": "validation"
+          },
+          {
+            "id": "mix-01",
+            "reason": "participants"
+          },
+          {
+            "id": "mix-08",
+            "reason": "participants"
+          },
+          {
+            "id": "mix-09",
+            "reason": "participants"
+          },
+          {
+            "id": "mix-14",
+            "reason": "participants"
+          }
+        ],
+        "languages": {
+          "English": {
+            "total": 20,
+            "observedValidatedAccurate": 14,
+            "finalGuardReplayAccurate": 16
+          },
+          "Hindi": {
+            "total": 20,
+            "observedValidatedAccurate": 10,
+            "finalGuardReplayAccurate": 14
+          },
+          "Hinglish": {
+            "total": 20,
+            "observedValidatedAccurate": 13,
+            "finalGuardReplayAccurate": 16
+          }
+        }
+      }
+    }
+  },
+  "describedSchema": {
+    "models": {
+      "openai/gpt-oss-20b": {
+        "total": 60,
+        "providerAttempts": 41,
+        "providerResponsesWithUsage": 41,
+        "guardedWithoutProvider": 19,
+        "observedValidatedAccurate": 27,
+        "finalGuardReplayAccurate": 29,
+        "finalGuardReplayFailures": [
+          {
+            "id": "en-04",
+            "reason": "purpose"
+          },
+          {
+            "id": "en-05",
+            "reason": "payer"
+          },
+          {
+            "id": "en-07",
+            "reason": "purpose"
+          },
+          {
+            "id": "en-08",
+            "reason": "payer"
+          },
+          {
+            "id": "en-13",
+            "reason": "validation"
+          },
+          {
+            "id": "en-14",
+            "reason": "expense_count"
+          },
+          {
+            "id": "hi-01",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-03",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-04",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-05",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-06",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-07",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-08",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-09",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-10",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-11",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-12",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-13",
+            "reason": "intent"
+          },
+          {
+            "id": "hi-14",
+            "reason": "intent"
+          },
+          {
+            "id": "mix-01",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-02",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-05",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-06",
+            "reason": "group_or_members"
+          },
+          {
+            "id": "mix-07",
+            "reason": "group_or_members"
+          },
+          {
+            "id": "mix-08",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-09",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-10",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-11",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-12",
+            "reason": "purpose"
+          },
+          {
+            "id": "mix-13",
+            "reason": "amount"
+          },
+          {
+            "id": "mix-14",
+            "reason": "expense_count"
+          }
+        ],
+        "languages": {
+          "English": {
+            "total": 20,
+            "observedValidatedAccurate": 14,
+            "finalGuardReplayAccurate": 14
+          },
+          "Hindi": {
+            "total": 20,
+            "observedValidatedAccurate": 7,
+            "finalGuardReplayAccurate": 7
+          },
+          "Hinglish": {
+            "total": 20,
+            "observedValidatedAccurate": 6,
+            "finalGuardReplayAccurate": 8
+          }
+        }
+      },
+      "openai/gpt-oss-120b": {
+        "total": 60,
+        "providerAttempts": 41,
+        "providerResponsesWithUsage": 39,
+        "guardedWithoutProvider": 19,
+        "observedValidatedAccurate": 44,
+        "finalGuardReplayAccurate": 49,
+        "finalGuardReplayFailures": [
+          {
+            "id": "en-05",
+            "reason": "payer"
+          },
+          {
+            "id": "en-10",
+            "reason": "participants"
+          },
+          {
+            "id": "en-11",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-01",
+            "reason": "provider_or_input"
+          },
+          {
+            "id": "hi-02",
+            "reason": "purpose"
+          },
+          {
+            "id": "hi-09",
+            "reason": "provider_or_input"
+          },
+          {
+            "id": "hi-11",
+            "reason": "validation"
+          },
+          {
+            "id": "hi-13",
+            "reason": "intent"
+          },
+          {
+            "id": "mix-08",
+            "reason": "participants"
+          },
+          {
+            "id": "mix-11",
+            "reason": "validation"
+          },
+          {
+            "id": "mix-13",
+            "reason": "expense_count"
+          }
+        ],
+        "languages": {
+          "English": {
+            "total": 20,
+            "observedValidatedAccurate": 17,
+            "finalGuardReplayAccurate": 17
+          },
+          "Hindi": {
+            "total": 20,
+            "observedValidatedAccurate": 15,
+            "finalGuardReplayAccurate": 15
+          },
+          "Hinglish": {
+            "total": 20,
+            "observedValidatedAccurate": 12,
+            "finalGuardReplayAccurate": 17
+          }
+        }
+      }
+    }
+  }
+}

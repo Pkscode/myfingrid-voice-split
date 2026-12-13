@@ -1,41 +1,48 @@
+import {abortable} from './abortable.js';
 import {speechVocabulary} from './speech-vocabulary.js';
 import { serviceAvailability } from './service-availability.js';
 import { createSpeech } from './speech.js';
 const MAX_BYTES = 2_000_000;
 // One completed recording -> words -> existing editable review. This module has no persistence or confirmation API.
-export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host.fetch(...args), getToken = async () => null, traceHeaders = async()=>({}), getVocabulary=()=>[],onDiagnostic=()=>{}, consent = () => host.confirm('Send this microphone recording to Groq for English, Hindi or Hinglish transcription? Processing may occur outside India. This app does not store the recording.') } = {}) {
+export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host.fetch(...args), getToken = async () => null, traceHeaders = async()=>({}), getVocabulary=()=>[],allowRetry=()=>true,onDiagnostic=()=>{}, consent = () => host.confirm('Send this microphone recording to Groq for English, Hindi or Hinglish transcription? Processing may occur outside India. This app does not store the recording.') } = {}) {
   const diagnostic=(stage,data)=>{try{onDiagnostic(stage,data);}catch{/* Diagnostics never interrupt recording. */}};
   const fallback = createSpeech(host, callbacks);
-  let generation = 0, active = null, allowed = false, selecting = false;
+  let generation = 0, active = null, allowed = false, selecting = false,retained=null;
+  function clearRetry(){if(retained)host.clearTimeout(retained.timer);retained=null;try{callbacks.onRetryAvailable?.(false);}catch{}}
   const availability = serviceAvailability('/api/transcribe', fetcher);
   void availability.check();
   const tracksOff = turn => { if (!turn?.stream) return; const stream = turn.stream; turn.stream = null; stream.getTracks().forEach(track => { track.onended = null; track.stop(); }); };
   function stop() {
-    generation++; selecting = false; fallback.stop();
+    clearRetry();generation++; selecting = false; fallback.stop();
     const turn = active; active = null;
     if (!turn) return;
     host.clearTimeout(turn.timer); host.clearTimeout(turn.finalTimer); host.clearTimeout(turn.deadline); turn.controller.abort();
     if (turn.recorder) { turn.recorder.ondataavailable = turn.recorder.onstop = turn.recorder.onerror = null; if (turn.recorder.state !== 'inactive') try { turn.recorder.stop(); } catch {} }
     tracksOff(turn); turn.chunks = []; callbacks.onState('idle');
   }
-  function fail(turn, message) { if (active !== turn) return; diagnostic('capture_error',{message}); stop(); callbacks.onError(message); }
+  function fail(turn, message) {
+    if(active!==turn)return;diagnostic('capture_error',{message});
+    const keep=turn.retryable&&turn.audioBlob?.size&&allowRetry()&&(turn.attempts||0)<2?{blob:turn.audioBlob,type:turn.type,context:turn.context,terms:turn.terms,notice:turn.notice,attempts:turn.attempts||0}:null;
+    stop();if(keep){retained=keep;retained.timer=host.setTimeout(()=>{clearRetry();},120000);try{callbacks.onRetryAvailable?.(true);}catch{}}callbacks.onError(message);
+  }
   async function upload(turn) {
     if (active !== turn || turn.uploading) return;
     turn.uploading = true;
     tracksOff(turn); host.clearTimeout(turn.finalTimer);
     try {
-      const blob = new Blob(turn.chunks, { type: turn.type }); turn.chunks = [];
+      const blob = turn.audioBlob||new Blob(turn.chunks, { type: turn.type });turn.audioBlob=blob;turn.retryable=true;turn.chunks=[];
       if (!blob.size) throw Error('No audio was recorded. Retry or type instead.');
       const bytes = new Uint8Array(await blob.arrayBuffer()); let binary = '';
       for (const byte of bytes) binary += String.fromCharCode(byte);
       diagnostic('transcription_authorizing',{});
-      const token = await getToken();
-      const extraHeaders=await traceHeaders().catch(()=>({}));
+      const token = await abortable(getToken,turn.controller.signal);
+      const extraHeaders=await abortable(traceHeaders,turn.controller.signal).catch(()=>({}));
       diagnostic('transcription_upload',{bytes:bytes.length,mime:turn.type});
       if (active !== turn) return;
       const response = await fetcher('/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'application/json', ...extraHeaders, ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ audio: host.btoa(binary), type: turn.type,...(turn.terms?.length?{terms:turn.terms}:{}) }), signal: turn.controller.signal });
       diagnostic('transcription_response',{status:response.status,requestId:response.headers?.get?.('X-Request-ID')||''});
-      if (response.status === 401) throw Error('The voice session expired. Reconnect and try a new recording, or type instead.');
+      if(response.status>=400&&response.status<500&&![401,429].includes(response.status))turn.retryable=false;
+      if (response.status === 401) throw Error('The voice session expired. Reconnect and retry the recording while available, or type instead.');
       const body = await response.json().catch(() => ({}));
       if (active !== turn) return;
       if (!response.ok) throw Error(body.error || 'Voice transcription failed. Retry or type instead.');
@@ -43,7 +50,7 @@ export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host
       const text = body.text; stop();
       try{callbacks.onText(text, null, turn.context, turn.notice ? { notice: turn.notice } : undefined);}
       catch(error){diagnostic('review_delivery_failed',{transcript:text,message:error.name||'ReviewError',source:String(error.stack||'').split('\n')[1]?.slice(0,300)||''});callbacks.onError('Your words were transcribed, but the review could not open. Retry or type instead.');}
-    } catch (error) { fail(turn, error instanceof TypeError ? 'Could not reach voice transcription. Retry with a new recording or type instead.' : error.message || 'Voice transcription failed. Retry or type instead.'); }
+    } catch (error) { fail(turn, error instanceof TypeError ? 'Could not reach voice transcription. Retry the recording while available, or type instead.' : error.message || 'Voice transcription failed. Retry or type instead.'); }
   }
   function finish() {
     if (selecting) { stop(); callbacks.onError('Microphone was not ready. Wait for “Speak now” before speaking.'); return; }
@@ -91,5 +98,10 @@ export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host
       turn.timer = host.setTimeout(() => { turn.notice = 'Recording reached the time limit. Check that your command is complete before saving.'; finish(); }, options.hold ? 90000 : 30000);
     } catch (error) { fail(turn, error.name === 'NotAllowedError' ? 'Microphone permission was denied. Allow access in browser settings or type instead.' : error.message || 'Microphone could not start. Retry or type instead.'); }
   }
-  return { get supported() { return Boolean(fallback.supported || host.MediaRecorder && host.navigator?.mediaDevices?.getUserMedia); }, start, stop, finish, dispose: stop };
+  function retry(){
+    if(!retained)return false;const previous=retained;stop();
+    const turn={context:previous.context,terms:previous.terms,notice:previous.notice,type:previous.type,audioBlob:previous.blob,attempts:previous.attempts+1,controller:new AbortController(),chunks:[],retryable:true};active=turn;
+    callbacks.onState('processing');turn.deadline=host.setTimeout(()=>fail(turn,'Voice input timed out. Retry or type instead.'),40000);diagnostic('transcription_retry',{kind:'same_recording'});void upload(turn);return true;
+  }
+  return {retry,get canRetry(){return Boolean(retained);}, get supported() { return Boolean(fallback.supported || host.MediaRecorder && host.navigator?.mediaDevices?.getUserMedia); }, start, stop, finish, dispose: stop };
 }

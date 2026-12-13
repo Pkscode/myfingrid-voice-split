@@ -21,6 +21,8 @@ export function appears(value,text){
   const forms=s=>[clean(s),normalizedName(s),clean(prepareWords(s,{spoken:true}).text)];
   return forms(value).some(name=>forms(text).some(source=>new RegExp('(?:^|[^\\p{L}\\p{N}])'+escape(name)+'(?=$|[^\\p{L}\\p{N}])','u').test(source)));
 }
+// Literal collective wording, never the same letters inside a name or @username.
+export const explicitEveryone=text=>/(?<![@\p{L}\p{M}\p{N}_])(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log|sab|सभी|सब)(?![\p{L}\p{M}\p{N}_])/iu.test(text);
 export function validateInterpretation(value,text){
   if(!value||typeof value!=='object')throw Error('Invalid interpretation format.');
   const hasSingle=Object.hasOwn(value,'expense'),hasList=Object.hasOwn(value,'expenses');
@@ -52,7 +54,7 @@ export function validateInterpretation(value,text){
       if(typeof item.sourceText!=='string'||!item.sourceText.trim()||item.sourceText.length>800)throw Error('Missing expense evidence.');
       const start=text.indexOf(item.sourceText,cursor);if(start<0)throw Error('Each expense needs separate, unchanged words in order.');starts.push(start);cursor=start+item.sourceText.length;
       const {sourceText,...expense}=item;
-      const groupWide=/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|\b(?:among|between)\s+(?:(?:all|the)\s+)*(?:group\s+)?members\b|सभी|सब लोग/iu.test(sourceText);
+      const groupWide=explicitEveryone(sourceText)||/\b(?:among|between)\s+(?:(?:all|the)\s+)*(?:group\s+)?members\b/iu.test(sourceText);
       const unqualifiedEqual=/\b(?:equal(?:ly)?|evenly|barabar|samaan)\b|बराबर|समान/iu.test(sourceText)&&!(/\b(?:between|among|with|beech|mein)\b|बीच|में/u.test(sourceText));
       const expandedGroup=value.kind==='create_group'&&(groupWide||unqualifiedEqual)&&expense.participantTexts?.every(name=>/^(?:everyone|all members)$/iu.test(name)||value.memberNames.some(member=>normalizedName(member)===normalizedName(name)));
       if(expandedGroup){item.participantTexts=['everyone'];expense.participantTexts=['everyone'];}
@@ -79,7 +81,7 @@ export function validateInterpretation(value,text){
   if(expense.description&&!appears(expense.description,text))throw Error('The description was not in your words.');
   for(const name of [expense.payerText,...expense.participantTexts||[],...(expense.shares||[]).map(s=>s.nameText)].filter(Boolean)){
     if(isSelfReference(name)){if(!text.split(/[\s,।.!?;—–]+/u).some(isSelfReference)&&!(/\b(?:split|share|divide)\b.*\bwith\b/iu.test(text)))throw Error('Unverified personal reference.');}
-    else if(/^(?:everyone|all members)$/iu.test(name)){if(value.kind!=='create_group'&&!/\b(?:everyone|everybody|all(?: the)? members|all of us|sabhi|sab log)\b|सभी|सब लोग/iu.test(text))throw Error('Participants were not explicit.');}
+    else if(/^(?:everyone|all members)$/iu.test(name)){if(value.kind!=='create_group'&&!explicitEveryone(text))throw Error('Participants were not explicit.');}
     else if(!appears(name,text))throw Object.assign(Error('A named person was not in your words.'),{field:name===expense.payerText?'payer':'participants'});
   }
   if(expense.shares)shareValues(expense,text);

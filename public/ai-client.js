@@ -1,3 +1,4 @@
+import {abortable} from './abortable.js';
 import { serviceAvailability } from './service-availability.js';
 export function createInterpreter({fetcher=fetch,getToken=async()=>null}={}){
   const availability=serviceAvailability('/api/interpret',fetcher);
@@ -11,7 +12,7 @@ export function createInterpreter({fetcher=fetch,getToken=async()=>null}={}){
     const available=await availability.check();
     if(available===null)throw Object.assign(Error('Could not check AI availability.'),{status:502});
     if(!available)return {disabled:true};
-    const token=await getToken();
+    const token=await abortable(getToken,signal);
     if(signal?.aborted)throw Error('AI request cancelled.');
     const response=await fetcher('/api/interpret',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(context),signal});
     const body=await response.json();if(!response.ok)throw Object.assign(Error(body.error||'AI unavailable.'),{status:response.status,requestId:response.headers.get('X-Voice-Request-ID'),validationCode:body.error?.match(/\((V(?:MONEY|[1-9][0-9]?)(?:-item[1-5])?(?:-(?:payer|participants))?|K[0-9](?:-entry[1-5])?(?:-[a-zA-Z]+)?)\)/)?.[1]||null});return body;

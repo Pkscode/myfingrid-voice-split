@@ -1,0 +1,5818 @@
+{
+  "date": "2026-12-13",
+  "cases": 60,
+  "models": {
+    "openai/gpt-oss-20b": {
+      "completed": 60,
+      "accepted": 31,
+      "accurate": 31,
+      "endToEnd": 17,
+      "rateLimited": 0,
+      "p50Ms": 351,
+      "p95Ms": 547,
+      "languages": {
+        "English": {
+          "total": 20,
+          "endToEnd": 10
+        },
+        "Hindi": {
+          "total": 20,
+          "endToEnd": 4
+        },
+        "Hinglish": {
+          "total": 20,
+          "endToEnd": 3
+        }
+      }
+    },
+    "openai/gpt-oss-120b": {
+      "completed": 60,
+      "accepted": 53,
+      "accurate": 43,
+      "endToEnd": 37,
+      "rateLimited": 0,
+      "p50Ms": 948,
+      "p95Ms": 3019,
+      "languages": {
+        "English": {
+          "total": 20,
+          "endToEnd": 14
+        },
+        "Hindi": {
+          "total": 20,
+          "endToEnd": 10
+        },
+        "Hinglish": {
+          "total": 20,
+          "endToEnd": 13
+        }
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "en-01",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 417,
+      "usage": {
+        "queue_time": 0.048455227,
+        "prompt_tokens": 950,
+        "prompt_time": 0.05449629,
+        "completion_tokens": 194,
+        "completion_time": 0.206059185,
+        "total_tokens": 1144,
+        "total_time": 0.260555475,
+        "completion_tokens_details": {
+          "reasoning_tokens": 112
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "840",
+          "description": null,
+          "payerText": "me",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-01",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 793,
+      "usage": {
+        "queue_time": 0.058860855,
+        "prompt_tokens": 950,
+        "prompt_time": 0.049224073,
+        "completion_tokens": 279,
+        "completion_time": 0.60616603,
+        "total_tokens": 1229,
+        "total_time": 0.655390103,
+        "completion_tokens_details": {
+          "reasoning_tokens": 153
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "840",
+          "description": "breakfast",
+          "payerText": "me",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-02",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 673,
+      "usage": {
+        "queue_time": 0.060773694,
+        "prompt_tokens": 955,
+        "prompt_time": 0.044963795,
+        "completion_tokens": 246,
+        "completion_time": 0.524932438,
+        "total_tokens": 1201,
+        "total_time": 0.569896233,
+        "completion_tokens_details": {
+          "reasoning_tokens": 103
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "360",
+          "description": "snacks",
+          "payerText": "Arjun",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-02",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 417,
+      "usage": {
+        "queue_time": 0.047314215,
+        "prompt_tokens": 955,
+        "prompt_time": 0.072260409,
+        "completion_tokens": 244,
+        "completion_time": 0.26817134,
+        "total_tokens": 1199,
+        "total_time": 0.340431749,
+        "completion_tokens_details": {
+          "reasoning_tokens": 144
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [
+          "Nisha",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "360",
+          "description": "snacks",
+          "payerText": "Arjun",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-03",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.051780817,
+        "prompt_tokens": 964,
+        "prompt_time": 0.016094978,
+        "completion_tokens": 279,
+        "completion_time": 0.300827279,
+        "total_tokens": 1243,
+        "total_time": 0.316922257,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 132
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha paid 210 for coffee split equally between everyone",
+            "amountText": "210",
+            "description": null,
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Nisha paid 450 for parking split equally between Nisha and Arjun",
+            "amountText": "450",
+            "description": null,
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-03",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 1031,
+      "usage": {
+        "queue_time": 0.057370926,
+        "prompt_tokens": 964,
+        "prompt_time": 0.046979073,
+        "completion_tokens": 411,
+        "completion_time": 0.884337177,
+        "total_tokens": 1375,
+        "total_time": 0.93131625,
+        "completion_tokens_details": {
+          "reasoning_tokens": 198
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha paid 210 for coffee split equally between everyone. ",
+            "amountText": "210",
+            "description": "coffee",
+            "payerText": "Nisha",
+            "participantTexts": null,
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Nisha paid 450 for parking split equally between Nisha and Arjun.",
+            "amountText": "450",
+            "description": "parking",
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-04",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1090,
+      "usage": {
+        "queue_time": 0.053135235,
+        "prompt_tokens": 964,
+        "prompt_time": 0.052463466,
+        "completion_tokens": 445,
+        "completion_time": 0.942510819,
+        "total_tokens": 1409,
+        "total_time": 0.994974285,
+        "completion_tokens_details": {
+          "reasoning_tokens": 235
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Farah paid 720 for groceries split equally between everyone. ",
+            "amountText": "720",
+            "description": "groceries",
+            "payerText": "Farah",
+            "participantTexts": [
+              "everyone"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Arjun paid 300 for tickets split equally between Arjun and Farah.",
+            "amountText": "300",
+            "description": "tickets",
+            "payerText": "Arjun",
+            "participantTexts": [
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-04",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.047070092,
+        "prompt_tokens": 964,
+        "prompt_time": 0.012123928,
+        "completion_tokens": 373,
+        "completion_time": 0.39135459,
+        "total_tokens": 1337,
+        "total_time": 0.403478518,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 225
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Farah paid 720 for groceries split equally between everyone.",
+            "amountText": "720",
+            "description": "groceries",
+            "payerText": "Farah",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Arjun paid 300 for tickets split equally between Arjun and Farah.",
+            "amountText": "300",
+            "description": "tickets",
+            "payerText": "Arjun",
+            "participantTexts": [
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-05",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "payer",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 327,
+      "usage": {
+        "queue_time": 0.046618668,
+        "prompt_tokens": 954,
+        "prompt_time": 0.038129933,
+        "completion_tokens": 187,
+        "completion_time": 0.211817168,
+        "total_tokens": 1141,
+        "total_time": 0.249947101,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 96
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "180",
+          "description": null,
+          "payerText": null,
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-05",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 646,
+      "usage": {
+        "queue_time": 0.056860171,
+        "prompt_tokens": 954,
+        "prompt_time": 0.046350601,
+        "completion_tokens": 243,
+        "completion_time": 0.51210827,
+        "total_tokens": 1197,
+        "total_time": 0.558458871,
+        "completion_tokens_details": {
+          "reasoning_tokens": 102
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "180",
+          "description": "laundry",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-06",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 2364,
+      "usage": {
+        "queue_time": 0.056228003,
+        "prompt_tokens": 929,
+        "prompt_time": 1.5621305890000001,
+        "completion_tokens": 341,
+        "completion_time": 0.713896806,
+        "total_tokens": 1270,
+        "total_time": 2.276027395,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 172
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "Wayanad",
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "660",
+          "description": "dinner",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "Farah"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-06",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 410,
+      "usage": {
+        "queue_time": 0.047327621,
+        "prompt_tokens": 929,
+        "prompt_time": 0.105645625,
+        "completion_tokens": 216,
+        "completion_time": 0.227959629,
+        "total_tokens": 1145,
+        "total_time": 0.333605254,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 107
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "Wayanad",
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "660",
+          "description": "dinner",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "Farah"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-07",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 333,
+      "usage": {
+        "queue_time": 0.046042043,
+        "prompt_tokens": 925,
+        "prompt_time": 0.010273337,
+        "completion_tokens": 199,
+        "completion_time": 0.244452947,
+        "total_tokens": 1124,
+        "total_time": 0.254726284,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 98
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "Monsoon",
+        "memberNames": [
+          "Nisha",
+          "Arjun"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "420",
+          "description": "taxi",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "me"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-07",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1064,
+      "usage": {
+        "queue_time": 0.051552981,
+        "prompt_tokens": 925,
+        "prompt_time": 0.052170448,
+        "completion_tokens": 440,
+        "completion_time": 0.933781331,
+        "total_tokens": 1365,
+        "total_time": 0.985951779,
+        "completion_tokens_details": {
+          "reasoning_tokens": 281
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "Monsoon",
+        "memberNames": [
+          "Nisha",
+          "Arjun"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "420",
+          "description": "taxi",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "me"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-08",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.053224247,
+        "prompt_tokens": 952,
+        "prompt_time": 0.046029641,
+        "completion_tokens": 291,
+        "completion_time": 0.615799354,
+        "total_tokens": 1243,
+        "total_time": 0.661828995,
+        "completion_tokens_details": {
+          "reasoning_tokens": 147
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "I spent two thousand five hundred rupees for hotel, split equally between everyone.",
+            "amountText": "2500",
+            "description": "hotel",
+            "payerText": "me",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-08",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 382,
+      "usage": {
+        "queue_time": 0.050997084,
+        "prompt_tokens": 952,
+        "prompt_time": 0.06518746,
+        "completion_tokens": 214,
+        "completion_time": 0.239418648,
+        "total_tokens": 1166,
+        "total_time": 0.304606108,
+        "completion_tokens_details": {
+          "reasoning_tokens": 128
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "2500",
+          "description": "hotel",
+          "payerText": "me",
+          "participantTexts": [
+            "everyone"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-09",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.048470333,
+        "prompt_tokens": 949,
+        "prompt_time": 0.01297535,
+        "completion_tokens": 210,
+        "completion_time": 0.22530256,
+        "total_tokens": 1159,
+        "total_time": 0.23827791,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 109
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": "Weekend home",
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "I paid 85.50 for tea split equally between everyone.",
+            "amountText": "85.50",
+            "description": "tea",
+            "payerText": "me",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-09",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 582,
+      "usage": {
+        "queue_time": 0.059775623,
+        "prompt_tokens": 949,
+        "prompt_time": 0.054153716,
+        "completion_tokens": 308,
+        "completion_time": 0.438448326,
+        "total_tokens": 1257,
+        "total_time": 0.492602042,
+        "completion_tokens_details": {
+          "reasoning_tokens": 182
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "85.50",
+          "description": "tea",
+          "payerText": "me",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-10",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1640,
+      "usage": {
+        "queue_time": 0.056926722,
+        "prompt_tokens": 956,
+        "prompt_time": 0.643787513,
+        "completion_tokens": 385,
+        "completion_time": 0.90532115,
+        "total_tokens": 1341,
+        "total_time": 1.5491086630000002,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 189
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "900",
+          "description": "lunch",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "amount",
+              "valueText": "400"
+            },
+            {
+              "nameText": "Arjun",
+              "kind": "amount",
+              "valueText": "500"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-10",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 568,
+      "usage": {
+        "queue_time": 0.046367754,
+        "prompt_tokens": 956,
+        "prompt_time": 0.013247445,
+        "completion_tokens": 410,
+        "completion_time": 0.46327875,
+        "total_tokens": 1366,
+        "total_time": 0.476526195,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 285
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "900",
+          "description": "lunch",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "kind": "amount",
+              "nameText": "Nisha",
+              "valueText": "400"
+            },
+            {
+              "kind": "amount",
+              "nameText": "Arjun",
+              "valueText": "500"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-11",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 357,
+      "usage": {
+        "queue_time": 0.04606515,
+        "prompt_tokens": 958,
+        "prompt_time": 0.013568509,
+        "completion_tokens": 234,
+        "completion_time": 0.266833368,
+        "total_tokens": 1192,
+        "total_time": 0.280401877,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 108
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "800",
+          "description": "fuel",
+          "payerText": "Farah",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "percent",
+          "shares": [
+            {
+              "kind": "percent",
+              "nameText": "Nisha",
+              "valueText": "25"
+            },
+            {
+              "kind": "percent",
+              "nameText": "Arjun",
+              "valueText": "75"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-11",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 948,
+      "usage": {
+        "queue_time": 0.054436168,
+        "prompt_tokens": 958,
+        "prompt_time": 0.044381253,
+        "completion_tokens": 389,
+        "completion_time": 0.819025969,
+        "total_tokens": 1347,
+        "total_time": 0.863407222,
+        "completion_tokens_details": {
+          "reasoning_tokens": 187
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "800",
+          "description": "fuel",
+          "payerText": "Farah",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "percent",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "percent",
+              "valueText": "25"
+            },
+            {
+              "nameText": "Arjun",
+              "kind": "percent",
+              "valueText": "75"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-12",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1079,
+      "usage": {
+        "queue_time": 0.056552668,
+        "prompt_tokens": 959,
+        "prompt_time": 0.185194563,
+        "completion_tokens": 373,
+        "completion_time": 0.80063561,
+        "total_tokens": 1332,
+        "total_time": 0.985830173,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 169
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "1000",
+          "description": "rent",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "splitMethod": "shares",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "shares",
+              "valueText": "3"
+            },
+            {
+              "nameText": "Farah",
+              "kind": "shares",
+              "valueText": "2"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-12",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 419,
+      "usage": {
+        "queue_time": 0.04686186,
+        "prompt_tokens": 959,
+        "prompt_time": 0.015715144,
+        "completion_tokens": 307,
+        "completion_time": 0.325717308,
+        "total_tokens": 1266,
+        "total_time": 0.341432452,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 173
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [
+          "Nisha",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "1000",
+          "description": "rent",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "splitMethod": "shares",
+          "shares": [
+            {
+              "kind": "shares",
+              "nameText": "Nisha",
+              "valueText": "3"
+            },
+            {
+              "kind": "shares",
+              "nameText": "Farah",
+              "valueText": "2"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-13",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 424,
+      "usage": {
+        "queue_time": 0.0492508,
+        "prompt_tokens": 956,
+        "prompt_time": 0.013394991,
+        "completion_tokens": 281,
+        "completion_time": 0.328741172,
+        "total_tokens": 1237,
+        "total_time": 0.342136163,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 156
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "700",
+          "description": "repairs",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Arjun",
+            "Farah"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "kind": "amount",
+              "nameText": "Arjun",
+              "valueText": "250"
+            },
+            {
+              "kind": "rest",
+              "nameText": "Farah",
+              "valueText": null
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-13",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1705,
+      "usage": {
+        "queue_time": 0.058223752,
+        "prompt_tokens": 956,
+        "prompt_time": 0.896149889,
+        "completion_tokens": 341,
+        "completion_time": 0.722712913,
+        "total_tokens": 1297,
+        "total_time": 1.618862802,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 146
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "700",
+          "description": "repairs",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Arjun",
+            "Farah"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "Arjun",
+              "kind": "amount",
+              "valueText": "250"
+            },
+            {
+              "nameText": "Farah",
+              "kind": "rest",
+              "valueText": null
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-14",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 1325,
+      "usage": {
+        "queue_time": 0.211517779,
+        "prompt_tokens": 954,
+        "prompt_time": 0.095201437,
+        "completion_tokens": 461,
+        "completion_time": 0.981743683,
+        "total_tokens": 1415,
+        "total_time": 1.07694512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 269
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha paid 600 for dinner split equally between everyone. ",
+            "amountText": "600",
+            "description": "dinner",
+            "payerText": "Nisha",
+            "participantTexts": null,
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Arjun paid for boating.",
+            "amountText": null,
+            "description": "boating",
+            "payerText": "Arjun",
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-14",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.047899677,
+        "prompt_tokens": 954,
+        "prompt_time": 0.036867903,
+        "completion_tokens": 345,
+        "completion_time": 0.384164498,
+        "total_tokens": 1299,
+        "total_time": 0.421032401,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 202
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha paid 600 for dinner split equally between everyone.",
+            "amountText": "600",
+            "description": "dinner",
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Arjun paid for boating.",
+            "amountText": null,
+            "description": "boating",
+            "payerText": "Arjun",
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-15",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 179,
+      "usage": {
+        "queue_time": 0.050554072,
+        "prompt_tokens": 904,
+        "prompt_time": 0.018431984,
+        "completion_tokens": 68,
+        "completion_time": 0.078467032,
+        "total_tokens": 972,
+        "total_time": 0.096899016,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 37
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-15",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 349,
+      "usage": {
+        "queue_time": 0.056506012,
+        "prompt_tokens": 904,
+        "prompt_time": 0.008583338,
+        "completion_tokens": 118,
+        "completion_time": 0.256090698,
+        "total_tokens": 1022,
+        "total_time": 0.264674036,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 70
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-16",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 308,
+      "usage": {
+        "queue_time": 0.053678947,
+        "prompt_tokens": 907,
+        "prompt_time": 0.062178792,
+        "completion_tokens": 78,
+        "completion_time": 0.168956547,
+        "total_tokens": 985,
+        "total_time": 0.231135339,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 30
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-16",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 172,
+      "usage": {
+        "queue_time": 0.048435165,
+        "prompt_tokens": 907,
+        "prompt_time": 0.014639229,
+        "completion_tokens": 69,
+        "completion_time": 0.077410851,
+        "total_tokens": 976,
+        "total_time": 0.09205008,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 38
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-17",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.049429071,
+        "prompt_tokens": 899,
+        "prompt_time": 0.012226377,
+        "completion_tokens": 78,
+        "completion_time": 0.085556427,
+        "total_tokens": 977,
+        "total_time": 0.097782804,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Who owes me money?",
+            "amountText": null,
+            "description": null,
+            "payerText": null,
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-17",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 294,
+      "usage": {
+        "queue_time": 0.054974655,
+        "prompt_tokens": 899,
+        "prompt_time": 0.009328059,
+        "completion_tokens": 93,
+        "completion_time": 0.197807752,
+        "total_tokens": 992,
+        "total_time": 0.207135811,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 45
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-18",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "intent"
+      },
+      "error": null,
+      "elapsedMs": 788,
+      "usage": {
+        "queue_time": 0.055392278,
+        "prompt_tokens": 902,
+        "prompt_time": 0.007919021,
+        "completion_tokens": 328,
+        "completion_time": 0.696079303,
+        "total_tokens": 1230,
+        "total_time": 0.703998324,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 208
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "300",
+          "description": null,
+          "payerText": "Arjun",
+          "participantTexts": [
+            "me"
+          ],
+          "splitMethod": null,
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "en-18",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.047042063,
+        "prompt_tokens": 902,
+        "prompt_time": 0.011675589,
+        "completion_tokens": 113,
+        "completion_time": 0.132899561,
+        "total_tokens": 1015,
+        "total_time": 0.14457515,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 36
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Arjun gave me 300 rupees.",
+            "amountText": null,
+            "description": null,
+            "payerText": null,
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-19",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.050335883,
+        "prompt_tokens": 903,
+        "prompt_time": 0.011930371,
+        "completion_tokens": 109,
+        "completion_time": 0.111956354,
+        "total_tokens": 1012,
+        "total_time": 0.123886725,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 31
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "I repaid Arjun 200 rupees.",
+            "amountText": null,
+            "description": null,
+            "payerText": null,
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-19",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1083,
+      "usage": {
+        "queue_time": 0.663920511,
+        "prompt_tokens": 903,
+        "prompt_time": 0.223935975,
+        "completion_tokens": 80,
+        "completion_time": 0.167854994,
+        "total_tokens": 983,
+        "total_time": 0.391790969,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 32
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-20",
+      "language": "English",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1921,
+      "usage": {
+        "queue_time": 0.056520312,
+        "prompt_tokens": 901,
+        "prompt_time": 1.510528933,
+        "completion_tokens": 90,
+        "completion_time": 0.325098658,
+        "total_tokens": 991,
+        "total_time": 1.835627591,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 42
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "en-20",
+      "language": "English",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.048331316,
+        "prompt_tokens": 901,
+        "prompt_time": 0.014219304,
+        "completion_tokens": 100,
+        "completion_time": 0.105133504,
+        "total_tokens": 1001,
+        "total_time": 0.119352808,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 24
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Change the second expense to 650.",
+            "amountText": null,
+            "description": null,
+            "payerText": null,
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-01",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046475897,
+        "prompt_tokens": 961,
+        "prompt_time": 0.016061173,
+        "completion_tokens": 156,
+        "completion_time": 0.166272625,
+        "total_tokens": 1117,
+        "total_time": 0.182333798,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 55
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": "Weekend home",
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "मैंने नाश्ते के लिए 840 रुपये दिए, सभी में बराबर बाँटो।",
+            "amountText": "840",
+            "description": null,
+            "payerText": "मैं",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-01",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 2582,
+      "usage": {
+        "queue_time": 0.052957213,
+        "prompt_tokens": 961,
+        "prompt_time": 2.004348827,
+        "completion_tokens": 266,
+        "completion_time": 0.430255493,
+        "total_tokens": 1227,
+        "total_time": 2.43460432,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 131
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "840",
+          "description": "नाश्ते",
+          "payerText": "me",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-02",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 732,
+      "usage": {
+        "queue_time": 0.058255637,
+        "prompt_tokens": 968,
+        "prompt_time": 0.044581212,
+        "completion_tokens": 280,
+        "completion_time": 0.590600022,
+        "total_tokens": 1248,
+        "total_time": 0.635181234,
+        "completion_tokens_details": {
+          "reasoning_tokens": 128
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "360",
+          "description": "नाश्ते",
+          "payerText": "अर्जुन",
+          "participantTexts": [
+            "निशा",
+            "फ़राह"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-02",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 335,
+      "usage": {
+        "queue_time": 0.049590639,
+        "prompt_tokens": 968,
+        "prompt_time": 0.02196639,
+        "completion_tokens": 174,
+        "completion_time": 0.233383415,
+        "total_tokens": 1142,
+        "total_time": 0.255349805,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 69
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "360",
+          "description": null,
+          "payerText": "अर्जुन",
+          "participantTexts": [
+            "निशा",
+            "फ़राह"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-03",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.04866879,
+        "prompt_tokens": 984,
+        "prompt_time": 0.014695345,
+        "completion_tokens": 322,
+        "completion_time": 0.42098995,
+        "total_tokens": 1306,
+        "total_time": 0.435685295,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 145
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "निशा ने कॉफ़ी पर 210 रुपये खर्च किए, सभी में बराबर बाँटो।",
+            "amountText": "210",
+            "description": "कॉफ़ी",
+            "payerText": "निशा",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "निशा ने पार्किंग पर 450 रुपये दिए, निशा और अर्जुन में बराबर बाँटो।",
+            "amountText": "450",
+            "description": "पार्किंग",
+            "payerText": "निशा",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-03",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 2182,
+      "usage": {
+        "queue_time": 0.054877072,
+        "prompt_tokens": 984,
+        "prompt_time": 0.84610433,
+        "completion_tokens": 589,
+        "completion_time": 1.240835507,
+        "total_tokens": 1573,
+        "total_time": 2.086939837,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 349
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "निशा ने कॉफ़ी पर 210 रुपये खर्च किए, सभी में बराबर बाँटो। ",
+            "amountText": "210",
+            "description": "कॉफ़ी",
+            "payerText": "निशा",
+            "participantTexts": null,
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "निशा ने पार्किंग पर 450 रुपये दिए, निशा और अर्जुन में बराबर बाँटो।",
+            "amountText": "450",
+            "description": "पार्किंग",
+            "payerText": "निशा",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-04",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 1141,
+      "usage": {
+        "queue_time": 0.060833491,
+        "prompt_tokens": 983,
+        "prompt_time": 0.045808439,
+        "completion_tokens": 472,
+        "completion_time": 0.993658967,
+        "total_tokens": 1455,
+        "total_time": 1.039467406,
+        "completion_tokens_details": {
+          "reasoning_tokens": 231
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "फ़राह ने किराने के लिए 720 रुपये दिए, सभी में बराबर बाँटो। ",
+            "amountText": "720",
+            "description": "किराने के लिए",
+            "payerText": "फ़राह",
+            "participantTexts": null,
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "अर्जुन ने टिकट पर 300 रुपये दिए, अर्जुन और फ़राह में बराबर बाँटो।",
+            "amountText": "300",
+            "description": "टिकट पर",
+            "payerText": "अर्जुन",
+            "participantTexts": [
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-04",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046223277,
+        "prompt_tokens": 983,
+        "prompt_time": 0.014765483,
+        "completion_tokens": 279,
+        "completion_time": 0.291957008,
+        "total_tokens": 1262,
+        "total_time": 0.306722491,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 108
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "फ़राह ने किराने के लिए 720 रुपये दिए, सभी में बराबर बाँटो।",
+            "amountText": "720",
+            "description": null,
+            "payerText": "फ़राह",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "अर्जुन ने टिकट पर 300 रुपये दिए, अर्जुन और फ़राह में बराबर बाँटो।",
+            "amountText": "300",
+            "description": null,
+            "payerText": "अर्जुन",
+            "participantTexts": [
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-05",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 311,
+      "usage": {
+        "queue_time": 0.050812614,
+        "prompt_tokens": 966,
+        "prompt_time": 0.012431245,
+        "completion_tokens": 157,
+        "completion_time": 0.22280923,
+        "total_tokens": 1123,
+        "total_time": 0.235240475,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 56
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "180",
+          "description": null,
+          "payerText": "me",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-05",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1850,
+      "usage": {
+        "queue_time": 0.05133582,
+        "prompt_tokens": 966,
+        "prompt_time": 1.147488289,
+        "completion_tokens": 292,
+        "completion_time": 0.617232403,
+        "total_tokens": 1258,
+        "total_time": 1.764720692,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 141
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "180",
+          "description": "कपड़े धोने के लिए",
+          "payerText": "me",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-06",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1197,
+      "usage": {
+        "queue_time": 0.056144151,
+        "prompt_tokens": 944,
+        "prompt_time": 0.034056584,
+        "completion_tokens": 345,
+        "completion_time": 1.072107183,
+        "total_tokens": 1289,
+        "total_time": 1.106163767,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 157
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "वायनाड",
+        "memberNames": [
+          "निशा",
+          "अर्जुन",
+          "फ़राह"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "660",
+          "description": "खाने के लिए",
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन",
+            "फ़राह"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-06",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "group_or_members"
+      },
+      "error": null,
+      "elapsedMs": 547,
+      "usage": {
+        "queue_time": 0.046510447,
+        "prompt_tokens": 944,
+        "prompt_time": 0.011324903,
+        "completion_tokens": 423,
+        "completion_time": 0.455823012,
+        "total_tokens": 1367,
+        "total_time": 0.467147915,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 297
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "वायनाड नाम",
+        "memberNames": [
+          "निशा",
+          "अर्जुन",
+          "फ़राह"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "660",
+          "description": null,
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन",
+            "फ़राह"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-07",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 317,
+      "usage": {
+        "queue_time": 0.047734376,
+        "prompt_tokens": 937,
+        "prompt_time": 0.012365163,
+        "completion_tokens": 202,
+        "completion_time": 0.221843962,
+        "total_tokens": 1139,
+        "total_time": 0.234209125,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 70
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "मानसून",
+        "memberNames": [
+          "निशा",
+          "अर्जुन"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "420",
+          "description": null,
+          "payerText": "me",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन",
+            "me"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-07",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1011,
+      "usage": {
+        "queue_time": 0.055863327,
+        "prompt_tokens": 937,
+        "prompt_time": 0.049030993,
+        "completion_tokens": 415,
+        "completion_time": 0.868992826,
+        "total_tokens": 1352,
+        "total_time": 0.918023819,
+        "completion_tokens_details": {
+          "reasoning_tokens": 241
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "मानसून",
+        "memberNames": [
+          "निशा",
+          "अर्जुन"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "420",
+          "description": "टैक्सी",
+          "payerText": "me",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन",
+            "me"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-08",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 850,
+      "usage": {
+        "queue_time": 0.052197677,
+        "prompt_tokens": 959,
+        "prompt_time": 0.04317638,
+        "completion_tokens": 343,
+        "completion_time": 0.724622147,
+        "total_tokens": 1302,
+        "total_time": 0.767798527,
+        "completion_tokens_details": {
+          "reasoning_tokens": 209
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "2500",
+          "description": "होटल",
+          "payerText": "मैंने",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-08",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.050866812,
+        "prompt_tokens": 959,
+        "prompt_time": 0.140796677,
+        "completion_tokens": 258,
+        "completion_time": 0.271688586,
+        "total_tokens": 1217,
+        "total_time": 0.412485263,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 159
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "मैंने होटल के लिए ढाई हजार रुपये दिए, सभी में बराबर बाँटो।",
+            "amountText": "2500",
+            "description": null,
+            "payerText": "मैं",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-09",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "invented_speaker"
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046369074,
+        "prompt_tokens": 961,
+        "prompt_time": 0.012356534,
+        "completion_tokens": 196,
+        "completion_time": 0.23486657,
+        "total_tokens": 1157,
+        "total_time": 0.247223104,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 79
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": "Weekend home",
+        "memberNames": [
+          "निशा",
+          "अर्जुन",
+          "फ़राह"
+        ],
+        "speakerText": "निशा",
+        "expenses": [
+          {
+            "sourceText": "मैंने चाय पर 85.50 रुपये खर्च किए, सभी में बराबर बाँटो।",
+            "amountText": "85.50",
+            "description": null,
+            "payerText": "मैं",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-09",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 3019,
+      "usage": {
+        "queue_time": 0.057967527,
+        "prompt_tokens": 961,
+        "prompt_time": 2.295314715,
+        "completion_tokens": 285,
+        "completion_time": 0.634445903,
+        "total_tokens": 1246,
+        "total_time": 2.929760618,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 150
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "85.50",
+          "description": "चाय",
+          "payerText": "me",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-10",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 920,
+      "usage": {
+        "queue_time": 0.053259846,
+        "prompt_tokens": 969,
+        "prompt_time": 0.012712091,
+        "completion_tokens": 388,
+        "completion_time": 0.820438011,
+        "total_tokens": 1357,
+        "total_time": 0.833150102,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 178
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "900",
+          "description": "भोजन",
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "निशा",
+              "kind": "amount",
+              "valueText": "400"
+            },
+            {
+              "nameText": "अर्जुन",
+              "kind": "amount",
+              "valueText": "500"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-10",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 450,
+      "usage": {
+        "queue_time": 0.047379267,
+        "prompt_tokens": 969,
+        "prompt_time": 0.022618002,
+        "completion_tokens": 326,
+        "completion_time": 0.349173395,
+        "total_tokens": 1295,
+        "total_time": 0.371791397,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 188
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "900",
+          "description": null,
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "निशा",
+              "kind": "amount",
+              "valueText": "400"
+            },
+            {
+              "nameText": "अर्जुन",
+              "kind": "amount",
+              "valueText": "500"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-11",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 351,
+      "usage": {
+        "queue_time": 0.049891784,
+        "prompt_tokens": 970,
+        "prompt_time": 0.014671474,
+        "completion_tokens": 216,
+        "completion_time": 0.251211438,
+        "total_tokens": 1186,
+        "total_time": 0.265882912,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 77
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "800",
+          "description": null,
+          "payerText": "फ़राह",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "splitMethod": "percent",
+          "shares": [
+            {
+              "kind": "percent",
+              "nameText": "निशा",
+              "valueText": "25"
+            },
+            {
+              "kind": "percent",
+              "nameText": "अर्जुन",
+              "valueText": "75"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-11",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 4680,
+      "usage": {
+        "queue_time": 0.054559655,
+        "prompt_tokens": 970,
+        "prompt_time": 3.712923478,
+        "completion_tokens": 417,
+        "completion_time": 0.879447621,
+        "total_tokens": 1387,
+        "total_time": 4.592371099,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 205
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "800",
+          "description": "पेट्रोल",
+          "payerText": "फ़राह",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन"
+          ],
+          "splitMethod": "percent",
+          "shares": [
+            {
+              "nameText": "निशा",
+              "kind": "percent",
+              "valueText": "25"
+            },
+            {
+              "nameText": "अर्जुन",
+              "kind": "percent",
+              "valueText": "75"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-12",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "malformed_fields"
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.166561125,
+        "prompt_tokens": 973,
+        "prompt_time": 0.049938023,
+        "completion_tokens": 394,
+        "completion_time": 0.825402116,
+        "total_tokens": 1367,
+        "total_time": 0.875340139,
+        "completion_tokens_details": {
+          "reasoning_tokens": 178
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "निशा ने किराये के लिए 1000 रुपये दिए, निशा और फ़राह में 3:2 के अनुपात में बाँटो।",
+            "amountText": "1000",
+            "description": "किराये के लिए",
+            "payerText": "निशा",
+            "participantTexts": [
+              "निशा",
+              "फ़राह"
+            ],
+            "splitMethod": "shares",
+            "shares": [
+              {
+                "nameText": "निशा",
+                "kind": "shares",
+                "valueText": null
+              },
+              {
+                "nameText": "फ़राह",
+                "kind": "shares",
+                "valueText": null
+              }
+            ],
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-12",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "invented_speaker"
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.051889891,
+        "prompt_tokens": 973,
+        "prompt_time": 0.024097515,
+        "completion_tokens": 212,
+        "completion_time": 0.232313153,
+        "total_tokens": 1185,
+        "total_time": 0.256410668,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 60
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": "Weekend home",
+        "memberNames": [],
+        "speakerText": "निशा",
+        "expenses": [
+          {
+            "sourceText": "निशा ने किराये के लिए 1000 रुपये दिए, निशा और फ़राह में 3:2 के अनुपात में बाँटो।",
+            "amountText": "1000",
+            "description": null,
+            "payerText": "निशा",
+            "participantTexts": [
+              "निशा",
+              "फ़राह"
+            ],
+            "splitMethod": "shares",
+            "shares": [
+              {
+                "nameText": "निशा",
+                "kind": "shares",
+                "valueText": "3"
+              },
+              {
+                "nameText": "फ़राह",
+                "kind": "shares",
+                "valueText": "2"
+              }
+            ],
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-13",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 483,
+      "usage": {
+        "queue_time": 0.048351639,
+        "prompt_tokens": 970,
+        "prompt_time": 0.045874776,
+        "completion_tokens": 284,
+        "completion_time": 0.354991208,
+        "total_tokens": 1254,
+        "total_time": 0.400865984,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 141
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "700",
+          "description": null,
+          "payerText": "निशा",
+          "participantTexts": [
+            "निशा",
+            "अर्जुन",
+            "फ़राह"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "kind": "amount",
+              "nameText": "अर्जुन",
+              "valueText": "250"
+            },
+            {
+              "kind": "rest",
+              "nameText": "फ़राह",
+              "valueText": null
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-13",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 864,
+      "usage": {
+        "queue_time": 0.056894067,
+        "prompt_tokens": 970,
+        "prompt_time": 0.011023382,
+        "completion_tokens": 359,
+        "completion_time": 0.766133464,
+        "total_tokens": 1329,
+        "total_time": 0.777156846,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 148
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "700",
+          "description": "मरम्मत",
+          "payerText": "निशा",
+          "participantTexts": [
+            "अर्जुन",
+            "फ़राह"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "अर्जुन",
+              "kind": "amount",
+              "valueText": "250"
+            },
+            {
+              "nameText": "फ़राह",
+              "kind": "rest",
+              "valueText": null
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-14",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.057984174,
+        "prompt_tokens": 971,
+        "prompt_time": 0.025332307,
+        "completion_tokens": 590,
+        "completion_time": 1.2642474369999999,
+        "total_tokens": 1561,
+        "total_time": 1.289579744,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 362
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "निशा ने खाने के लिए 600 रुपये दिए, सभी में बराबर बाँटो।",
+            "amountText": "600",
+            "description": "खाने के लिए",
+            "payerText": "निशा",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "अर्जुन ने नौकायन के पैसे दिए।",
+            "amountText": null,
+            "description": "नौकायन के पैसे",
+            "payerText": "अर्जुन",
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-14",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "intent"
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.04662561,
+        "prompt_tokens": 971,
+        "prompt_time": 0.020202584,
+        "completion_tokens": 281,
+        "completion_time": 0.327591632,
+        "total_tokens": 1252,
+        "total_time": 0.347794216,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 180
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "निशा ने खाने के लिए 600 रुपये दिए, सभी में बराबर बाँटो।",
+            "amountText": "600",
+            "description": null,
+            "payerText": "निशा",
+            "participantTexts": [
+              "निशा",
+              "अर्जुन",
+              "फ़राह"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-15",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 170,
+      "usage": {
+        "queue_time": 0.047631007,
+        "prompt_tokens": 904,
+        "prompt_time": 0.014665072,
+        "completion_tokens": 73,
+        "completion_time": 0.079057135,
+        "total_tokens": 977,
+        "total_time": 0.093722207,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 42
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-15",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 343,
+      "usage": {
+        "queue_time": 0.053890356,
+        "prompt_tokens": 904,
+        "prompt_time": 0.009683477,
+        "completion_tokens": 119,
+        "completion_time": 0.25314285,
+        "total_tokens": 1023,
+        "total_time": 0.262826327,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 71
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-16",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 534,
+      "usage": {
+        "queue_time": 0.051431788,
+        "prompt_tokens": 910,
+        "prompt_time": 0.172060632,
+        "completion_tokens": 114,
+        "completion_time": 0.283692909,
+        "total_tokens": 1024,
+        "total_time": 0.455753541,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 66
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-16",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046689916,
+        "prompt_tokens": 910,
+        "prompt_time": 0.012684076,
+        "completion_tokens": 94,
+        "completion_time": 0.098986043,
+        "total_tokens": 1004,
+        "total_time": 0.111670119,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 9
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "अगर मैंने खाने पर 900 रुपये खर्च किए तो कितना बँटेगा?",
+            "amountText": "900",
+            "description": null,
+            "payerText": "me",
+            "participantTexts": null,
+            "splitMethod": "unsupported",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-17",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 184,
+      "usage": {
+        "queue_time": 0.047526963,
+        "prompt_tokens": 902,
+        "prompt_time": 0.011548306,
+        "completion_tokens": 91,
+        "completion_time": 0.099312118,
+        "total_tokens": 993,
+        "total_time": 0.110860424,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 60
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-17",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 331,
+      "usage": {
+        "queue_time": 0.055955187,
+        "prompt_tokens": 902,
+        "prompt_time": 0.007252272,
+        "completion_tokens": 110,
+        "completion_time": 0.236186872,
+        "total_tokens": 1012,
+        "total_time": 0.243439144,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 62
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-18",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.052389656,
+        "prompt_tokens": 904,
+        "prompt_time": 2.123678026,
+        "completion_tokens": 312,
+        "completion_time": 0.611601036,
+        "total_tokens": 1216,
+        "total_time": 2.735279062,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 189
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "अर्जुन ने मुझे 300 रुपये दिए।",
+            "amountText": "300",
+            "description": null,
+            "payerText": "अर्जुन",
+            "participantTexts": [
+              "me"
+            ],
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-18",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 167,
+      "usage": {
+        "queue_time": 0.049674412,
+        "prompt_tokens": 904,
+        "prompt_time": 0.010404698,
+        "completion_tokens": 77,
+        "completion_time": 0.07859254,
+        "total_tokens": 981,
+        "total_time": 0.088997238,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 46
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-19",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 283,
+      "usage": {
+        "queue_time": 0.057998254,
+        "prompt_tokens": 905,
+        "prompt_time": 0.100320685,
+        "completion_tokens": 83,
+        "completion_time": 0.093698581,
+        "total_tokens": 988,
+        "total_time": 0.194019266,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 52
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "hi-19",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "intent"
+      },
+      "error": null,
+      "elapsedMs": 1051,
+      "usage": {
+        "queue_time": 0.058057559,
+        "prompt_tokens": 905,
+        "prompt_time": 0.514156445,
+        "completion_tokens": 208,
+        "completion_time": 0.45279756,
+        "total_tokens": 1113,
+        "total_time": 0.966954005,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 84
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "200",
+          "description": null,
+          "payerText": "me",
+          "participantTexts": [
+            "अर्जुन"
+          ],
+          "splitMethod": null,
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "hi-20",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-120b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.054909703,
+        "prompt_tokens": 903,
+        "prompt_time": 1.583160729,
+        "completion_tokens": 255,
+        "completion_time": 0.570400401,
+        "total_tokens": 1158,
+        "total_time": 2.15356113,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 137
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "दूसरा खर्च 650 कर दो।",
+            "amountText": "650",
+            "description": null,
+            "payerText": null,
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "hi-20",
+      "language": "Hindi",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046527046,
+        "prompt_tokens": 903,
+        "prompt_time": 0.014410537,
+        "completion_tokens": 109,
+        "completion_time": 0.1225676,
+        "total_tokens": 1012,
+        "total_time": 0.136978137,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 31
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "दूसरा खर्च 650 कर दो।",
+            "amountText": null,
+            "description": null,
+            "payerText": null,
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-01",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.04670133,
+        "prompt_tokens": 954,
+        "prompt_time": 0.013495412,
+        "completion_tokens": 225,
+        "completion_time": 0.271200409,
+        "total_tokens": 1179,
+        "total_time": 0.284695821,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 130
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": "Weekend home",
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Maine breakfast ke liye 840 rupaye diye, sab mein equally split karo.",
+            "amountText": "840",
+            "description": null,
+            "payerText": "me",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-01",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 727,
+      "usage": {
+        "queue_time": 0.052618569,
+        "prompt_tokens": 954,
+        "prompt_time": 0.012358381,
+        "completion_tokens": 280,
+        "completion_time": 0.633028334,
+        "total_tokens": 1234,
+        "total_time": 0.645386715,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 150
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "840",
+          "description": "breakfast",
+          "payerText": "me",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-02",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 909,
+      "usage": {
+        "queue_time": 0.167252829,
+        "prompt_tokens": 958,
+        "prompt_time": 0.048126258,
+        "completion_tokens": 316,
+        "completion_time": 0.66363439,
+        "total_tokens": 1274,
+        "total_time": 0.711760648,
+        "completion_tokens_details": {
+          "reasoning_tokens": 170
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "360",
+          "description": "snacks",
+          "payerText": "Arjun",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-02",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 343,
+      "usage": {
+        "queue_time": 0.051590454,
+        "prompt_tokens": 958,
+        "prompt_time": 0.016189845,
+        "completion_tokens": 230,
+        "completion_time": 0.246095694,
+        "total_tokens": 1188,
+        "total_time": 0.262285539,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 134
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "360",
+          "description": null,
+          "payerText": "Arjun",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-03",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.047532801,
+        "prompt_tokens": 966,
+        "prompt_time": 0.019348628,
+        "completion_tokens": 286,
+        "completion_time": 0.30358638,
+        "total_tokens": 1252,
+        "total_time": 0.322935008,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 127
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": "Weekend home",
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha ne coffee ke 210 diye, sab mein equal",
+            "amountText": "210",
+            "description": "coffee",
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Nisha ne parking ke 450 diye, Nisha aur Arjun mein equal",
+            "amountText": "450",
+            "description": "parking",
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-03",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.051463193,
+        "prompt_tokens": 966,
+        "prompt_time": 1.810167874,
+        "completion_tokens": 400,
+        "completion_time": 0.842783278,
+        "total_tokens": 1366,
+        "total_time": 2.652951152,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 180
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha ne coffee ke 210 diye, sab mein equal",
+            "amountText": "210",
+            "description": "coffee",
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Nisha ne parking ke 450 diye, Nisha aur Arjun mein equal",
+            "amountText": "450",
+            "description": "parking",
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-04",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.05588206,
+        "prompt_tokens": 966,
+        "prompt_time": 0.621054689,
+        "completion_tokens": 404,
+        "completion_time": 0.886650502,
+        "total_tokens": 1370,
+        "total_time": 1.507705191,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 183
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Farah ne groceries ke 720 diye, sab mein equally",
+            "amountText": "720",
+            "description": "groceries",
+            "payerText": "Farah",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Arjun ne tickets ke 300 diye, Arjun aur Farah mein equal",
+            "amountText": "300",
+            "description": "tickets",
+            "payerText": "Arjun",
+            "participantTexts": [
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-04",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.045742996,
+        "prompt_tokens": 966,
+        "prompt_time": 0.012148415,
+        "completion_tokens": 280,
+        "completion_time": 0.326687961,
+        "total_tokens": 1246,
+        "total_time": 0.338836376,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 130
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Farah ne groceries ke 720 diye, sab mein equally.",
+            "amountText": "720",
+            "description": "groceries",
+            "payerText": "Farah",
+            "participantTexts": [
+              "Farah",
+              "Arjun",
+              "Nisha"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Arjun ne tickets ke 300 diye, Arjun aur Farah mein equal.",
+            "amountText": "300",
+            "description": "tickets",
+            "payerText": "Arjun",
+            "participantTexts": [
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-05",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 359,
+      "usage": {
+        "queue_time": 0.050778317,
+        "prompt_tokens": 955,
+        "prompt_time": 0.019168524,
+        "completion_tokens": 237,
+        "completion_time": 0.255360661,
+        "total_tokens": 1192,
+        "total_time": 0.274529185,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 145
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "180",
+          "description": null,
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-05",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1275,
+      "usage": {
+        "queue_time": 0.052711477,
+        "prompt_tokens": 955,
+        "prompt_time": 0.688594366,
+        "completion_tokens": 237,
+        "completion_time": 0.502879025,
+        "total_tokens": 1192,
+        "total_time": 1.191473391,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 101
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "180",
+          "description": "Laundry",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-06",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 819,
+      "usage": {
+        "queue_time": 0.058992776,
+        "prompt_tokens": 934,
+        "prompt_time": 0.009315573,
+        "completion_tokens": 336,
+        "completion_time": 0.718428841,
+        "total_tokens": 1270,
+        "total_time": 0.727744414,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 166
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "Wayanad",
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "660",
+          "description": "dinner",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "Farah"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-06",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "group_or_members"
+      },
+      "error": null,
+      "elapsedMs": 525,
+      "usage": {
+        "queue_time": 0.047586352,
+        "prompt_tokens": 934,
+        "prompt_time": 0.015770721,
+        "completion_tokens": 383,
+        "completion_time": 0.42858257,
+        "total_tokens": 1317,
+        "total_time": 0.444353291,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 268
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "Wayanad naam ka naya group",
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "Farah"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "660",
+          "description": "dinner",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "Farah"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-07",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "group_or_members"
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046214327,
+        "prompt_tokens": 932,
+        "prompt_time": 0.014052302,
+        "completion_tokens": 184,
+        "completion_time": 0.203689228,
+        "total_tokens": 1116,
+        "total_time": 0.21774153,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 79
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "Monsoon",
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "me"
+        ],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Maine taxi ke 420 diye, Nisha, Arjun aur main equally split karenge.",
+            "amountText": "420",
+            "description": null,
+            "payerText": "me",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "me"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-07",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 5127,
+      "usage": {
+        "queue_time": 0.053990356,
+        "prompt_tokens": 932,
+        "prompt_time": 4.389173782,
+        "completion_tokens": 308,
+        "completion_time": 0.656403012,
+        "total_tokens": 1240,
+        "total_time": 5.045576794,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 146
+        }
+      },
+      "result": {
+        "kind": "create_group",
+        "groupName": "Monsoon",
+        "memberNames": [
+          "Nisha",
+          "Arjun"
+        ],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "420",
+          "description": "taxi",
+          "payerText": "me",
+          "participantTexts": [
+            "Nisha",
+            "Arjun",
+            "me"
+          ],
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-08",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 937,
+      "usage": {
+        "queue_time": 0.050815691,
+        "prompt_tokens": 957,
+        "prompt_time": 0.311833155,
+        "completion_tokens": 257,
+        "completion_time": 0.54785955,
+        "total_tokens": 1214,
+        "total_time": 0.859692705,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 124
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "2500",
+          "description": "hotel",
+          "payerText": "me",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-08",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "invented_speaker"
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046149813,
+        "prompt_tokens": 957,
+        "prompt_time": 0.026367184,
+        "completion_tokens": 293,
+        "completion_time": 0.31644548,
+        "total_tokens": 1250,
+        "total_time": 0.342812664,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 194
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": "Nisha",
+        "expenses": [
+          {
+            "sourceText": "Maine hotel ke liye dhai hazaar rupaye diye, sab mein barabar split karo.",
+            "amountText": "2500",
+            "description": null,
+            "payerText": "me",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-09",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046781607,
+        "prompt_tokens": 950,
+        "prompt_time": 0.044819436,
+        "completion_tokens": 278,
+        "completion_time": 0.308329944,
+        "total_tokens": 1228,
+        "total_time": 0.35314938,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 186
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Maine tea ke 85.50 diye, sab mein equal.",
+            "amountText": "85.50",
+            "description": null,
+            "payerText": "me",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-09",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 917,
+      "usage": {
+        "queue_time": 0.056557983,
+        "prompt_tokens": 950,
+        "prompt_time": 0.238890234,
+        "completion_tokens": 284,
+        "completion_time": 0.595589389,
+        "total_tokens": 1234,
+        "total_time": 0.834479623,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 157
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "85.50",
+          "description": "tea",
+          "payerText": "me",
+          "participantTexts": null,
+          "splitMethod": "equal",
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-10",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 807,
+      "usage": {
+        "queue_time": 0.054651013,
+        "prompt_tokens": 959,
+        "prompt_time": 0.011660942,
+        "completion_tokens": 312,
+        "completion_time": 0.708533508,
+        "total_tokens": 1271,
+        "total_time": 0.72019445,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 108
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "900",
+          "description": "lunch",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "amount",
+              "valueText": "400"
+            },
+            {
+              "nameText": "Arjun",
+              "kind": "amount",
+              "valueText": "500"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-10",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 484,
+      "usage": {
+        "queue_time": 0.050737524,
+        "prompt_tokens": 959,
+        "prompt_time": 0.031321225,
+        "completion_tokens": 338,
+        "completion_time": 0.376580985,
+        "total_tokens": 1297,
+        "total_time": 0.40790221,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 211
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "900",
+          "description": null,
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "kind": "amount",
+              "nameText": "Nisha",
+              "valueText": "400"
+            },
+            {
+              "kind": "amount",
+              "nameText": "Arjun",
+              "valueText": "500"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-11",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.047399897,
+        "prompt_tokens": 959,
+        "prompt_time": 0.016029456,
+        "completion_tokens": 456,
+        "completion_time": 0.507326366,
+        "total_tokens": 1415,
+        "total_time": 0.523355822,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 311
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Farah ne fuel ke 800 diye, Nisha ka 25 percent aur Arjun ka 75 percent.",
+            "amountText": "800",
+            "description": null,
+            "payerText": "Farah",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "percent",
+            "shares": [
+              {
+                "nameText": "Nisha",
+                "kind": "percent",
+                "valueText": "25"
+              },
+              {
+                "nameText": "Arjun",
+                "kind": "percent",
+                "valueText": "75"
+              },
+              {
+                "nameText": "Farah",
+                "kind": "rest",
+                "valueText": null
+              }
+            ],
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-11",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1003,
+      "usage": {
+        "queue_time": 0.05262518,
+        "prompt_tokens": 959,
+        "prompt_time": 0.009289433,
+        "completion_tokens": 414,
+        "completion_time": 0.912995785,
+        "total_tokens": 1373,
+        "total_time": 0.922285218,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 216
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "800",
+          "description": "fuel",
+          "payerText": "Farah",
+          "participantTexts": [
+            "Nisha",
+            "Arjun"
+          ],
+          "splitMethod": "percent",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "percent",
+              "valueText": "25"
+            },
+            {
+              "nameText": "Arjun",
+              "kind": "percent",
+              "valueText": "75"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-12",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 2807,
+      "usage": {
+        "queue_time": 0.053553812,
+        "prompt_tokens": 959,
+        "prompt_time": 1.795691549,
+        "completion_tokens": 426,
+        "completion_time": 0.927970705,
+        "total_tokens": 1385,
+        "total_time": 2.7236622539999997,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 222
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "1000",
+          "description": "rent",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Nisha",
+            "Farah"
+          ],
+          "splitMethod": "shares",
+          "shares": [
+            {
+              "nameText": "Nisha",
+              "kind": "shares",
+              "valueText": "3"
+            },
+            {
+              "nameText": "Farah",
+              "kind": "shares",
+              "valueText": "2"
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-12",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 1
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.050742287,
+        "prompt_tokens": 959,
+        "prompt_time": 0.012796499,
+        "completion_tokens": 274,
+        "completion_time": 0.292302377,
+        "total_tokens": 1233,
+        "total_time": 0.305098876,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 146
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha ne rent ke 1000 diye, Nisha aur Farah ka ratio 3:2 hai.",
+            "amountText": "1000",
+            "description": null,
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Farah"
+            ],
+            "splitMethod": "shares",
+            "shares": [
+              {
+                "kind": "amount",
+                "nameText": "Nisha",
+                "valueText": "3"
+              },
+              {
+                "kind": "amount",
+                "nameText": "Farah",
+                "valueText": "2"
+              }
+            ],
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-13",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "invented_speaker"
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.0468546,
+        "prompt_tokens": 957,
+        "prompt_time": 0.016169603,
+        "completion_tokens": 280,
+        "completion_time": 0.299896804,
+        "total_tokens": 1237,
+        "total_time": 0.316066407,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 171
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": "Weekend home",
+        "memberNames": [
+          "Nisha",
+          "Arjun",
+          "Farah"
+        ],
+        "speakerText": "Nisha",
+        "expenses": [
+          {
+            "sourceText": "Nisha ne repairs ke 700 diye, Arjun ka 250 aur baaki Farah ka.",
+            "amountText": null,
+            "description": null,
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-13",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1014,
+      "usage": {
+        "queue_time": 0.055370972,
+        "prompt_tokens": 957,
+        "prompt_time": 0.010971114,
+        "completion_tokens": 434,
+        "completion_time": 0.917787792,
+        "total_tokens": 1391,
+        "total_time": 0.928758906,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 233
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "700",
+          "description": "repairs",
+          "payerText": "Nisha",
+          "participantTexts": [
+            "Arjun",
+            "Farah"
+          ],
+          "splitMethod": "exact",
+          "shares": [
+            {
+              "nameText": "Arjun",
+              "kind": "amount",
+              "valueText": "250"
+            },
+            {
+              "nameText": "Farah",
+              "kind": "rest",
+              "valueText": null
+            }
+          ],
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-14",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "participants",
+        "item": 1
+      },
+      "error": null,
+      "elapsedMs": 1064,
+      "usage": {
+        "queue_time": 0.051440062,
+        "prompt_tokens": 957,
+        "prompt_time": 0.042382492,
+        "completion_tokens": 444,
+        "completion_time": 0.937612421,
+        "total_tokens": 1401,
+        "total_time": 0.979994913,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 249
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha ne dinner ke 600 diye sab mein equal. ",
+            "amountText": "600",
+            "description": "dinner",
+            "payerText": "Nisha",
+            "participantTexts": null,
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Arjun ne boating ke paise diye.",
+            "amountText": null,
+            "description": "boating",
+            "payerText": "Arjun",
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-14",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": false,
+        "reason": "purpose",
+        "item": 2
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.046396596,
+        "prompt_tokens": 957,
+        "prompt_time": 0.016298511,
+        "completion_tokens": 270,
+        "completion_time": 0.293876438,
+        "total_tokens": 1227,
+        "total_time": 0.310174949,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 134
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Nisha ne dinner ke 600 diye sab mein equal",
+            "amountText": "600",
+            "description": "dinner",
+            "payerText": "Nisha",
+            "participantTexts": [
+              "Nisha",
+              "Arjun",
+              "Farah"
+            ],
+            "splitMethod": "equal",
+            "shares": null,
+            "dateText": null
+          },
+          {
+            "sourceText": "Arjun ne boating ke paise diye",
+            "amountText": null,
+            "description": null,
+            "payerText": "Arjun",
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-15",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 165,
+      "usage": {
+        "queue_time": 0.047388918,
+        "prompt_tokens": 902,
+        "prompt_time": 0.010720561,
+        "completion_tokens": 67,
+        "completion_time": 0.076781143,
+        "total_tokens": 969,
+        "total_time": 0.087501704,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 36
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-15",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 1497,
+      "usage": {
+        "queue_time": 0.05298146,
+        "prompt_tokens": 902,
+        "prompt_time": 1.181799105,
+        "completion_tokens": 110,
+        "completion_time": 0.234017364,
+        "total_tokens": 1012,
+        "total_time": 1.4158164690000001,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 62
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-16",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 876,
+      "usage": {
+        "queue_time": 0.050798339,
+        "prompt_tokens": 913,
+        "prompt_time": 0.558706786,
+        "completion_tokens": 101,
+        "completion_time": 0.238952976,
+        "total_tokens": 1014,
+        "total_time": 0.797659762,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 53
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-16",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.048301926,
+        "prompt_tokens": 913,
+        "prompt_time": 0.011142473,
+        "completion_tokens": 97,
+        "completion_time": 0.108052662,
+        "total_tokens": 1010,
+        "total_time": 0.119195135,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 9
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Agar maine food pe 900 kharch kiye toh kaise split hoga?",
+            "amountText": "900",
+            "description": null,
+            "payerText": "me",
+            "participantTexts": null,
+            "splitMethod": "unsupported",
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-17",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 172,
+      "usage": {
+        "queue_time": 0.046232051,
+        "prompt_tokens": 904,
+        "prompt_time": 0.01242251,
+        "completion_tokens": 83,
+        "completion_time": 0.086639692,
+        "total_tokens": 987,
+        "total_time": 0.099062202,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 52
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-17",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 282,
+      "usage": {
+        "queue_time": 0.052903372,
+        "prompt_tokens": 904,
+        "prompt_time": 0.044059084,
+        "completion_tokens": 77,
+        "completion_time": 0.160341257,
+        "total_tokens": 981,
+        "total_time": 0.204400341,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 29
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-18",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 734,
+      "usage": {
+        "queue_time": 0.164140029,
+        "prompt_tokens": 902,
+        "prompt_time": 0.037311895,
+        "completion_tokens": 243,
+        "completion_time": 0.505579662,
+        "total_tokens": 1145,
+        "total_time": 0.542891557,
+        "completion_tokens_details": {
+          "reasoning_tokens": 195
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-18",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": false,
+      "score": {
+        "pass": true
+      },
+      "error": "validation",
+      "elapsedMs": null,
+      "usage": {
+        "queue_time": 0.048313542,
+        "prompt_tokens": 902,
+        "prompt_time": 0.014245828,
+        "completion_tokens": 113,
+        "completion_time": 0.126398426,
+        "total_tokens": 1015,
+        "total_time": 0.140644254,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 36
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [
+          {
+            "sourceText": "Arjun ne mujhe 300 diye.",
+            "amountText": null,
+            "description": null,
+            "payerText": null,
+            "participantTexts": null,
+            "splitMethod": null,
+            "shares": null,
+            "dateText": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mix-19",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 177,
+      "usage": {
+        "queue_time": 0.04914114,
+        "prompt_tokens": 904,
+        "prompt_time": 0.016743004,
+        "completion_tokens": 64,
+        "completion_time": 0.068179994,
+        "total_tokens": 968,
+        "total_time": 0.084922998,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 33
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-19",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": true
+      },
+      "error": null,
+      "elapsedMs": 401,
+      "usage": {
+        "queue_time": 0.059280276,
+        "prompt_tokens": 904,
+        "prompt_time": 0.042502842,
+        "completion_tokens": 126,
+        "completion_time": 0.268138145,
+        "total_tokens": 1030,
+        "total_time": 0.310640987,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 78
+        }
+      },
+      "result": {
+        "kind": "unknown",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": null
+      }
+    },
+    {
+      "id": "mix-20",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-120b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "intent"
+      },
+      "error": null,
+      "elapsedMs": 723,
+      "usage": {
+        "queue_time": 0.057715849,
+        "prompt_tokens": 901,
+        "prompt_time": 0.010210976,
+        "completion_tokens": 236,
+        "completion_time": 0.627189123,
+        "total_tokens": 1137,
+        "total_time": 0.637400099,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 121
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "650",
+          "description": null,
+          "payerText": null,
+          "participantTexts": null,
+          "splitMethod": null,
+          "shares": null,
+          "dateText": null
+        }
+      }
+    },
+    {
+      "id": "mix-20",
+      "language": "Hinglish",
+      "model": "openai/gpt-oss-20b",
+      "accepted": true,
+      "score": {
+        "pass": false,
+        "reason": "intent"
+      },
+      "error": null,
+      "elapsedMs": 408,
+      "usage": {
+        "queue_time": 0.047994423,
+        "prompt_tokens": 901,
+        "prompt_time": 0.009157758,
+        "completion_tokens": 227,
+        "completion_time": 0.323336333,
+        "total_tokens": 1128,
+        "total_time": 0.332494091,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 151
+        }
+      },
+      "result": {
+        "kind": "expense",
+        "groupName": null,
+        "memberNames": [],
+        "speakerText": null,
+        "expenses": [],
+        "expense": {
+          "amountText": "650",
+          "description": null,
+          "payerText": null,
+          "participantTexts": null,
+          "splitMethod": null,
+          "shares": null,
+          "dateText": null
+        }
+      }
+    }
+  ],
+  "deployment": "myfingrid-voice-split-haqmn269v-priyansht1999-3115s-projects.vercel.app",
+  "evaluationCommit": "67a8328",
+  "settings": {
+    "temperature": 0,
+    "reasoning_effort": "low",
+    "max_completion_tokens": 3000,
+    "strict": true
+  },
+  "measurement": "Text extraction and source-validation contract; no microphone or ledger writes."
+}

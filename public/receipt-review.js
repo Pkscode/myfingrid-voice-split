@@ -10,10 +10,16 @@ import { isPdf } from './receipt-pdf.js';
 const TAG_LABELS = { ALCOHOL: '🍷 Drink (alcohol)', NON_VEG: '🍗 Non-veg', VEG: '🥗 Veg or shared', [CHARGE_TAG]: '🧾 Tax or charge' };
 const SCOPE_LABELS = { ALCOHOL: 'On drinks', FOOD: 'On food', ALL: 'On everything' };
 
-export function createReceiptReview({ doc = document, money, today, memberName = member => member.name, onReview, scanner = null, shrinkImage = null, readPdf = null, saved = () => ({}), actorFor = () => null, prepare = text => text }) {
+export function createReceiptReview({ doc = document, money, today, memberName = member => member.name, onReview, scanner = null, shrinkImage = null, readPdf = null, saved = () => ({}), actorFor = () => null, prepare = text => text,storage=null,getOwner=()=>null }) {
   const $ = id => doc.getElementById(id);
   const node = (tag, text = '', className = '') => { const el = doc.createElement(tag); if (text) el.textContent = text; if (className) el.className = className; return el; };
   let model = null, lineCount = 0;
+  const recoveryKey=group=>'voicesplit:invoice-editor:'+getOwner()+':'+group.id;
+  function keepDraft(){
+    if(!model?.recoveryOwner||getOwner()!==model.recoveryOwner||!storage)return;
+    try{storage.setItem(recoveryKey(model.group),JSON.stringify({model:{...model,open:[...model.open]},name:$('receiptName').value,date:$('receiptDate').value,total:$('receiptTotal').value,itemEdit:{name:$('receiptItemName').value,amount:$('receiptItemAmount').value,tag:$('receiptItemTag').value}}));}
+    catch{$('receiptScanStatus').textContent='Draft recovery is unavailable. Keep this tab open until you finish the review.';}
+  }
 
   function fresh(group) {
     return {
@@ -25,6 +31,9 @@ export function createReceiptReview({ doc = document, money, today, memberName =
   }
   const nameOf = id => memberName(model.group.members.find(member => member.id === id) ?? { name: id });
   function plan() {
+    const ids=new Set(model.group.members.map(m=>m.id));
+    const unknown=model.lines.find(l=>l.people?.some(id=>!ids.has(id)));
+    if(unknown)throw new ReceiptError('people','Group members changed. Choose who shares '+unknown.name+' again.');
     const food=model.lines.filter(line=>line.tag!==CHARGE_TAG);
     for(const line of model.lines)if(line.tag===CHARGE_TAG&&line.basisPoints!==undefined)line.amount=invoiceChargeAmount(food,line);
     const items = model.lines.filter(line => line.tag !== CHARGE_TAG).map(({ id, name, amount, tag, people,split,check }) => ({ id, name, amount, tag,...(check?{check}:{}), ...(people ? { people } : {}),...(split?{split}:{}) }));
@@ -133,6 +142,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     $('receiptSummary').replaceChildren(...lines);
   }
   function update() {
+    keepDraft();
     $('receiptError').textContent = '';
     renderPeople();
     let result;
@@ -166,6 +176,8 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     update(); $('receiptItemName').focus();
   };
   $('cancelReceiptLineEdit').onclick=()=>{if(!model?.pendingLine)return;const {line,index}=model.pendingLine;model.lines.splice(index,0,line);delete model.pendingLine;$('cancelReceiptLineEdit').hidden=true;$('receiptItemName').value='';$('receiptItemAmount').value='';$('receiptItemTag').value='';update();};
+  $('receiptName').oninput=keepDraft;$('receiptDate').oninput=keepDraft;
+  for(const id of ['receiptItemName','receiptItemAmount','receiptItemTag'])$(id).oninput=keepDraft;
   $('receiptTotal').oninput = () => { model.acceptedGap = null; update(); };
   $('receiptPayer').onchange = () => { model.payerId = $('receiptPayer').value || null; update(); };
   $('receiptAcceptGap').onchange = () => { model.acceptedGap = $('receiptAcceptGap').checked ? plan().gap : null; update(); };
@@ -174,12 +186,15 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     const result = update(), description = $('receiptName').value.trim() || 'Bill', date = $('receiptDate').value || today();
     if (!result?.draft || !$('receiptPayer').value || model.pendingLine) return;
     $('receiptDialog').close();
+    if(model.recoveryOwner&&getOwner()!==model.recoveryOwner)return;
     onReview({ groupId: model.groupId, description, date, paidById: $('receiptPayer').value, method: 'exact', ...result.draft, ...($('receiptRemember').checked ? { preferences: structuredClone(model.preferences) } : {}) }, event);
+    if(model.recoveryOwner)try{storage?.removeItem(recoveryKey(model.group));}catch{}
   };
   $('closeReceipt').onclick = () => $('receiptDialog').close();
 
   // Words (typed, dictated or from 🎤) change only this review. A question changes nothing.
   function useWords(text) {
+    if(model.recoveryOwner&&model.recoveryOwner!==getOwner())return false;
     if(model.pendingLine){$('receiptWordsStatus').textContent='Finish or cancel the line edit before applying a voice correction.';return false;}
     if($('receiptTotal').value.trim()&&toPaise($('receiptTotal').value)===null){$('receiptWordsStatus').textContent='Correct the invalid bill total first.';return false;}
     const current={...model,printedTotal:$('receiptTotal').value.trim()?toPaise($('receiptTotal').value):null,payerId:$('receiptPayer').value||null};
@@ -234,10 +249,21 @@ export function createReceiptReview({ doc = document, money, today, memberName =
   return {
     // The bill stays in memory while this page is open, so closing the preview and coming back keeps it.
     open(group, event, show, { scan = false,initial=null,strictParticipants=false } = {}) {
-      if (!model || model.groupId !== group.id) { model = fresh(group); $('receiptName').value = ''; $('receiptTotal').value = ''; $('receiptDate').value = today(); $('receiptScanStatus').textContent = ''; }
+      if(model?.recoveryOwner&&model.recoveryOwner!==getOwner())model=null;
+      if (!model || model.groupId !== group.id) { model = fresh(group);for(const id of ['receiptItemName','receiptItemAmount','receiptItemTag','receiptWords'])$(id).value=''; $('receiptName').value = ''; $('receiptTotal').value = ''; $('receiptDate').value = today(); $('receiptScanStatus').textContent = ''; }
       else model.group = group;
-      if(strictParticipants&&!model.lines.length)model.people=[];
+      if(strictParticipants&&!model.lines.length){
+        model.people=[];model.recoveryOwner=getOwner();
+        if(storage&&getOwner())try{
+          const kept=JSON.parse(storage.getItem(recoveryKey(group))||'null');
+          if(kept?.model?.groupId===group.id&&kept.model.recoveryOwner===getOwner()&&Array.isArray(kept.model.lines)&&kept.model.lines.length<=100){model={...kept.model,group,open:new Set(kept.model.open||[])};lineCount=Math.max(lineCount,...[...model.lines,model.pendingLine?.line].filter(Boolean).map(l=>Number(l.id?.match(/^line-(\d+)$/u)?.[1]||0)));$('receiptName').value=kept.name||'';$('receiptDate').value=kept.date||today();$('receiptTotal').value=kept.total||'';for(const [field,key] of [['receiptItemName','name'],['receiptItemAmount','amount'],['receiptItemTag','tag']])$(field).value=kept.itemEdit?.[key]||'';$('receiptScanStatus').textContent='Your unsaved invoice draft was restored for this account in this tab.';}
+        }catch{$('receiptScanStatus').textContent='The saved invoice draft could not be restored. Enter the lines below.';}
+      }
       if(initial){model=fresh(group);model.lines=[...initial.receipt.items.map(item=>({...structuredClone(item),id:'line-'+ ++lineCount})),...initial.receipt.charges.map(item=>({...structuredClone(item),id:'line-'+ ++lineCount,tag:CHARGE_TAG}))];model.people=group.members.map(m=>m.id).filter(id=>initial.receipt.items.some(item=>item.people.includes(id)));model.allocation=structuredClone(initial.receipt.allocation);model.payerId=initial.paidById;model.acceptedGap=initial.receipt.adjustment??null;$('receiptName').value=initial.description;$('receiptDate').value=initial.date;$('receiptTotal').value=(initial.amount/100).toFixed(2);}
+      if(strictParticipants)model.recoveryOwner=getOwner();
+      // A newly accepted member needs controls, but is never added to the retained bill's consumers.
+      const currentPreferences=fresh(group).preferences;
+      model.preferences=Object.fromEntries(group.members.map(member=>[member.id,{...currentPreferences[member.id],...model.preferences?.[member.id]}]));
       $('cancelReceiptLineEdit').hidden=!model.pendingLine;
       $('receiptPayer').replaceChildren(Object.assign(node('option', 'Choose who paid'), { value: '' }), ...group.members.map(member => Object.assign(node('option', memberName(member)), { value: member.id })));
       $('receiptPayer').value = model.payerId ?? '';
@@ -248,9 +274,9 @@ export function createReceiptReview({ doc = document, money, today, memberName =
       // Opened from Scan a bill: the file picker needs the same tap, so it opens straight away.
       if (scan && scanner) $('receiptPhoto').click();
     },
-    clear() { model = null; },
+    clear() { model = null;for(const id of ['receiptName','receiptTotal','receiptDate','receiptItemName','receiptItemAmount','receiptItemTag','receiptWords','receiptPayer'])$(id).value='';for(const id of ['receiptItems','receiptPeople','receiptSummary'])$(id).replaceChildren();for(const id of ['receiptWordsStatus','receiptError','receiptScanStatus'])$(id).textContent=''; },
     // Words heard by 🎤: shown in the field as heard, then read like typed words.
-    hear(text) { if (!model || !$('receiptDialog').open) return false; $('receiptWords').value = text;const changed=useWords(text);if(changed)$('receiptWords').value='';return changed; },
+    hear(text) { if (!model || model.recoveryOwner&&model.recoveryOwner!==getOwner() || !$('receiptDialog').open) return false; $('receiptWords').value = text;const changed=useWords(text);if(changed)$('receiptWords').value='';return changed; },
     say(message) { $('receiptWordsStatus').textContent = message; },
     get model() { return model; },
   };
