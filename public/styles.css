@@ -213,6 +213,8 @@ body[data-view=groups][data-group-open=false] .group-directory, body[data-view=g
 .shared-invitation .text-button { color: var(--ink); }
 .shared-actions, .shared-lookup { display: flex; align-items: center; gap: 12px; }
 .shared-lookup input { min-width: 0; flex: 1; }
+#sharedLookupResult { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+#sharedLookupResult > p { flex-basis: 100%; margin: 0; }
 #homeActivity { margin-top: 26px; }
 #homeActivity h3 { margin-bottom: 4px; }
 .activity-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 14px; min-height: 60px; padding: 10px 2px; background: transparent; border-bottom: 1px solid var(--rule); text-align: start; overflow-wrap: anywhere; }
