@@ -24,6 +24,13 @@ begin
   denied:=false;
   begin perform public.personal_voice_events('user_VoiceTraceA',jsonb_set(e,'{0,transcript}',to_jsonb(repeat('x',801))));exception when check_violation then denied:=true;end;
   if not denied then raise exception 'Transcript limit bypassed';end if;
+  insert into private.voice_attempt_events(actor,attempt_id,event_id,sequence,source,stage)
+    select 'user_VoiceTraceA',gen_random_uuid(),gen_random_uuid(),1,'client','attempt_started' from generate_series(1,2499);
+  perform public.personal_voice_events('user_VoiceTraceA',e);
+  denied:=false;
+  begin perform public.personal_voice_events('user_VoiceTraceA',jsonb_set(e,'{0,eventId}',to_jsonb(gen_random_uuid())));exception when program_limit_exceeded then denied:=true;end;
+  if not denied or (select count(*) from private.voice_attempt_events where actor='user_VoiceTraceA')<>2500 then raise exception 'Daily cap or retry rollback failed';end if;
+
 end $$;
 reset role;
 -- Old rows are excluded from reads and removed on the next write.

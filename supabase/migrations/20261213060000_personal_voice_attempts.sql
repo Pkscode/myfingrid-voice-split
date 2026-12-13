@@ -31,7 +31,6 @@ begin
   end if;
   if jsonb_typeof(events)<>'array' or jsonb_array_length(events) not between 1 and 12 then raise invalid_parameter_value;end if;
   perform pg_advisory_xact_lock(hashtextextended('personal-voice-diagnostics:'||clerk_user,0));
-  if (select count(*) from private.voice_attempt_events where actor=clerk_user and created_at>now()-interval '1 day')+jsonb_array_length(events)>2500 then raise program_limit_exceeded;end if;
   delete from private.voice_attempt_events where created_at<now()-interval '7 days';
   for item in select value from jsonb_array_elements(events) loop
     insert into private.voice_attempt_events(actor,attempt_id,event_id,sequence,source,stage,transcript,details)
@@ -39,6 +38,8 @@ begin
         item->>'source',item->>'stage',item->>'transcript',coalesce(item->'details','{}'::jsonb))
       on conflict do nothing;
   end loop;
+  -- Check after deduplication. A lost acknowledgement can retry an existing event even at the cap.
+  if (select count(*) from private.voice_attempt_events where actor=clerk_user and created_at>now()-interval '1 day')>2500 then raise program_limit_exceeded;end if;
   return jsonb_build_object('stored',true);
 end $$;
 revoke all on function public.personal_voice_events(text,jsonb) from public,anon,authenticated;
