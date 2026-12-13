@@ -1,13 +1,14 @@
 import {sharedRequest} from './shared-group-rules.js';
+import {abortable} from './abortable.js';
 export function createSharedGroupsClient({getAccount,getProfile,fetcher=fetch,trace=()=>{}}){
   let generation=0;const controllers=new Set();
   async function call(command){
     const body=sharedRequest(command),owner=getProfile()?.id,account=getAccount(),ticket=generation,identity=account?.identity;
     if(!account?.signedIn||!owner||!getProfile()?.handle)throw Error('Finish your account profile to use shared groups.');
     const current=()=>{if(account.identity!==identity||ticket!==generation||getProfile()?.id!==owner||!account.signedIn)throw Error('Your account changed. Reopen the review.');};
-    const token=await account.sessionToken();current();if(!token)throw Error('Sign in again to open shared groups.');
     const controller=new AbortController();controllers.add(controller);const timeout=setTimeout(()=>controller.abort(),20000);
     try{
+      const token=await abortable(()=>account.sessionToken(),controller.signal);current();if(!token)throw Error('Sign in again to open shared groups.');
       if(body.action!=='list'&&body.action!=='ledger'&&body.action!=='recipientQr')trace('action_requested',{operation:body.action,action:body});
       const response=await fetcher('/api/personal-groups',{method:body.action==='list'?'GET':'POST',cache:'no-store',signal:controller.signal,
         headers:{Authorization:`Bearer ${token}`,...(body.action!=='list'?{'Content-Type':'application/json'}:{})},...(body.action!=='list'?{body:JSON.stringify(body)}:{})});

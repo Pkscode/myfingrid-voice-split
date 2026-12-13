@@ -97,3 +97,10 @@ test('future group naming in mixed Hinglish routes to creation and retains cab a
   assert.deepEqual(sharedVoiceCommand(fewer).expenseNotes[0].participants,['@me','प्यूश','शौर्य']);
   assert.equal(sharedVoiceCommand(words.replace('हजार','कितने')).blocked,true);
 });
+
+
+test('cancelling a lookup bounds a stalled sign-in token without sending a request',async()=>{
+ let resolveToken,requests=0;const account={signedIn:true,sessionToken:()=>new Promise(resolve=>{resolveToken=resolve;})};
+ const client=createSharedGroupsClient({getAccount:()=>account,getProfile:()=>({id:'a',handle:'asha'}),fetcher:async()=>{requests++;return Response.json({person:null});}});
+ const waiting=client.call({action:'lookup',handle:'kabir'});await new Promise(resolve=>setImmediate(resolve));client.cancel();await assert.rejects(waiting,/account changed/);resolveToken('fictional');await new Promise(resolve=>setImmediate(resolve));assert.equal(requests,0);
+});

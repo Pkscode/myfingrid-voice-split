@@ -42,3 +42,11 @@ test('create a new named group between people retains membership without treatin
  const words='Create a new group called Konkan between me, Nisha and Arjun. And I have done a transaction of 1000 rupees for the cab to be split between me and Nisha. Rest Nisha has done a transaction of 500, split between Nisha and Arjun.';
  const proposal=sharedVoiceCommand(words);assert.equal(proposal.name,'Konkan');assert.deepEqual(proposal.spokenPeople,['Nisha','Arjun']);assert.equal(proposal.expenseNotes.length,1);assert.match(proposal.expenseNotes[0].sourceText,/1000.*500/);assert.match(proposal.expenseNotes[0].issue,/Restate/);assert.deepEqual(proposal.expenseNotes[0].participants,[]);
 });
+
+
+test('an unpunctuated self-paid expense is separate from the spoken member list',()=>{
+ for(const verb of ["I've added an expense",'I have done a transaction','I paid']){
+  const text='Create a group named Bay between me, kabir and Nisha and '+verb+' named cab for 1000s',r=sharedVoiceCommand(text);
+  assert.equal(r.name,'Bay');assert.deepEqual(r.spokenPeople,['kabir','Nisha']);assert.match(r.expenseNotes[0].sourceText,/1000s/);assert.equal(r.expenseNotes[0].amountText,'');
+ }
+});

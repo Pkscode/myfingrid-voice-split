@@ -398,3 +398,49 @@ for(const action of ['confirm','signOut','dispose'])test('pending group understa
  if(action==='confirm')await f.submit();else if(action==='signOut')f.signOut();else f.screen.dispose();assert.equal(signal.aborted,true);
  reply({result:{kind:'unknown',groupName:null,memberNames:[],speakerText:null,expenses:[]}});await tick();assert.equal(f.$('sharedGroupDialog').open,false);assert.equal(f.writes.length,action==='confirm'?1:0);if(action!=='dispose')f.screen.dispose();
 });
+
+
+test('known spoken handle is checked and prefilled after AI rejection, then an unfamiliar exact account only needs confirmation',async()=>{
+ const f=await fixture(()=>{},undefined,async()=>{throw Object.assign(Error('Unverified financial fields'),{status:422});});f.setRead({groups:[{id:G,name:'Earlier trip',version:1,members:[{id:I,profileId:B,handle:'kabir',displayName:'Kabir Das'}],invites:[]}],invitations:[]});await f.screen.refresh();
+ f.lookupGate(()=>Response.json({person:f.calls.at(-1).handle==='kabir'?{id:B,handle:'kabir',displayName:'Kabir Das'}:{id:I,handle:'nisha',displayName:'Nisha'}}));
+ f.screen.offerVoice("Create a group named Bay between me, kabir and Nisha and I've added an expense named cab for 1000s");await tick();await tick();
+ assert.deepEqual(f.calls.filter(c=>c.action==='lookup').map(c=>c.handle),['kabir','nisha']);assert.match(f.$('sharedSelectedPeople').children.map(n=>n.children.map(c=>c.textContent).join(' ')).join(' '),/kabir.*@kabir/);
+ assert.match(f.$('sharedLookupStatus').textContent,/Is @nisha the right account for Nisha/);assert.equal(f.$('sharedUsername').value,'@nisha');assert.equal(f.writes.length,0);
+ descendants(f.$('sharedLookupResult')).find(e=>e.textContent==='Link @nisha to Nisha').onclick();assert.equal(f.$('sharedSelectedPeople').children.length,2);assert.equal(f.writes.length,0);assert.equal(f.$('sharedUsername').value,'');f.screen.dispose();
+});
+
+test('automatic spoken lookup failures, changed words and closed dialogs never link a stale account',async()=>{
+ const f=await fixture(()=>{});let reply;f.lookupGate(()=>new Promise(resolve=>{reply=resolve;}));f.screen.offerVoice('Create a group named Bay with Nisha');await tick();assert.equal(f.calls.filter(c=>c.action==='lookup').length,1);
+ f.$('sharedVoiceWords').value='Create a group named Bay with Farah';f.$('sharedVoiceWords').oninput();reply(Response.json({person:{id:B,handle:'nisha'}}));await tick();assert.equal(f.$('sharedSelectedPeople').children.length,0);assert.equal(f.writes.length,0);
+ f.$('sharedGroupDialog').close();f.screen.dispose();
+ const g=await fixture(()=>{});g.screen.offerVoice('Create a group named Bay with Nisha');await tick();assert.match(g.$('sharedLookupStatus').textContent,/Could not verify @nisha/);assert.equal(g.$('sharedUsername').value,'@nisha');assert.equal(g.writes.length,0);g.screen.dispose();
+});
+
+test('an explicit handle later in the member list never gets assigned to the earlier spoken name',async()=>{
+ const f=await fixture(()=>{});f.screen.offerVoice('Create a group named Bay with Nisha and @kabir');await tick();await tick();const labels=f.$('sharedSelectedPeople').children.flatMap(n=>n.children.map(c=>c.textContent)).join(' ');assert.match(labels,/@kabir.*@kabir/);assert.doesNotMatch(labels,/Nisha.*@kabir/);assert.match(f.$('sharedLookupStatus').textContent,/Nisha|nisha/);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+
+
+test('duplicate spoken labels and ambiguous known names never silently choose one account',async()=>{
+ let models=0;const f=await fixture(()=>{},undefined,async()=>{models++;return {result:{kind:'unknown'}};});f.screen.offerVoice('Create a group named Bay with kabir and kabir');await tick();assert.match(f.$('sharedGroupError').textContent,/name was repeated/);assert.equal(models,0);assert.equal(f.calls.filter(c=>c.action==='lookup').length,0);await f.submit();assert.equal(f.writes.length,0);f.screen.dispose();
+ const g=await fixture(()=>{});g.setRead({groups:[{id:G,name:'Earlier',members:[{profileId:B,handle:'kabir',displayName:'Kabir Das'},{profileId:I,handle:'other_kabir',displayName:'Kabir Das'}],invites:[]}],invitations:[]});await g.screen.refresh();g.screen.offerVoice('Create a group named Bay with Kabir Das');await tick();assert.match(g.$('sharedLookupStatus').textContent,/Which account/);assert.equal(g.calls.filter(c=>c.action==='lookup').length,0);
+ descendants(g.$('sharedLookupResult')).find(n=>n.textContent==='Use @kabir for Kabir Das').onclick();await tick();assert.equal(g.$('sharedSelectedPeople').children.length,1);assert.equal(g.writes.length,0);g.screen.dispose();
+});
+
+test('known handle revalidation refuses a different profile and unfamiliar suggestions remain rejectable',async()=>{
+ const f=await fixture(()=>{});f.setRead({groups:[{id:G,name:'Earlier',members:[{profileId:B,handle:'kabir'}],invites:[]}],invitations:[]});await f.screen.refresh();f.lookupGate(()=>Response.json({person:{id:I,handle:'kabir'}}));f.screen.offerVoice('Create a group named Bay with kabir');await tick();assert.equal(f.$('sharedSelectedPeople').children.length,0);assert.match(f.$('sharedLookupStatus').textContent,/Could not verify/);f.screen.dispose();
+ const g=await fixture(()=>{});g.lookupGate(()=>Response.json({person:{id:I,handle:'nisha'}}));g.screen.offerVoice('Create a group named Bay with Nisha');await tick();descendants(g.$('sharedLookupResult')).find(n=>n.textContent==='Use a different username').onclick();assert.equal(g.$('sharedUsername').value,'');assert.equal(g.$('sharedLookupResult').children.length,0);assert.match(g.$('sharedLookupStatus').textContent,/exact @username for Nisha/);assert.equal(g.writes.length,0);g.screen.dispose();
+});
+
+test('model augmentation reuses a verified explicit lookup without another directory request',async()=>{
+ const text='Create a group named Bay with me and @kabir. I paid 300 for tea split equally between me and @kabir.';
+ const value={kind:'create_group',groupName:'Bay',memberNames:['me','@kabir'],speakerText:null,expenses:[{sourceText:text,amountText:'300',description:'tea',payerText:'me',participantTexts:['me','@kabir'],splitMethod:'equal',shares:null,dateText:null}]};
+ const f=await fixture(()=>{},undefined,async()=>({result:value}));f.screen.offerVoice(text);await tick();await tick();await tick();assert.equal(f.calls.filter(c=>c.action==='lookup').length,1);assert.equal(f.$('sharedSelectedPeople').children.length,1);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+
+
+test('a model cannot add a purpose word as an extra member to an explicitly parsed group',async()=>{
+ const text='Create a group named Bay with me and kabir. I paid 300 for cab split equally between me and kabir.';
+ const value={kind:'create_group',groupName:'Bay',memberNames:['me','kabir','cab'],speakerText:null,expenses:[{sourceText:text,amountText:'300',description:'cab',payerText:'me',participantTexts:['me','kabir'],splitMethod:'equal',shares:null,dateText:null}]};
+ const f=await fixture(()=>{},undefined,async()=>({result:value}));f.screen.offerVoice(text);await tick();await tick();assert.deepEqual(f.calls.filter(c=>c.action==='lookup').map(c=>c.handle),['kabir']);assert.doesNotMatch(f.$('sharedReviewStatus').textContent,/cab/);assert.equal(f.writes.length,0);f.screen.dispose();
+});
