@@ -1309,3 +1309,7 @@ Reproduced a Home voice command falling through to the existing ledger chooser b
 ## 13 December 2026 · Corrected member names in an expense review
 
 Replayed the screenshot's standalone Hindi cab narration. Its amount and purpose previously remained empty, hiding the spoken names from the matching controls. The parser now retains the ₹1,000 cab and the contradictory head count. Name matching appears before the expense fields. An explicit match such as Hemang → @finale_work supplies a review-local name in the payer choices, participant labels and summaries. Structured drafts retain this choice when reopened. Adding an unknown person exposes an invitation action for the current group and keeps the expense draft before opening the invitation review. Membership and financial writes continue to require their existing confirmations.
+
+## 13 December 2026 · Roman Hinglish transcript display
+
+Mixed Hindi and English speech now displays in Roman Hinglish in the captured words and editable group/expense reviews. English words and literal @usernames retain their spelling. Typed Hindi can retain Devanagari. The review keeps the source representation for account matching and parsing, and maps unchanged displayed words back to it when the user changes another name or amount. A regression edits a name and ₹1,000 to ₹1,200 through the actual review controls and verifies that confirmation remains gated.

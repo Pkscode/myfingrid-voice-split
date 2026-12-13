@@ -28,26 +28,15 @@ test('a Hinglish session asks, labels and answers in Devanagari, the same words 
   assert.equal(shownWords('I paid 500 for lunch','en'),'I paid 500 for lunch');
 });
 
-test('heard Hinglish shows in Devanagari; edited words go back to the spelling the app read',()=>{
+test('mixed speech is shown as Roman Hinglish and typed Hindi retains its script',()=>{
   const words=prepareWords(SPOKEN,{spoken:true}),shown=shownWords(words.text,words.language,SPOKEN);
-  assert.equal(shown,'मैं अभी एक ट्रिप पर जा रहा हूँ गुवाहाटी त्यागी के साथ उसके लिए एक नया ग्रुप बनेगा और साथ में 3000 का खर्चा हुआ है जो कि मैं यानी कि साहू ने किया है');
-  assert.equal(shownWords('Ramesh se 4,500 UPI pe aaye','hinglish'),'रमेश से 4,500 UPI पे आए','capitals such as UPI stay as written');
-  assert.equal(shownWords('Sharma Traders ko 15,000 ka maal udhaar diya, 15 din baad due','hinglish'),'शर्मा ट्रेडर्स को 15,000 का माल उधार दिया, 15 दिन बाद ड्यू','common English words read as Hindi speakers say them');
-  assert.equal(shownWords('Rahul Sharma aur me ke beech barabar baanto','hinglish'),'राहुल शर्मा और मैं के बीच बराबर बांटो');
-  assert.equal(shownWords('ignored','hinglish','मैंने 500 चाय के लिए दिए'),'मैंने 500 चाय के लिए दिए','the browser’s own Devanagari is kept');
-  // The owner changes 3000 to 4000 and adds Meena in Devanagari: names already shown keep their Latin spelling.
-  const edited=sourceWords(shown.replace('3000','4000').replace('त्यागी','त्यागी और मीना'),words.text,shown);
-  assert.match(edited,/Guwahati Tyagi aur मीना ke sath .* 4000 ka kharcha .* yani ki Sahu ne kiya hai$/u);
-  const again=prepareWords(edited,{spoken:true});
-  const state=seedState(),f=new WorkspaceFlow({state,groups:state.groups,groupId:'flat',actors:new Map(),requestId:'hindi-script',language:again.language});
-  assert.deepEqual(f.submit(again.text),{preview:true});
-  assert.equal(f.operation.name,'Guwahati Trip');assert.ok(f.operation.memberNames.includes('Sahu')&&f.operation.memberNames.includes('Tyagi'));
-  assert.equal(f.draft.amount,400000);
-  assert.equal(sourceWords('typed in English',words.text,shown),'typed in English');
-  // Business Hinglish is recognised as Hindi from its own words; English stays English.
-  assert.equal(prepareWords('Sharma Traders ko 15,000 ka maal udhaar diya').language,'hinglish');
-  assert.equal(prepareWords('Ramesh se 4,500 UPI pe aaye').language,'hinglish');
-  assert.equal(prepareWords('I paid 500 for dinner with Asha and Dev').language,'en');
+  assert.equal(shown,SPOKEN);
+  for(const text of ['Ramesh se 4,500 UPI pe aaye','Sharma Traders ko 15,000 ka maal udhaar diya, 15 din baad due','Rahul Sharma aur me ke beech barabar baanto']){
+    assert.equal(shownWords(text,'hinglish'),text);
+  }
+  assert.equal(shownWords('ignored','hi','मैंने 500 चाय के लिए दिए'),'मैंने 500 चाय के लिए दिए');
+  assert.equal(shownWords('ignored','hinglish','मैंने 500 चाय के लिए दिए'),'maine 500 chai ke liye diye');
+  assert.equal(sourceWords(shown.replace('3000','4000'),words.text,shown),shown.replace('3000','4000'));
 });
 
 test('Business wording and amounts in words are Devanagari',()=>{

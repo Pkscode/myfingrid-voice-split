@@ -101,3 +101,5 @@ The Bangalore trip regression uses the owner's mixed-script words through the ac
 ### Corrected names and additional people
 
 The screenshot cab command opens named account matches above the expense fields and retains ₹1,000. After explicitly linking Hemang to a joined account, the payer selector and participant labels show that review name beside the account's exact handle. The test edits the spelling again and verifies the updated label and retained draft. Another regression adds Shaurya to the words and verifies that the invitation action targets the existing group, keeps the expense draft and issues zero writes before confirmation.
+
+Mixed speech presentation now uses Roman Hinglish. The edited-word regression checks a screenshot-style cab command, alters the displayed name and amount, updates the review and verifies both changes without financial writes. Romanization is deterministic and names remain editable before account matching.
