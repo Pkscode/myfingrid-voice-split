@@ -128,7 +128,7 @@ Publishable browser settings come from [cloud-config.js](../public/cloud-config.
 | `npm start` / `npm run dev` | Serve `public/` locally, optionally with `.env.local`; dev watches server changes. |
 | `npm run check` | [scripts/check.mjs](../scripts/check.mjs): JavaScript syntax checks. |
 | `npm test` | Node tests in [test/](../test/); no real microphone/model accuracy is implied. |
-| `npm run build` | [scripts/build.mjs](../scripts/build.mjs): copy app to `dist/`, bundle Supabase, copy QR/pdf.js assets and licenses, generate public configuration, scan for server secrets. |
+| `npm run build` | [scripts/build.mjs](../scripts/build.mjs): copy app to `dist/`, bundle Supabase, copy QR/pdf.js assets and licenses, generate public configuration, join the app’s own modules into one minified `dist/app.js` (Supabase, QR and pdf.js stay separate), scan for server secrets. `npm start` serves the separate source modules. |
 | `npm run test:cloud` | [scripts/verify-cloud.mjs](../scripts/verify-cloud.mjs): separate configured cloud verification. |
 | [Dockerfile](../Dockerfile), [docker-compose.yml](../docker-compose.yml) | Key-free container startup and loopback port 8080. |
 | [vercel.json](../vercel.json) | Static output, API runtimes/region, headers and build checks. |
