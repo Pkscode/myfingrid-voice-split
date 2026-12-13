@@ -10,6 +10,16 @@ const jwt=(claims={})=>{const parts=[{alg:'RS256',kid:'fixture',typ:'JWT'},{sub:
 const request=(body=null,overrides={})=>new Request(ORIGIN+'/api/personal-groups',{method:body?'POST':'GET',headers:{Authorization:'Bearer '+jwt(),Origin:ORIGIN,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),...overrides});
 const options=database=>({env,now:NOW,fetcher:async()=>Response.json({keys:[jwk]}),database,logger:()=>{}});
 const R='11111111-1111-4111-8111-111111111111',P='22222222-2222-4222-8222-222222222222';
+test('recipient recording derives its actor from Clerk and refuses forged fields',async()=>{
+  const calls=[],db={personalGroups:async(...args)=>{calls.push(args);return {groupId:R};}};
+  const cmd={action:'recordReceipt',groupId:R,version:3,fromId:P,amount:5025,requestId:crypto.randomUUID()};
+  assert.equal((await handlePersonalGroups(request(cmd),options(db))).status,200);
+  assert.deepEqual(calls,[['user_FictionalShared',cmd]]);
+  for(const body of [{...cmd,toId:R},{...cmd,actorId:P},{...cmd,amount:0},{...cmd,amount:1.1}]){
+    assert.equal((await handlePersonalGroups(request(body),options(db))).status,400);
+  }
+  assert.equal(calls.length,1);
+});
 test('shared endpoint verifies Clerk and supplies its actor, never a browser persona',async()=>{
   const calls=[],logs=[],db={personalGroups:async(...args)=>{calls.push(args);return {groups:[],invitations:[]};}};
   const response=await handlePersonalGroups(request(),{...options(db),logger:r=>logs.push(r)});
@@ -37,7 +47,7 @@ test('cross-origin, missing/forged credentials, malformed requests and missing s
   assert.equal((await handlePersonalGroups(request(),options(null))).status,503);
 });
 test('known storage failures are safe, actionable and do not expose SQL or private details',async()=>{
-  for(const [code,status] of [['42501',403],['40001',409],['23505',409],['54000',429],['PGRST202',503],['P0002',404]]){
+  for(const [code,status] of [['42501',403],['PVP01',409],['40001',409],['23505',409],['54000',429],['PGRST202',503],['P0002',404]]){
     const db={personalGroups:async()=>{throw Object.assign(Error('private SQL and names'),{code,status:502});}};
     const response=await handlePersonalGroups(request(),options(db));assert.equal(response.status,status);assert.ok(!(await response.text()).includes('private SQL'));
   }
