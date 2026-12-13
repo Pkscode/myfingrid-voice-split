@@ -31,6 +31,18 @@ if(clerkKey){
   if(!/^pk_(?:test|live)_[A-Za-z0-9+/=_-]+$/.test(clerkKey))throw Error('CLERK_PUBLISHABLE_KEY must be a Clerk publishable key (pk_test_ or pk_live_). Secret keys are forbidden in the browser build.');
   await writeFile(new URL('auth-config.js',output),`export default ${JSON.stringify({publishableKey:clerkKey})};\n`);
 }
+// Exercise the actual review UI on a phone without connecting a preview to live accounts.
+if(process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='fix/hindi-group-expense-review'){
+  const form=await readFile(new URL('./preview/hindi-form.html',import.meta.url),'utf8');
+  const original=await readFile(new URL('index.html',output),'utf8');
+  const page=original.replace('src="/app.js"','src="/hindi-review.js"')
+    .replace('</head>','<meta name="robots" content="noindex"><link rel="stylesheet" href="/hindi-review.css"></head>')
+    .replace('<a id="skipLink"',form+'<a id="skipLink"')
+    .replace('Invite by @username</label>','Invite by test @username (@shaurya or @piyush)</label>');
+  await writeFile(new URL('hindi-review.html',output),page);
+  await cp(new URL('./preview/hindi-review.js',import.meta.url),new URL('hindi-review.js',output));
+  await cp(new URL('./preview/hindi-review.css',import.meta.url),new URL('hindi-review.css',output));
+}
 // Server secrets must never reach the static build (plan section 11): their values, or anything shaped like a secret key.
 const secrets=['SUPABASE_SERVICE_ROLE_KEY','MOCK_WEBHOOK_SECRET','GROQ_API_KEY','CRON_SECRET','CLERK_SECRET_KEY','UPI_ENCRYPTION_KEY'].map(name=>process.env[name]).filter(value=>value&&value.length>=8);
 for(const file of await readdir(output,{recursive:true})){
