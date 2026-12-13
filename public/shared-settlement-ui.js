@@ -84,13 +84,33 @@ export function createSettlementControls({doc,client,body,status,active,button,e
     }
     select.onchange=match;amount.oninput=match;match();
   }
+  function received(m,transfer){
+    const me=m.group.members.find(p=>p.profileId===m.owner);
+    if(!me||me.id!==transfer.toId||m.group.members.some(p=>p.pending&&(p.id===transfer.fromId||p.id===transfer.toId)))return false;
+    hideQr();m.payment=true;body.replaceChildren();status.textContent='';
+    const payer=m.group.members.find(p=>p.id===transfer.fromId);
+    body.append(el('h3','Record payment from @'+payer.handle));
+    const label=el('label','Amount received (₹)'),input=el('input');input.inputMode='decimal';input.value=String(transfer.amount/100);label.append(input);body.append(label);
+    body.append(el('p','Confirm only money you have already received. This updates both balances immediately.'));
+    let requestId=uuid(),submitted=null;
+    input.oninput=()=>{if(submitted)return;requestId=uuid();status.textContent='';};
+    body.append(button('Confirm received',async()=>{
+      if(!active(m)||m.saving)return;
+      try{
+        if(!submitted){const amount=parseMoney(input.value);if(amount<=0||amount>transfer.amount)throw Error('Enter an amount within the outstanding balance.');
+          submitted={action:'recordReceipt',groupId:m.group.id,version:m.group.version,fromId:payer.id,amount,requestId};}
+        input.disabled=true;await write(m,submitted);
+      }catch(err){if(!active(m))return;status.textContent=err.message;if(err.status&&err.status<500){submitted=null;requestId=uuid();input.disabled=false;}}
+    },true),button('Back to balances',()=>{if(!submitted){m.payment=false;void load(m);}else status.textContent='Retry confirmation first to check the previous payment result.';}));
+    return true;
+  }
   async function write(m,cmd){
     if(!active(m)||m.saving)return;
     lock(m,true);
     try{await client.call(cmd);if(!active(m))return;hideQr();m.payment=false;
       const refreshed=await load(m);
       if(active(m)){
-        const saved=cmd.action==='reportPayment'?'Reported. Waiting for the recipient.':cmd.action==='shareQr'?'QR preference saved.':'Payment status saved.';
+        const saved=cmd.action==='recordReceipt'?'Payment received and recorded.':cmd.action==='reportPayment'?'Reported. Waiting for the recipient.':cmd.action==='shareQr'?'QR preference saved.':'Payment status saved.';
         status.textContent=saved+(refreshed?'':' Latest balances could not load. Tap Retry to refresh.');
         void onSaved?.();
       }
@@ -101,7 +121,9 @@ export function createSettlementControls({doc,client,body,status,active,button,e
     const handle=id=>{const p=m.group.members.find(p=>p.id===id);return '@'+p.handle+(p.pending?' (provisional)':'');};
     for(const t of transfers){const line=el('p',handle(t.fromId)+' owes '+handle(t.toId)+' '+money(t.amount));line.className='ledger-transfer';body.append(line);
       if(m.group.members.some(p=>p.pending&&(p.id===t.fromId||p.id===t.toId))){body.append(el('p','Payment confirmation becomes available after both people join.'));continue;}
-      if(t.fromId===me&&!m.settlements.some(p=>p.status==='pending'&&p.fromId===me&&p.toId===t.toId))body.append(button('Settle '+money(t.amount),()=>pay(m,t),true));}
+      const pending=m.settlements.some(p=>p.status==='pending'&&p.fromId===t.fromId&&p.toId===t.toId);
+      if(t.fromId===me&&!pending)body.append(button('Settle '+money(t.amount),()=>pay(m,t),true));
+      if(t.toId===me&&!pending)body.append(button('Record received '+money(t.amount),()=>received(m,t),true));}
     for(const r of m.settlements){
       const line=el('p',handle(r.fromId)+' → '+handle(r.toId)+' · '+money(r.amount)+' · '+r.status);line.className='ledger-record '+r.status;body.append(line);
       if(r.status!=='pending')continue;
@@ -113,5 +135,5 @@ export function createSettlementControls({doc,client,body,status,active,button,e
     const cmd={action:'shareQr',groupId:m.group.id,version:m.group.version,enabled:!m.shareQr,requestId:uuid()};
     const share=button(m.shareQr?'Stop sharing my payment QR':'Allow people who owe me to see my UPI ID and QR',()=>write(m,cmd).catch(err=>{if(active(m))status.textContent=err.message;}));share.className='button ledger-quiet';body.append(share);
   }
-  return {render,pay,reviewReceipt,hideQr};
+  return {render,pay,received,reviewReceipt,hideQr};
 }

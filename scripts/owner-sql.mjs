@@ -40,8 +40,9 @@ export const LATER = [
   ['20261213071718_personal_group_visibility', `not ${proc('personal_group_manage', 'public')}`],
   ['20261213072822_personal_group_visibility_compatibility', `not exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='personal_group_manage' and pg_get_functiondef(p.oid) like '%to_regprocedure%')`],
   ['20261213074101_provisional_personal_participants', `to_regclass('private.personal_group_guests') is null`],
+  ['20261213090000_recipient_recorded_payments', `not ${proc('personal_received_payment_request', 'public')}`],
 ];
-const TESTS = ['khata_rls', 'guest_ledger_history', 'profiles', 'profile_upi', 'merchant_accounts', 'merchant_staff', 'personal_groups', 'shared_finance', 'voice_attempts', 'shared_invoices', 'group_visibility', 'provisional_participants'];
+const TESTS = ['khata_rls', 'guest_ledger_history', 'profiles', 'profile_upi', 'merchant_accounts', 'merchant_staff', 'personal_groups', 'shared_finance', 'voice_attempts', 'shared_invoices', 'group_visibility', 'provisional_participants', 'recipient_payments'];
 
 // Each migration body runs through execute only when its missing condition holds, and is listed in a temp table.
 const guarded = (list, table, tag) => list.map(([name, missing], index) => {

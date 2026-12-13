@@ -159,7 +159,7 @@ function renderLists() {
     const balance=element('span','',`directory-balance ${view?.tone??'settled'}`);
     balance.append(element('small',view?.label??'choose member'),element('strong',view?.amount??'View group'));
     card.append(element('span',group.name[0],'directory-icon'),label,balance);
-    card.addEventListener('click',()=>{showView('groups');render(group);});$('groupCards').append(card);
+    card.addEventListener('click',()=>{$('aboutDialog').close();showView('groups');render(group);});$('groupCards').append(card);
   }
   if(!state.expenses.length)$('activityList').append(element('p','No activity yet. Add an expense to get started.','list-note'));
   for (const expense of [...state.expenses].reverse()) {
@@ -287,7 +287,7 @@ function hearingNames(){
 }
 const voiceTrace=createVoiceTrace({getAccount:()=>account,getOwner:()=>profile?.id,
   enabled:()=>appMode!=='khata'&&Boolean(account?.signedIn),
-  onStatus:message=>{$('voiceTraceStatus').textContent=message;}});
+});
 window.addEventListener('error',event=>voiceTrace.record('client_error',{message:String(event.message||'Client error').slice(0,240)}));
 window.addEventListener('unhandledrejection',event=>voiceTrace.record('client_error',{message:String(event.reason?.message||'Uncaught client error').slice(0,240)}));
 window.addEventListener('online',()=>void voiceTrace.flush());
@@ -834,6 +834,7 @@ $('newGroupMembers').addEventListener('paste',event=>{
   input.setRangeText(text.replace(/[\r\n]+/gu,','),input.selectionStart,input.selectionEnd,'end');collectGroupMembers();
 });
 $('createLocalGroup').onclick=event=>{
+  $('aboutDialog').close();
   groupRequest=crypto.randomUUID();groupRaw=snapshot.raw;groupMembers=[];$('createGroupForm').reset();renderGroupMembers();$('groupError').textContent='';openDialog($('groupDialog'),event);
 };
 $('createGroupForm').onsubmit=async event=>{

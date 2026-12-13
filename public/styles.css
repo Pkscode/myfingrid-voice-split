@@ -756,3 +756,15 @@ form .payment-amount button { flex-shrink: 0; }
 
 /* Frozen Business screens stay unavailable, including remembered mode and dialog styles. */
 [data-paused-business] { display: none !important; }
+
+/* A short introduction and an intentionally compact About popup on phone and desktop. */
+.workspace-intro { margin: -4px 0 20px; }
+.workspace-intro > p { color: var(--muted); margin: 0 0 12px; }
+.workspace-intro ol { padding-left: 24px; color: var(--muted); line-height: 1.6; }
+body[data-view=activity] .workspace-intro, body[data-group-open=true] .workspace-intro { display: none; }
+#aboutDialog.about-popup { width: calc(100% - 32px); max-width: 460px; max-height: min(80dvh, 620px); margin: auto; border-radius: 22px; padding: 22px; }
+#aboutDialog .dialog-heading h2 { font-size: 25px; }
+#aboutDialog > details { border-top: 1px solid var(--rule); padding: 12px 0; }
+#aboutDialog summary { cursor: pointer; font-weight: 600; }
+#aboutDialog > p { margin: 12px 0; }
+#aboutDialog .local-groups { margin-top: 8px; }
