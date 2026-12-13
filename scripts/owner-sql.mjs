@@ -38,7 +38,7 @@ export const LATER = [
   ['20261212090000_personal_account_overview', `not ${proc('personal_account_overview', 'public')}`],
   ['20261213060000_personal_voice_attempts', `not ${proc('personal_voice_events', 'public')}`],
 ];
-const TESTS = ['khata_rls', 'guest_ledger_history', 'profiles', 'profile_upi', 'merchant_accounts', 'merchant_staff', 'personal_groups', 'shared_finance', 'voice_attempts'];
+const TESTS = ['khata_rls', 'guest_ledger_history', 'profiles', 'profile_upi', 'merchant_accounts', 'merchant_staff', 'personal_groups', 'shared_finance', 'voice_attempts', 'shared_invoices'];
 
 // Each migration body runs through execute only when its missing condition holds, and is listed in a temp table.
 const guarded = (list, table, tag) => list.map(([name, missing], index) => {

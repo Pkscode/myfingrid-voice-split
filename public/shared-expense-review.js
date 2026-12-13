@@ -1,3 +1,4 @@
+import {receiptMatches} from './receipt-split.js';
 import {personalCorrectionWords,purposeAliases} from './personal-correction-words.js';
 import {balances, canonicalJson, money, today, validateDraft} from './domain.js';
 import {numericAmounts,parseMoney} from './numbers.js';
@@ -23,6 +24,11 @@ export function editedSharedWords(value,representation){
 export const personLabel = person => (person.displayName ? person.displayName + ' · ' : '') + '@' + person.handle + (person.pending ? ' (invited)' : '');
 export const mapSplit = (split, convert) => split ? {...split, entries: split.entries.map(entry => ({...entry, memberId: convert(entry.memberId)}))} : null;
 
+export function mapReceipt(receipt,convert){
+  if(!receipt)return undefined;
+  return {...receipt,items:receipt.items.map(item=>({...item,people:item.people.map(convert),...(item.split?{split:mapSplit(item.split,convert)}:{})})),...(receipt.allocation?{allocation:mapSplit(receipt.allocation,convert)}:{})};
+}
+
 export function itemFromRow(row, group) {
   if (row.reviewConflicts?.length) throw Error('Your edits and the new words differ. Choose which '+row.reviewConflicts[0].label+' to use.');
   if (row.needsClarification) throw Error(row.needsClarification);
@@ -37,8 +43,10 @@ export function itemFromRow(row, group) {
   const split = mapSplit(row.split, member);
   const item = {description: row.description.trim(), amount: parseMoney(row.amountText), paidById: member(row.payer),
     participants: row.participants.map(member), date: row.date, ...(split ? {split} : {}),
+    ...(row.receipt?{receipt:mapReceipt(row.receipt,member)}:{}),
     ...(row.editId ? {editId: row.editId, baseVersion: row.baseVersion} : {})};
-  validateDraft({...item, groupId: group.id}, [group]);
+  const shares=validateDraft({...item, groupId: group.id}, [group]);
+  if(item.receipt&&!receiptMatches({...item,shares},group.members.map(p=>p.id)))throw Error('Invoice details changed. Reopen the invoice to reconcile its lines and split.');
   return item;
 }
 

@@ -1,8 +1,9 @@
+import {speechVocabulary} from './speech-vocabulary.js';
 import { serviceAvailability } from './service-availability.js';
 import { createSpeech } from './speech.js';
 const MAX_BYTES = 2_000_000;
 // One completed recording -> words -> existing editable review. This module has no persistence or confirmation API.
-export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host.fetch(...args), getToken = async () => null, traceHeaders = async()=>({}), onDiagnostic=()=>{}, consent = () => host.confirm('Send this microphone recording to Groq for English, Hindi or Hinglish transcription? Processing may occur outside India. This app does not store the recording.') } = {}) {
+export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host.fetch(...args), getToken = async () => null, traceHeaders = async()=>({}), getVocabulary=()=>[],onDiagnostic=()=>{}, consent = () => host.confirm('Send this microphone recording to Groq for English, Hindi or Hinglish transcription? Processing may occur outside India. This app does not store the recording.') } = {}) {
   const diagnostic=(stage,data)=>{try{onDiagnostic(stage,data);}catch{/* Diagnostics never interrupt recording. */}};
   const fallback = createSpeech(host, callbacks);
   let generation = 0, active = null, allowed = false, selecting = false;
@@ -32,7 +33,7 @@ export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host
       const extraHeaders=await traceHeaders().catch(()=>({}));
       diagnostic('transcription_upload',{bytes:bytes.length,mime:turn.type});
       if (active !== turn) return;
-      const response = await fetcher('/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'application/json', ...extraHeaders, ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ audio: host.btoa(binary), type: turn.type }), signal: turn.controller.signal });
+      const response = await fetcher('/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'application/json', ...extraHeaders, ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ audio: host.btoa(binary), type: turn.type,...(turn.terms?.length?{terms:turn.terms}:{}) }), signal: turn.controller.signal });
       diagnostic('transcription_response',{status:response.status,requestId:response.headers?.get?.('X-Request-ID')||''});
       if (response.status === 401) throw Error('The voice session expired. Reconnect and try a new recording, or type instead.');
       const body = await response.json().catch(() => ({}));
@@ -72,7 +73,8 @@ export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host
     selecting = false;
     if (!host.MediaRecorder || !host.navigator?.mediaDevices?.getUserMedia) { callbacks.onState('idle'); callbacks.onError('Audio recording is unavailable in this browser. Use HTTPS, type or use keyboard dictation.'); return; }
     if (!allowed) { if (!consent()) { callbacks.onState('idle'); callbacks.onError('Recording cancelled. You can type instead.'); return; } allowed = true; }
-    const turn = { context, controller: new AbortController(), chunks: [], size: 0 }; active = turn;
+    let terms=[];try{terms=speechVocabulary(getVocabulary());}catch{/* Spelling hints are optional. */}
+    const turn = { context,terms, controller: new AbortController(), chunks: [], size: 0 }; active = turn;
     turn.timer = host.setTimeout(() => fail(turn, 'Microphone did not start. Check permission and retry, or type instead.'), 15000);
     try {
       const stream = await host.navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true }, video: false });

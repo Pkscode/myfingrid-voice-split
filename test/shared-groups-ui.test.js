@@ -348,3 +348,27 @@ test('the Pondicherry narration opens creation and retains the expense while ask
  await f.submit();assert.deepEqual(f.writes,[]);
  f.screen.dispose();
 });
+
+test('unclear group narration asks about new-group intent before any invitation or financial write',async()=>{
+ const f=await fixture(()=>{});f.setRead({groups:[{id:G,name:'Existing trip',version:1,members:[{id:I,profileId:A,handle:'asha'}],invites:[]}],invitations:[]});await f.screen.refresh();
+ const words='मैं एक ड्रिप पर जा रहा हूँ जो क्रुप को नाम होगा केरल उस क्रुप में लोग होंगे कबीर और मैं और मैंने हजारों पर खर्चे हैं कैब राइड के लिए जो समय स्प्लिट होगा';
+ assert.equal(f.screen.offerVoice(words),true);await tick();await tick();assert.equal(f.$('sharedGroupDialog').open,true);assert.equal(f.$('sharedLedgerDialog').open,false);assert.equal(f.$('confirmSharedIntent').hidden,false);assert.match(f.$('sharedGroupError').textContent,/new group/);
+ await f.submit();assert.equal(f.writes.length,0);assert.match(f.$('sharedGroupError').textContent,/Confirm whether/);
+ f.$('confirmSharedIntent').onclick();assert.equal(f.$('confirmSharedIntent').hidden,true);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+
+test('English group-plus-expense edits replace the group review and preserve its unsaved bill',async()=>{
+ const cache=new Map(),f=await fixture(()=>{}, {getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)});
+ f.screen.offerVoice('Create a group named Ooty and create a shared expense between Asha, Kabir. Asha has made an expense of 1200 rupees on train tickets.');await tick();
+ assert.equal(f.$('sharedGroupName').value,'Ooty');assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/train tickets.*₹1200.*Paid by Asha/);assert.equal(f.writes.length,0);
+ f.$('sharedVoiceWords').value='Create a group named Mysore and create a shared expense between me, Kabir. I have made an expense of 1400 rupees on hotel.';f.$('sharedVoiceWords').oninput();f.$('sharedVoiceForm').onsubmit(event);await tick();
+ assert.equal(f.$('sharedGroupName').value,'Mysore');assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/hotel.*₹1400.*Paid by you/);assert.doesNotMatch(f.$('sharedReviewStatus').textContent,/Asha/);
+ f.$('sharedUsername').value='kabir';f.$('lookupSharedUsername').onclick();await tick();descendants(f.$('sharedLookupResult')).find(e=>e.textContent==='Link @kabir to Kabir').onclick();await f.submit();
+ assert.equal(f.writes[0].name,'Mysore');assert.equal(f.writes[0].invitees.length,1);const row=JSON.parse(cache.get('voicesplit:shared-review:'+A+':'+G)).rows[0];assert.equal(row.amountText,'1400');assert.equal(row.payer,A);assert.equal(row.mustReview,true);f.screen.dispose();
+});
+test('explicitly linking a spoken name to the creator records self without inviting them',async()=>{
+ const cache=new Map(),f=await fixture(()=>{}, {getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)});
+ f.screen.offerVoice('Create a group named Ooty and create a shared expense between Asha, Kabir. Asha has made an expense of 1200 rupees on train tickets.');await tick();
+ for(const [name,id,handle] of [['Asha',A,'asha'],['Kabir',B,'kabir']]){f.lookupGate(()=>Response.json({person:{id,handle}}));f.$('sharedUsername').value=handle;f.$('lookupSharedUsername').onclick();await tick();descendants(f.$('sharedLookupResult')).find(e=>e.textContent==='Link @'+handle+' to '+name).onclick();}
+ await f.submit();assert.deepEqual(f.writes[0].invitees.map(p=>p.id),[B]);const row=JSON.parse(cache.get('voicesplit:shared-review:'+A+':'+G)).rows[0];assert.equal(row.payer,A);assert.deepEqual(row.participants,[A,B]);f.screen.dispose();
+});

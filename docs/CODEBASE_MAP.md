@@ -1,6 +1,6 @@
 # Codebase map
 
-Updated: 13 December 2026. Source baseline: `bf1ac2b` on `origin/main`, plus `fix/personal-voice-traces`.
+Updated: 13 December 2026. Source baseline: `c07d664` on `origin/main`, plus `feat/personal-voice-invoice`.
 This maps the checked-out implementation, not the configuration or verification status of the live deployment.
 
 ## Start here
@@ -59,8 +59,8 @@ Personal state is stored under `myfingrid-voice-split:v1`. Schemas 1/2 remain re
 
 ### Itemized bills
 
-- [receipt-split.js](../public/receipt-split.js): item eligibility, scoped taxes/charges, exact allocation and printed-total reconciliation.
-- [receipt-review.js](../public/receipt-review.js), [receipt-words.js](../public/receipt-words.js): editable line review and deterministic corrections to people, diets and charges.
+- [receipt-split.js](../public/receipt-split.js): item eligibility, per-item and whole-bill equal/exact/percent/ratio/remainder allocation, scoped proportional charges, percentage recomputation and printed-total reconciliation. Explicitly empty consumers and OCR check flags block review.
+- [receipt-review.js](../public/receipt-review.js), [invoice-conversation.js](../public/invoice-conversation.js), [receipt-words.js](../public/receipt-words.js): atomic typed/spoken invoice turns, line corrections, duplicate-item clarification, diets and allocations. Manual edits retain their original line until finished or cancelled. Shared invoices require explicit participants and payer.
 - [meal-preferences.js](../public/meal-preferences.js): per-group drinks/diet settings, validated and saved only with confirmation.
 - [receipt-scan.js](../public/receipt-scan.js): resize/re-encode photos and request a reading; [receipt-pdf.js](../public/receipt-pdf.js): render only PDF page 1 locally using bundled pdf.js.
 - [lib/receipt-reader.js](../lib/receipt-reader.js): vision model/prompt and reading checks; [lib/receipt-endpoint.js](../lib/receipt-endpoint.js): image validation, shared guest quota and request boundary.
@@ -209,3 +209,14 @@ The unchanged independent suite is under test/fixtures/personal-audit. personal-
 - [voice-events-endpoint.js](../lib/voice-events-endpoint.js), [api adapter](../api/voice-events.js) and [server database adapter](../lib/supabase-server.js) verify the actor and enforce allowed metadata, batch size and transcript limits. The transcription endpoint independently verifies a supplied Clerk trace token before recording its server result. Browser guest authorization and existing speech quotas still apply to transcription.
 - [Personal diagnostics migration](../supabase/migrations/20261213060000_personal_voice_attempts.sql) creates private events and a service-only RPC. Direct anonymous/authenticated table and RPC access are revoked. Each actor reads their latest 150 events within seven days. New writes purge expired rows. The write cap is 2,500 events per actor per day with a transaction lock and idempotent event IDs.
 - [Diagnostic runbook](PERSONAL_VOICE_DIAGNOSTICS.md) explains timeline analysis, release order and limits. [Endpoint tests](../test/voice-events-endpoint.test.js), [client tests](../test/voice-trace.test.js), [SQL checks](../supabase/tests/voice_attempts.sql) and [Chrome fixture](../scripts/verify-finale-browser.mjs) cover the new path. A review delivery exception now surfaces an error after transcription instead of being swallowed after microphone cleanup.
+
+
+## Personal voice and shared invoices · 13 December 2026
+
+- [speech-vocabulary.js](../public/speech-vocabulary.js) bounds optional known-member and invoice-item spelling hints. `voice-speech.js` freezes them at capture start; `transcribe-endpoint.js` validates them and supplies a byte-bounded Whisper prompt. Audio and financial command history are not stored in this vocabulary. Whisper still uses automatic language detection.
+- `personal-group-words.js` / `shared-group-voice.js` retain named-trip stories even when the group noun was damaged. Unclear action intent needs a separate acknowledgment. English group-plus-expense narration and edited words retain literal people and costs; no account is inferred from a similar name. Explicitly linking a name to the signed-in creator records self and sends no self-invitation. Expense drafts wait for joined accounts and a valid split.
+- `app.js` / `shared-groups.js` / `shared-ledger-ui.js` open **Scan or read an invoice** in the chosen shared group. Its final review uses the same versioned, idempotent save. `mapReceipt` translates stable member/profile identifiers without losing invoice evidence. The invoice remains exact-split financial data plus canonical receipt metadata in the existing immutable JSONB entry; no migration is needed.
+- `personal-groups-endpoint.js` obtains authoritative joined members for receipt-bearing saves, recomputes shares, and rejects altered lines, totals or allocations. `shared_invoices.sql` and overlapping request checks exercise persistence and retries. Pending accounts cannot receive shares.
+- Model roles: `whisper-large-v3` transcribes before routing; `openai/gpt-oss-20b` interprets only through the existing legacy optional AI runner; `qwen/qwen3.8-27b` reads invoice images. Shared-group, shared-finance and invoice rule paths do **not** currently call the text interpreter. Changing its model does not repair a command intercepted by those paths. No model upgrade is claimed or included here.
+- [Model selection, routing and recovery review](GROQ_RELIABILITY_REVIEW.md) distinguishes current behavior from proposed shared AI coordination and unrun model benchmarks.
+- [Market cases and boundaries](PERSONAL_VOICE_MARKET_PLAN.md), `invoice-conversation.test.js`, `declared-group-story.test.js`, `shared-invoice.test.js`, `speech-vocabulary.test.js` and the Chrome rehearsal describe coverage. Real iPhone speech accuracy remains a separate measurement. One invoice editor draft lives in memory; after Check the split, normal shared-review recovery applies. Page reload before that handoff can lose editor work.

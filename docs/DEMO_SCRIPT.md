@@ -14,7 +14,7 @@ Use an empty shared group with three consenting test accounts. Before the demo, 
 
 A recipient who has opted into payment QR sharing can show the exact amount before a payment report. Keep payment details private when projecting the demo. Reporting and confirming a fictional practice payment needs no transfer.
 
-## Optional Business walkthrough
+## Historical Business walkthrough (frozen; excluded from the Personal rehearsal)
 
 Use a fictional shop with Sharma Traders owing ₹32,000. Say “Sharma ko 1000 ka payment link bhejo.” Check that the reviewed collection asks for ₹1,000. Choose **Create pay link**. A full simulated payment of that link leaves ₹31,000 outstanding. Say “Ramesh ne 2000 nahi diye” and show that it creates no receipt. “Kal ka hisaab” shows yesterday’s activity in Indian Standard Time and labels current outstanding separately.
 
@@ -27,3 +27,8 @@ Use a fictional shop with Sharma Traders owing ₹32,000. Say “Sharma ko 1000 
 ## Checks at the venue
 
 Give a first-time tester the two-bill scenario without prescribing their words. Time from the first tap to an accurate review, then repeat using manual entry. Record the device, language, elapsed seconds and fields corrected for both attempts. Physical iPhone Safari and desktop microphone results belong in the verification record after observation.
+
+
+## Personal invoice rehearsal
+
+Open **Scan or read an invoice** inside a three-member shared group. Read a fictional ₹500 paneer, ₹200 rice and 5% food GST, total ₹735. Allocate paneer 2:1 between two named members and rice equally between everyone. Check that item shares and GST reconcile exactly. Correct one line, show the mismatch with the unchanged printed total, then correct the total. **Check the split** prepares the shared review; **Good to go** is the only financial save. Reload the other account after confirmation. This script is a rehearsal, not evidence of a physical microphone pass.

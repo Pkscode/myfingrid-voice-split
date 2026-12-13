@@ -20,7 +20,8 @@ async function fixture({ signedIn = false, handle = null, enabled = true, site =
     async signOut() { if (failOut) throw Error('Sign out failed'); account.signedIn = false; },
   };
   const context = { $, account: null, profile: null, activeGroup: null, accountEnabled: enabled, signInSite: site, loadClerk: async () => {if(clerkWait)await clerkWait;return {addListener(listener){sessionListener=listener;}};}, createAccount: () => account,
-    document: { body:{dataset:{}},getElementById: $, addEventListener() {} }, createPaymentQr: () => ({ close() { calls.push('closeQr'); }, open() {} }),
+    document: { body:{dataset:{}},getElementById: $, addEventListener() {},querySelectorAll(){return [];} }, createPaymentQr: () => ({ close() { calls.push('closeQr'); }, open() {} }),
+    sharedInvoiceContext:{owner:'p1'},receiptReview:{clear(){calls.push('clearInvoice');}},openSharedInvoice(){},voiceTrace:{reset(){calls.push('clearVoiceTrace');}},groupVoice:{close(){}},aiRunner:{cancel(){}},pageCapture:{cancel(){}},speech:{dispose(){}},receiptSpeech:{stop(){}},flow:null,khata:{invalidate(){}},
     startPersonalCapture(){}, createSharedGroups: () => ({sync(){},openCreate(){}}), createAccessGate, applyMode(){}, cloudEnabled:false,
     normalizeHandle, handleProblem, normalizeDisplayName, displayNameProblem, normalizeUpi, upiProblem,
     openDialog: node => { node.open = true; }, syncShop() {}, leaveShop: () => false, setInterval: () => 1, clearInterval() {}, setTimeout, clearTimeout,
@@ -163,3 +164,5 @@ test('a signed-out result shows the landing page, while a failed check offers re
   assert.equal(f.context.document.body.dataset.auth,'unavailable');
   assert.equal(f.$('reloadSession').hidden,false);assert.equal(f.$('landing').hidden,true);
 });
+
+test('clearing an account workspace discards any invoice context and captured invoice draft',async()=>{const f=await fixture({signedIn:true,handle:'asha'});f.context.closeAccountWorkspace();assert.equal(f.context.sharedInvoiceContext,null);assert.ok(f.calls.includes('clearInvoice'));assert.ok(f.calls.includes('clearVoiceTrace'));});
