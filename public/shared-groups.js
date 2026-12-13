@@ -1,4 +1,7 @@
-import {sharedWords,editedSharedWords} from './shared-expense-review.js';
+import {abortable} from './abortable.js';
+import {sharedAIContext,sharedAIResult,mergeSharedAIFields} from './shared-ai-fields.js';
+import {sharedFinanceIntent} from './shared-finance-intent.js';
+import {mapSplit,sharedWords,editedSharedWords} from './shared-expense-review.js';
 import {money,today} from './domain.js';
 import {createSharedLedger} from './shared-ledger-ui.js';
 import {createSharedGroupsClient} from './shared-groups-client.js';
@@ -7,16 +10,16 @@ import {addressedGroups} from './shared-expense-voice.js';
 import {sharedVoiceCommand} from './shared-group-voice.js';
 const personLabel=person=>`${person.displayName||'Member'} · @${person.handle}`;
 // Account groups never enter the device/anonymous ledger or its persona selection.
-export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher=fetch,uuid=()=>crypto.randomUUID(),every=setInterval,stopEvery=clearInterval,startVoice,allowUnqualified=()=>false,storage,onInvoice,trace=()=>{}}){
+export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher=fetch,uuid=()=>crypto.randomUUID(),every=setInterval,stopEvery=clearInterval,startVoice,allowUnqualified=()=>false,storage,onInvoice,interpret,trace=()=>{}}){
   const $=id=>doc.getElementById(id),client=createSharedGroupsClient({getAccount,getProfile,fetcher,trace});
-  let listed=false,owner=null,epoch=0,data={groups:[],invitations:[]},refreshing=null,draft=null,lookupTurn=0,voiceTurn=0,detailId=null,timer=null;
-  const ledger=startVoice?createSharedLedger({doc,client,getProfile,groups:()=>data.groups,openDialog,uuid,startVoice,storage,onSaved:refresh,trace,onInvoice,onInvite:(id,name)=>{openInvite(id);draft.spokenPeople=[name];draft.needsPeople=true;paintPeople();}}):null;
+  let listed=false,owner=null,epoch=0,data={groups:[],invitations:[]},refreshing=null,draft=null,lookupTurn=0,voiceTurn=0,detailId=null,timer=null,homeTask=null;
+  const ledger=startVoice?createSharedLedger({doc,client,getProfile,groups:()=>data.groups,openDialog,uuid,startVoice,storage,onSaved:refresh,trace,onInvoice,interpret,onCreate:text=>void offer(text,null,{kind:'create',name:'',handles:[],spokenPeople:[],needsPeople:false,blocked:false,issue:'Enter the group name and exact usernames. Your words are kept.'}),onInvite:(id,name)=>{openInvite(id);draft.spokenPeople=[name];draft.needsPeople=true;paintPeople();}}):null;
   function node(tag,text,css){const el=doc.createElement(tag);el.textContent=text;if(css)el.className=css;return el;}
   function button(text,action,css='button'){const el=node('button',text,css);el.type='button';el.onclick=action;return el;}
   const ready=()=>Boolean(getAccount()?.signedIn&&getProfile()?.id&&getProfile()?.handle);
   const current=(ticket,accountId)=>ticket===epoch&&owner===accountId&&getProfile()?.id===accountId&&ready();
   function error(message){$('sharedGroupError').textContent=message;}
-  function changed(){if(!draft||draft.saving)return;draft.requestId=uuid();draft.payload=null;error('');$('sharedReloadReview').hidden=true;}
+  function changed(){if(!draft||draft.saving)return;draft.aiController?.abort();draft.requestId=uuid();draft.payload=null;error('');$('sharedReloadReview').hidden=true;}
   function nextSpokenPerson(review) {
     return review?.spokenPeople?.find(name=>!review.people.some(person=>person.spokenName===name)&&!review.selfNames?.includes(name));
   }
@@ -102,7 +105,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
   }
   function sync(){
     const next=ready()?getProfile().id:null;if(next===owner)return;
-    epoch++;listed=false;ledger?.reset();owner=next;client.cancel();refreshing=null;data={groups:[],invitations:[]};draft=null;lookupTurn++;detailId=null;
+    homeTask?.abort();epoch++;listed=false;ledger?.reset();owner=next;client.cancel();refreshing=null;data={groups:[],invitations:[]};draft=null;lookupTurn++;detailId=null;
     $('sharedGroupDialog').close();$('sharedDetailDialog').close();render();
     if(timer!==null){stopEvery(timer);timer=null;}
     if(!next){$('sharedGroupsStatus').textContent='Finish your profile to use shared groups.';return;}
@@ -111,7 +114,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
     timer=every(()=>{if(!doc.hidden){void refresh();ledger?.refresh();}},30000);
   }
   function reset(kind,event){
-    voiceTurn++;
+    draft?.aiController?.abort();voiceTurn++;
     if(!ready())throw Error('Finish your account profile to use shared groups.');
     $('confirmSharedIntent').hidden=true;
     for(const control of $('sharedGroupDialog').querySelectorAll('button,input,select,textarea'))control.disabled=false;
@@ -225,7 +228,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       if(review.expenseNotes?.length){
         const ids=new Map(review.people.map(p=>[p.spokenName,p.id]));
         ids.set('@me',accountId);for(const name of review.selfNames||[])ids.set(name,accountId);
-        const rows=review.expenseNotes.map(e=>({description:e.description,amountText:e.amountText,payer:ids.get(e.payer)||'',participants:e.participants.map(n=>ids.get(n)),split:null,date:review.date,...(e.sourceText?{sourceText:e.sourceText}:{}),...(e.issue?{issue:e.issue,mustReview:true}:{})}));
+        const rows=review.expenseNotes.map(e=>({description:e.description,amountText:e.amountText,payer:ids.get(e.payer)||'',participants:e.participants.map(n=>ids.get(n)),split:e.split?mapSplit(e.split,n=>ids.get(n)):null,date:review.date,...(e.sourceText?{sourceText:e.sourceText}:{}),...(e.issue?{issue:e.issue,mustReview:true}:{})}));
         // Membership changes before acceptance. The ledger validates the current version on review.
         const key='voicesplit:shared-review:'+accountId+':'+result.groupId;
         try{
@@ -253,14 +256,14 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       }
     }
   }
-  async function offer(text,originGroupId=null){
+  async function offer(text,originGroupId=null,provided=null){
     const ticket=epoch,turn=++voiceTurn;
     if(!/\b(?:create|make|start|naya)\b|बनाओ|बना दो/iu.test(text)&&sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId})?.kind!=='unsupported')await refresh();
     if(ticket!==epoch||turn!==voiceTurn||!ready())return false;
     if(originGroupId&&!data.groups.some(group=>group.id===originGroupId)){
       $('sharedGroupDialog').close();unavailable();return false;
     }
-    const parsed=sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId});if(!parsed)return false;
+    const parsed=provided||sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId});if(!parsed)return false;
     trace('group_review',{transcript:text,kind:parsed.kind,rows:{name:parsed.name,people:parsed.spokenPeople||parsed.handles,issue:parsed.issue,blocked:parsed.blocked}});
     if(parsed.kind==='respond'&&parsed.inviteId){openResponse(data.invitations.find(i=>i.id===parsed.inviteId),parsed.decision);}
     else reset(parsed.kind==='respond'?'invite':parsed.kind);
@@ -276,6 +279,18 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       if(draft!==review)break;
       if(!review.unresolved.has(handle))continue;
       try{await lookup(handle,true);}catch{if(draft===review)failed.push(handle);}
+    }
+    if(!provided&&interpret&&parsed.kind==='create'&&sharedFinanceIntent(text)!=='info'){
+      const snapshot=review.requestId,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),17000);
+      review.aiController=controller;error(parsed.issue||'Understanding your words… You can edit any details now.');
+      void abortable(()=>interpret(sharedAIContext(text,data.groups,null,owner),controller.signal),controller.signal).then(response=>{
+        if(draft!==review||review.requestId!==snapshot||controller.signal.aborted||!current(ticket,owner))return;
+        const proposal=response?.result&&sharedAIResult(response.result,text,null,owner);
+        if(!proposal||proposal.kind!=='create')throw Error('Review needed.');
+        if(parsed.spokenPeople?.some(n=>!proposal.spokenPeople.some(p=>p.toLowerCase()===n.toLowerCase()))||(parsed.name&&proposal.name!==parsed.name)||(parsed.expenseNotes?.length||0)>(proposal.expenseNotes?.length||0))throw Error('Review needed.');
+        proposal.expenseNotes=mergeSharedAIFields(parsed.expenseNotes||[],proposal.expenseNotes||[]);
+        trace('shared_interpretation_complete',{kind:'create',rows:proposal});void offer(text,originGroupId,proposal).catch(err=>error(err.message));
+      }).catch(()=>{if(draft===review&&review.requestId===snapshot)error(parsed.issue||'Your words and details are kept. Complete the group name, exact accounts and expense details below.');}).finally(()=>clearTimeout(timer));
     }
     if(draft===review&&failed.length){$('sharedUsername').value='@'+failed[0];error('Some usernames need review. Resolve each pending person, or remove a mistaken username explicitly.');}
     return true;
@@ -295,11 +310,25 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
     if(offerVoice(text,groupId,captureNotice))return;
     ledger.open(group,text,'expense',captureNotice);
   }
+  function interpretHome(text,notice){
+    const controller=new AbortController(),ticket=epoch,turn=++voiceTurn,accountId=owner;homeTask?.abort();homeTask=controller;
+    const wait=ledger.waiting(text,()=>{controller.abort();voiceTurn++;});
+    const timer=setTimeout(()=>controller.abort(),17000);
+    trace('shared_interpretation_started',{transcript:text});
+    void abortable(()=>interpret(sharedAIContext(text,data.groups,null,owner),controller.signal),controller.signal).then(response=>{
+      if(!current(ticket,accountId)||turn!==voiceTurn||!wait.current()||controller.signal.aborted)return;
+      const value=response?.result;if(!value||value.kind==='unknown')throw Error('Review needed.');
+      if(value.kind==='create_group'){const result=sharedAIResult(value,text,null,owner);wait.close();void offer(text,null,result).catch(err=>error(err.message));}
+      else if(value.kind==='expense')ledger.interpreted(text,value);
+      else throw Error('Review needed.');
+    }).catch(()=>{if(current(ticket,accountId)&&turn===voiceTurn&&wait.current())wait.fail();}).finally(()=>{clearTimeout(timer);if(homeTask===controller)homeTask=null;});return true;
+  }
   // A capture passes its group explicitly; a command from Home has no destination yet.
   function offerVoice(text,originGroupId=null,notice=''){
     if(!ready())return false;
     const command=sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId});
     trace('routing',{transcript:text,kind:command?.kind||'finance',groupId:originGroupId||''});
+    if(interpret&&ledger&&!originGroupId&&command?.kind!=='create'&&command?.kind!=='invite'&&command?.kind!=='respond'&&!addressedGroups(text,data.groups).length&&(sharedFinanceIntent(text)==='expense'||!sharedFinanceIntent(text)&&/\b(?:group|trip)\b|ग्रुप|ट्रिप|यात्रा/iu.test(text)))return interpretHome(text,notice);
     const exactInvitation=command?.kind==='invite'&&command.handles.length&&/^(?:please )?(?:invite|add|include)\b/iu.test(text.trim());
     if(command?.kind!=='create'&&!exactInvitation&&ledger?.route(text,originGroupId,originGroupId?false:allowUnqualified(text),notice))return true;
     if(!command && !originGroupId && allowUnqualified(text) && text.trim()){
@@ -316,7 +345,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
   $('sharedVoiceWords').oninput=()=>{if(!draft||draft.saving)return;draft.blocked=true;changed();error('Words changed. Update review before saving.');};
   $('sharedVoiceForm').onsubmit=event=>{event.preventDefault();if(draft?.saving)return;void offer(editedSharedWords($('sharedVoiceWords').value,draft.wordsRepresentation||sharedWords('')),draft?.originGroupId).catch(err=>error(err.message));};
   $('closeSharedGroup').onclick=()=>{if(!draft?.saving)$('sharedGroupDialog').close();};
-  $('sharedGroupDialog').addEventListener('close',()=>{lookupTurn++;voiceTurn++;draft=null;});
+  $('sharedGroupDialog').addEventListener('close',()=>{draft?.aiController?.abort();lookupTurn++;voiceTurn++;draft=null;});
   $('sharedGroupDialog').addEventListener('cancel',event=>{if(draft?.saving)event.preventDefault();});
   function openDetailLedger(intent){
     const group=data.groups.find(g=>g.id===detailId);
@@ -346,6 +375,6 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       const matches=data.groups.filter(g=>g.name.toLowerCase()===name);
       if(matches.length!==1)return false;
       openDetail(matches[0].id);return true;
-    },reviewInvoice(group,value){ledger?.reviewInvoice(group,value);},cancelVoice(){voiceTurn++;},offerVoice,reviewRecording,openInvite,openDetail,hearingNames:groupId=>data.groups.filter(g=>!groupId||g.id===groupId).flatMap(g=>g.members.map(p=>[p.displayName||'',p.handle])),
+    },reviewInvoice(group,value){ledger?.reviewInvoice(group,value);},cancelVoice(){homeTask?.abort();draft?.aiController?.abort();ledger?.cancelInterpretation();voiceTurn++;},offerVoice,reviewRecording,openInvite,openDetail,hearingNames:groupId=>data.groups.filter(g=>!groupId||g.id===groupId).flatMap(g=>g.members.map(p=>[p.displayName||'',p.handle])),
     dispose(){epoch++;client.cancel();if(timer!==null)stopEvery(timer);draft=null;data={groups:[],invitations:[]};render();}};
 }

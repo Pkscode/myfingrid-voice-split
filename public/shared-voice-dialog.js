@@ -1,3 +1,4 @@
+import {isCancel} from './language.js';
 // A group capture owns its destination until review or dismissal, including when speech falls back to typing.
 export function createSharedVoiceDialog({doc, openDialog, speech, language, getOwner, review, returnToGroup}) {
   const byId = id => doc.getElementById(id);
@@ -9,7 +10,7 @@ export function createSharedVoiceDialog({doc, openDialog, speech, language, getO
   function close() {
     const previous = session;
     session = null;
-    if (previous && !previous.typing) speech.stop();
+    if (previous) speech.stop();
     if (dialog.open) dialog.close();
     words.value = '';
     return previous;
@@ -20,10 +21,11 @@ export function createSharedVoiceDialog({doc, openDialog, speech, language, getO
     if (previous.callbacks?.onCancel) previous.callbacks.onCancel();
     else returnToGroup(previous.groupId);
   }
-  function type(message = '') {
+  function type(message = '',keepRecording=false) {
     if (!session) return;
     session.typing = true;
-    speech.stop();
+    if(!keepRecording)speech.stop();
+    byId('retryGroupRecording').hidden=!speech.canRetry;
     byId('groupVoiceControls').hidden = true;
     byId('groupVoiceForm').hidden = false;
     status.textContent = message;
@@ -35,6 +37,8 @@ export function createSharedVoiceDialog({doc, openDialog, speech, language, getO
     if (previous.callbacks?.onReview) previous.callbacks.onReview(result);
     else review(previous.groupId, result);
   }
+  byId('retryGroupRecording').onclick=()=>{if(!session||session.owner!==getOwner()||!speech.canRetry)return;session.typing=false;byId('groupVoiceControls').hidden=false;byId('groupVoiceForm').hidden=true;byId('retryGroupRecording').hidden=true;speech.retry();};
+  words.oninput=()=>{speech.stop();byId('retryGroupRecording').hidden=true;};
   byId('stopGroupVoice').onclick = () => {
     if (session && !session.typing) speech.finish();
   };
@@ -52,6 +56,7 @@ export function createSharedVoiceDialog({doc, openDialog, speech, language, getO
       const owner = getOwner();
       if (!owner) return;
       session = {groupId, owner, callbacks, typing: false};
+      byId('retryGroupRecording').hidden=true;
       byId('groupVoiceTitle').textContent = name;
       byId('groupVoiceControls').hidden = false;
       byId('groupVoiceForm').hidden = true;
@@ -68,12 +73,13 @@ export function createSharedVoiceDialog({doc, openDialog, speech, language, getO
     },
     receive(ticket, text, captureNotice) {
       if (!ticket?.sharedVoice) return false;
+      if(ticket.sharedVoice===session&&isCancel(text)){back();return true;}
       if (ticket.sharedVoice === session && !session.typing) finish({text, captureNotice});
       return true;
     },
     error(message) {
       if (!session || session.typing) return false;
-      type(message);
+      type(message,Boolean(speech.canRetry));
       return true;
     },
     close

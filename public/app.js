@@ -291,6 +291,7 @@ window.addEventListener('unhandledrejection',event=>voiceTrace.record('client_er
 window.addEventListener('online',()=>void voiceTrace.flush());
 const speech=createVoiceSpeech(window,{
   choose:candidates=>bestHearing(candidates,hearingNames()),
+  onRetryAvailable:available=>{$('retryRecording').hidden=!available;$('retryGroupRecording').hidden=!available;},
   onText(text,confidence,ticket,metadata){voiceTrace.record('transcript_received',{transcript:text});const captureNotice=metadata?.notice;if(groupVoice.receive(ticket,text,captureNotice))return;if(pageCapture.receive({text,confidence,ticket,captureNotice}))return;if(khata.isOpen)hearKhata(text,confidence,ticket,captureNotice);else receiveWords(text,confidence,ticket,captureNotice);},
   // Live words while recording: beside the page button, in the open dialog, or in the Khata dialog. Shown only; never read until the second tap.
   onPreview(text,ticket){
@@ -318,7 +319,7 @@ const speech=createVoiceSpeech(window,{
     $('transcript').readOnly=active||status==='processing';$('useTranscript').disabled=active||status==='processing'||saving;
   },
   onError(message){voiceTrace.record('capture_error',{message});if(groupVoice.error(message))return;if(pageCapture.receive({error:message}))return;if(khata.isOpen)khata.error(message);else speechError(message);}
-}, {getVocabulary:()=>appMode==='personal'?hearingNames():[],traceHeaders:()=>voiceTrace.headers(),onDiagnostic:(stage,data)=>voiceTrace.record(stage,data),getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
+}, {allowRetry:()=>appMode==='personal',getVocabulary:()=>appMode==='personal'?hearingNames():[],traceHeaders:()=>voiceTrace.headers(),onDiagnostic:(stage,data)=>voiceTrace.record(stage,data),getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
 function prepareTranscript(text,spoken=false){
   const words=prepareWords(text,{spoken,fallback:language});
   // Presentation language must not clear an uncertain transcript or invalidate its listening ticket.
@@ -900,12 +901,12 @@ function openSharedInvoice(group,initial=null){
   if(!account?.signedIn||!group.members.some(p=>p.profileId===profile?.id))return;
   const owner=profile.id,resuming=!initial&&sharedInvoiceContext?.owner===owner&&sharedInvoiceContext.group.id===group.id&&receiptReview.model?.groupId===group.id;
   if(resuming)group=sharedInvoiceContext.group;else receiptReview.clear();
-  // shortcut: one editor draft in memory; add per-group recovery before editing several invoices concurrently.
+  // One active editor; account/group drafts restore from this tab on reopening.
   sharedInvoiceContext={group:structuredClone(group),owner};
   const view={...group,members:group.members.map(p=>({id:p.id,name:p.displayName||'@'+p.handle,aliases:[p.handle,'@'+p.handle].filter(Boolean)}))};
   voiceTrace.record('invoice_opened',{groupId:group.id});receiptReview.open(view,undefined,openDialog,{initial,strictParticipants:true});
 }
-const receiptReview=createReceiptReview({money,today,memberName,scanner:receiptScanner,shrinkImage,readPdf:pdfPageImage,saved:group=>preferencesFor(state,group),actorFor:group=>sharedInvoiceContext?.group.id===group.id?sharedInvoiceContext.group.members.find(p=>p.profileId===profile?.id)?.id||null:actors.get(group.id)||null,prepare:text=>prepareWords(text,{spoken:true,fallback:'en'}).text,onReview(value,event){
+const receiptReview=createReceiptReview({money,today,memberName,storage:{getItem:k=>sessionStorage.getItem(k),setItem:(k,v)=>sessionStorage.setItem(k,v),removeItem:k=>sessionStorage.removeItem(k)},getOwner:()=>profile?.id,scanner:receiptScanner,shrinkImage,readPdf:pdfPageImage,saved:group=>preferencesFor(state,group),actorFor:group=>sharedInvoiceContext?.group.id===group.id?sharedInvoiceContext.group.members.find(p=>p.profileId===profile?.id)?.id||null:actors.get(group.id)||null,prepare:text=>prepareWords(text,{spoken:true,fallback:'en'}).text,onReview(value,event){
   if(sharedInvoiceContext){const context=sharedInvoiceContext;sharedInvoiceContext=null;if(!account?.signedIn||profile?.id!==context.owner)return;voiceTrace.record('invoice_review',{groupId:context.group.id,rows:value.receipt});sharedGroups.reviewInvoice(context.group,value);return;}
   startEntry(event);flow.mode='expense';
   try{handle(flow.manual({...value,requestId:flow.requestId}));}catch(error){flow.message=error.message;showFlow();}
@@ -917,6 +918,7 @@ $('scanBill').onclick=event=>{if(!saving){sharedInvoiceContext=null;receiptRevie
 let receiptVoiceState='idle';
 const receiptSpeech=createVoiceSpeech(window,{
   choose:candidates=>bestHearing(candidates,hearingNames()),
+  onRetryAvailable:available=>{$('retryReceiptRecording').hidden=!available;},
   onText(text){voiceTrace.record('transcript_received',{transcript:text});const changed=receiptReview.hear(text);voiceTrace.record(changed?'invoice_updated':'invoice_clarification',{rows:receiptReview.model?.lines||[]});},
   onState(status){
     voiceTrace.state(status);receiptVoiceState=status;const on=RECORDING.includes(status);
@@ -932,6 +934,8 @@ bindTapToSpeak($('receiptVoice'),{
   finish(){receiptSpeech.finish();},
 });
 $('receiptDialog').addEventListener('close',()=>receiptSpeech.stop());
+$('receiptWords').oninput=()=>receiptSpeech.stop();
+$('retryRecording').onclick=()=>speech.retry();$('retryReceiptRecording').onclick=()=>receiptSpeech.retry();
 function startRecurringEntry(item,event){
   if(saving)return;
   startEntry(event);handle(flow.prefillRecurring(item));$('transcript').focus();
@@ -1109,7 +1113,7 @@ async function saveWorkspace(operation){
   }catch(error){submittedFlow.failed(error.message);}
   finally{saving=false;if(flow)showFlow();}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){groupVoice.close();aiRunner.cancel();pageCapture.cancel();speech.dispose();receiptSpeech.stop();flow?.invalidate();khata.invalidate();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sharedGroups.cancelVoice();groupVoice.close();aiRunner.cancel();pageCapture.cancel();speech.dispose();receiptSpeech.stop();flow?.invalidate();khata.invalidate();}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&pageCapture.active){event.preventDefault();pageCapture.cancel();}});
 
 $('manualExpense').onclick=()=>{if(!flow||saving||flow.dirty||flow.pending)return;speech.stop();flow.invalidate();flow.mode='expense';flow.phase='entry';manualDirty=true;flow.message=prompt('entry',language);showFlow();$('manualDetails').open=true;$('description').focus();};
@@ -1349,7 +1353,7 @@ const paymentQr=createPaymentQr({doc:document,getAccount:()=>account,getProfile:
 $('receivePayment').onclick=event=>void paymentQr.open(event);
 const sharedGroups=createSharedGroups({doc:document,getAccount:()=>account,getProfile:()=>profile,openDialog,
   startVoice:(id,name,callbacks)=>groupVoice.open(id,name,callbacks),storage:{getItem:k=>sessionStorage.getItem(k),setItem:(k,v)=>sessionStorage.setItem(k,v),removeItem:k=>sessionStorage.removeItem(k)},
-  allowUnqualified:()=>!flow?.expense&&!flow?.contextGroup,onInvoice:openSharedInvoice,trace:(stage,data)=>voiceTrace.record(stage,data)});
+  allowUnqualified:()=>!flow?.expense&&!flow?.contextGroup,interpret:async(context,signal)=>{try{const response=await aiClient.interpret(context,signal);voiceTrace.record('shared_model_response',{model:response.model||'',kind:response.disabled?'unavailable':'response'});return response;}catch(error){voiceTrace.record('shared_model_failed',{status:error.status||0,requestId:error.requestId||''});throw error;}},onInvoice:openSharedInvoice,trace:(stage,data)=>voiceTrace.record(stage,data)});
 $('createGroupButton').onclick=event=>{if(!profile?.handle){void openAccount(event);return;}sharedGroups.openCreate(event);};
 function closeAccountWorkspace(){
   voiceTrace.reset();sharedInvoiceContext=null;receiptReview.clear();

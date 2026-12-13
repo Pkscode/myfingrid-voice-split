@@ -1,3 +1,5 @@
+import {abortable} from './abortable.js';
+import {sharedAIContext,sharedAIResult,mergeSharedAIFields} from './shared-ai-fields.js';
 import {createSettlementControls,settlementMovements} from './shared-settlement-ui.js';
 import {receiptTotal} from './receipt-split.js';
 import {parseMoney} from './numbers.js';
@@ -15,9 +17,10 @@ function rememberEdit(row,...fields){
 const explicitGroupAddress=words=>/^(?:in|for)\s+(?:the\s+)?group\s+|\s+in\s+(?:the\s+)?group\s+.+$/iu.test(words);
 const blank=()=>({description:'',amountText:'',payer:'',participants:[],split:null,date:today(),issue:''});
 
-export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid,startVoice,onSaved,storage,onInvite,onInvoice,trace=()=>{}}){
+export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid,startVoice,onSaved,storage,onInvite,onInvoice,interpret,onCreate,trace=()=>{}}){
   const $=id=>doc.getElementById(id), dialog=$('sharedLedgerDialog'), body=$('sharedLedgerBody'), status=$('sharedLedgerStatus');
   let model=null,loading=0;
+  const cancelAI=m=>{if(m?.aiController)m.aiController.abort();if(m){m.aiController=null;m.interpreting=false;}};
   function label(person){
     if(!person)return '';
     const entry=Object.entries(model?.review?model.mappings||{}:{}).filter(([,id])=>id===person.profileId).at(-1);
@@ -44,17 +47,17 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
   function lock(m,state){m.saving=state;body.inert=state;$('closeSharedLedger').disabled=state;}
   function fresh(m){
     if(!active(m)||m.saving||m.review.payload)return;
-    m.offerMic=false;
+    cancelAI(m);m.offerMic=false;
     if(m.micButton)m.micButton.hidden=true;
     m.review.requestId=uuid();m.review.payload=null;persist(m);
   }
   function sectionTitle(text){$('sharedLedgerTitle').textContent=text;}
   const payments=createSettlementControls({doc,client,body,status,active,button,el,uuid,load,lock,onSaved});
-  function close(){payments.hideQr();if(model?.saving)return;model=null;dialog.close();}
+  function close(){payments.hideQr();if(model?.saving)return;cancelAI(model);model=null;dialog.close();}
   $('closeSharedLedger').onclick=close;
   dialog.addEventListener('cancel',event=>{if(model?.saving)event.preventDefault();});
-  dialog.addEventListener('close',()=>{if(!dialog.open){payments.hideQr();model=null;body.replaceChildren();status.textContent='';}});
-  function show(m){payments.hideQr();model=m;lock(m,false);if(!dialog.open)openDialog(dialog);body.replaceChildren();sectionTitle(m.group.name);status.textContent='';}
+  dialog.addEventListener('close',()=>{if(!dialog.open){payments.hideQr();cancelAI(model);model=null;body.replaceChildren();status.textContent='';}});
+  function show(m){payments.hideQr();cancelAI(model);model=m;lock(m,false);if(!dialog.open)openDialog(dialog);body.replaceChildren();sectionTitle(m.group.name);status.textContent='';}
   async function load(m,paint=true){
     const turn=++loading;
     try{const result=await client.call({action:'ledger',groupId:m.group.id});
@@ -76,12 +79,13 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
   }
   function finishReview(m){
     m.review=null;m.heard='';m.originalWords='';m.wordBuffer='';m.choiceWords='';m.lastCorrection='';
-    m.editingWords=false;m.wordChanges=false;m.detailsOpen=false;m.sourceRows=null;m.mappings=null;m.refreshImpact=null;
+    m.editingWords=false;m.wordChanges=false;m.detailsOpen=false;m.sourceRows=null;m.mappings=null;m.refreshImpact=null;m.ai=null;
   }
   function renderInput(parent,title,value,change,type='text'){
     const input=el('input');input.type=type;input.value=value||'';input.oninput=()=>change(input.value);field(parent,title,input);return input;
   }
   function updateWords(m, words, choice, asTranscript=false){
+    cancelAI(m);
     if(!active(m)||m.saving||m.review.payload)return;
     try {
       if(!words.trim())throw Error('Enter the words for this expense.');
@@ -105,9 +109,10 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         Object.assign(row,correction.patch);rememberEdit(row,...Object.keys(correction.patch));
         m.lastCorrection=words;
       }else{
+        if(m.ai?.text!==words)m.ai=null;
         const intent=sharedFinanceIntent(stripGroupIntro(words,m.group.name));
         if(receivedPayment(words)||(intent&&intent!=='expense'))throw Error('This review edits expenses. To check balances or report a payment, finish or keep this draft and return to the group.');
-        const parsed=sharedExpenseRows(words,m.group,m.owner,m.mappings);
+        const parsed=m.ai?.text===words?sharedAIResult(m.ai.value,words,m.group,m.owner,m.mappings).rows:sharedExpenseRows(words,m.group,m.owner,m.mappings);
         const merged=mergeReviewedRows(m.review.rows,parsed,m.sourceRows);
         if(merged.length>10)throw Error('Review up to ten expenses at a time.');
         m.review.rows=merged;m.heard=words;m.lastCorrection='';
@@ -115,6 +120,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       }
       trace('review_updated',{transcript:words,rows:m.review.rows,groupId:m.group.id});
       m.editingWords=false;m.wordChanges=false;m.wordBuffer='';m.choiceWords='';fresh(m);edit(m);
+      if(!correction&&!m.ai)void understand(m,words);
     }catch(err){
       trace('review_update_failed',{transcript:words,message:err.message});
       m.wordBuffer=words;m.wordChanges=true;m.editingWords=true;m.choiceWords='';edit(m);status.textContent=err.message;
@@ -214,6 +220,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       for(const paint of cards)paint();
       summary.replaceChildren();
       try{
+        if(m.interpreting)throw Error('Understanding your words. You can continue with editable details instead.');
         if(m.wordChanges||m.choiceWords)throw Error('Update your words or cancel the correction before saving.');
         const history=m.hasHistory?[...m.expenses.map(e=>({...e,groupId:m.group.id})),...settlementMovements(m.settlements,m.group.id)]:null;
         const impact=reviewImpact(review.rows,m.group,history);
@@ -231,7 +238,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
           for(const p of impact.members)projection.append(el('p',label(p)+' · Current: '+positionText(p.before)+' → Projected: '+positionText(p.net)));
           summary.append(projection);
         }
-        submit.disabled=!!review.payload||m.saving;
+        submit.disabled=Boolean(review.payload||m.saving||m.interpreting);
       }catch(err){
         const first=review.rows.findIndex(row=>{try{itemFromRow(row,m.group);return false;}catch{return true;}});
         summary.append(el('strong',first>=0?'Check expense '+(first+1):'Review needed'),el('p',err.message));submit.disabled=true;
@@ -326,7 +333,8 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     try{
       const r=m.review;
       if(!r)return;
-      if(m.wordChanges||m.choiceWords)throw Error('Update your words or cancel the correction before saving.');
+      if(m.interpreting)throw Error('Understanding your words. You can continue with editable details instead.');
+        if(m.wordChanges||m.choiceWords)throw Error('Update your words or cancel the correction before saving.');
       // A retry may arrive after its original write already advanced the group version.
       // Only new writes must match the last reviewed snapshot.
       const stale=!r.payload&&(r.version!==m.group.version||m.hasHistory&&r.rows.some(row=>
@@ -386,7 +394,48 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       body.append(button(entry.description+' · '+money(entry.amount)+' · Edit',protect(()=>start(m,[{description:entry.description,amountText:String(entry.amount/100),date:entry.date,
         payer:profile(entry.paidById),participants:entry.participants.map(profile),split:mapSplit(entry.split,profile),...(entry.receipt?{receipt:mapReceipt(entry.receipt,profile)}:{}),editId:entry.id,baseVersion:entry.revision}]))));}
   }
-  function open(group,words='',intent='ledger',notice=''){
+  async function understand(m,words,provided=null){
+    if(!active(m)||!m.review||m.review.payload||!words||(!interpret&&!provided))return;
+    if(!provided&&m.review.rows.every(row=>{try{itemFromRow(row,m.group);return true;}catch{return false;}}))return;
+    const review=m.review,ticket=review.requestId,controller=new AbortController();cancelAI(m);m.aiController=controller;m.interpreting=true;
+    const freshReply=()=>active(m)&&m.review===review&&review.requestId===ticket&&!controller.signal.aborted;
+    status.textContent='Understanding your words… You can edit details at any time.';m.refreshImpact?.();
+    const manual=button('Continue with editable details',()=>{if(!active(m))return;cancelAI(m);edit(m);status.textContent='Your details are kept. Complete the highlighted fields and review the split.';});body.append(manual);
+    const timer=setTimeout(()=>controller.abort(),17000);
+    trace('shared_interpretation_started',{groupId:m.group.id});
+    try{
+      const value=provided||(await abortable(()=>interpret(sharedAIContext(words,groups(),m.group,m.owner),controller.signal),controller.signal))?.result;
+      if(!freshReply())return;
+      const result=value&&sharedAIResult(value,words,m.group,m.owner,m.mappings);
+      if(!result||result.kind!=='expense'||!result.rows.length)throw Error('Some details need your review.');
+      const old=m.review.rows;result.rows=mergeSharedAIFields(old,result.rows);
+      m.review.rows=mergeReviewedRows(old,result.rows,m.sourceRows);m.ai={text:words,value};
+      cancelAI(m);persist(m);edit(m);status.textContent='Review the details and exact shares. Nothing is saved yet.';
+      trace('shared_interpretation_complete',{groupId:m.group.id,rows:m.review.rows});
+    }catch(error){if(active(m)&&m.review===review&&review.requestId===ticket&&m.aiController===controller){
+      const timedOut=controller.signal.aborted,conflict=/^The (amount|payer|participant|share) interpretations differ/u.exec(error.message)?.[1];
+      cancelAI(m);edit(m);status.textContent='Your details are kept. '+(conflict?'Check the '+conflict+' details; the interpretations differ. ':error.status===429?'Voice understanding is busy. ':timedOut?'Understanding took too long. ':'')+'Complete the highlighted fields, type a correction or speak again.';
+      trace('shared_interpretation_failed',{groupId:m.group.id,message:error.status?String(error.status):'review_needed'});
+    }}
+    finally{clearTimeout(timer);if(m.aiController===controller){cancelAI(m);m.refreshImpact?.();}}
+  }
+  function waiting(words,onCancel){
+    const m={owner:getProfile()?.id,group:{name:'Review your words'}};show(m);status.textContent='Understanding your words…';
+    const text=el('textarea');text.value=words;text.maxLength=800;text.oninput=()=>{onCancel();status.textContent='Your edited words are kept. Choose a group or create a new one below.';};field(body,'Your words',text);
+    const manual=()=>{onCancel();return text.value;};
+    for(const g of groups())body.append(button('Add an expense in '+g.name,()=>open(g,manual(),'expense')));
+    if(onCreate)body.append(button('Create a new group',()=>{const words=manual();close();onCreate(words);}));
+    return {current:()=>active(m)&&dialog.open,fail(){if(active(m))status.textContent='Your words are kept. Choose a group below or create a new one; you can edit all the details.';},close(){if(active(m))close();}};
+  }
+  function interpreted(words,value){
+    const available=groups(),addressed=addressedGroups(words,available);
+    const options=addressed.length===1?addressed:available;
+    if(options.length===1){open(options[0],words,'expense','',value);return;}
+    const m={owner:getProfile()?.id,group:{name:'Choose a shared group'}};show(m);status.textContent='Which group should use these words?';
+    for(const g of options)body.append(button(g.name,()=>open(g,words,'expense','',value)));
+    if(!options.length){status.textContent='Create a group first. Your words are kept.';if(onCreate)body.append(button('Create a new group',()=>onCreate(words)));}
+  }
+  function open(group,words='',intent='ledger',notice='',provided=null){
     const m={owner:getProfile()?.id,group,expenses:[],settlements:[],review:null};show(m);
     if(intent==='ambiguous-payment'){
       sectionTitle('Review payment · '+group.name);status.textContent='Was this a shared expense or a repayment to a member?';
@@ -417,6 +466,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         rows=[{...blank(),payer:m.owner,amountText:amount?String(amount/100):'',issue:'What was the expense for, and who shared it?'}];
       }else rows=sharedExpenseRows(words,group,m.owner);
       start(m,rows);status.textContent=notice;
+      if(words&&!notice)void understand(m,words,provided);
       if(!m.offerMic)void load(m,false).then(ok=>{if(ok&&active(m)&&m.review)m.refreshImpact();});
       return;
     }
@@ -458,5 +508,5 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     const row={description:value.description,amountText:String(value.amount/100),date:value.date,payer:profile(value.paidById),participants:value.participants.map(profile),split:mapSplit(value.split,profile),receipt:mapReceipt(value.receipt,profile)};
     const m={owner:getProfile()?.id,group,expenses:[],settlements:[],review:null};show(m);start(m,[row]);void load(m,false).then(ok=>{if(ok&&active(m)&&m.review)m.refreshImpact();});
   }
-  return {open,route,reviewInvoice,reset(){payments.hideQr();model=null;dialog.close();},refresh(){if(model&&!model.review&&!model.payment&&!model.saving&&model.group.id&&dialog.open)void load(model);}};
+  return {open,route,reviewInvoice,waiting,interpreted,cancelInterpretation(){cancelAI(model);model?.refreshImpact?.();},reset(){payments.hideQr();cancelAI(model);model=null;dialog.close();},refresh(){if(model&&!model.review&&!model.payment&&!model.saving&&model.group.id&&dialog.open)void load(model);}};
 }

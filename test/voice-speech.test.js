@@ -74,3 +74,16 @@ test('failed optional diagnostic callbacks and trace-token lookup do not prevent
   const f=fixture({onDiagnostic:()=>{throw Error('diagnostics offline');},traceHeaders:async()=>{throw Error('token unavailable');}});
   await f.voice.start();f.voice.finish();await settle();assert.equal(f.texts.length,1);assert.equal(f.errors.length,0);
 });
+
+test('an explicit retry resends the same recording without reopening the microphone and preserves its context',async()=>{
+ let n=0;const f=fixture({post:()=>++n===1?Response.json({error:'Unavailable'},{status:503}):Response.json({text:'I paid 300 for tea split equally between everyone'})});
+ const context={sharedVoice:{groupId:'fictional',owner:'a'}};await f.voice.start('hi',context);f.voice.finish();await settle();assert.equal(f.voice.canRetry,true);assert.equal(f.streams,1);
+ assert.equal(f.voice.retry(),true);await settle();const posts=f.calls.filter(c=>c.options.method==='POST');assert.equal(posts.length,2);assert.equal(posts[0].options.body,posts[1].options.body);assert.equal(f.streams,1);assert.deepEqual(f.texts[0][2],context);assert.equal(f.voice.canRetry,false);assert.equal(f.timers.size,0);
+});
+test('retained recordings expire, are cleared on cancellation and cannot retry indefinitely',async()=>{
+ const f=fixture({post:()=>Response.json({error:'Unavailable'},{status:503})});await f.voice.start();f.voice.finish();await settle();assert.equal(f.voice.canRetry,true);
+ [...f.timers.values()].find(t=>t.ms===120000).fn();assert.equal(f.voice.retry(),false);
+ await f.voice.start();f.voice.finish();await settle();f.voice.stop();assert.equal(f.voice.canRetry,false);
+ await f.voice.start();f.voice.finish();await settle();for(let i=0;i<2;i++){assert.equal(f.voice.retry(),true);await settle();}assert.equal(f.voice.retry(),false);assert.equal(f.streams,3);
+ const bad=fixture({post:()=>Response.json({error:'Invalid audio'},{status:400})});await bad.voice.start();bad.voice.finish();await settle();assert.equal(bad.voice.canRetry,false);
+});

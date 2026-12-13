@@ -1,10 +1,12 @@
 # Groq model selection and Personal reliability review
 
-Reviewed 13 December 2026. This combines production event analysis, current source inspection and official provider documentation. Recommendations below are not an executed cross-model accuracy benchmark. Business/Khata remains frozen. No production model, quota or schema was changed for this assessment.
+Updated 13 December 2026. PR #56 is merged and verified live. The reliability follow-up adds a dedicated shared interpreter, bounded recovery and an executed protected-Vercel comparison using the existing server-side secret. Business/Khata remains frozen. No production quota or database schema is changed by this follow-up. The measurements and release state below distinguish new branch behavior from the live PR #56 build.
 
 ## Decision
 
-Keep **whisper-large-v3** for transcription. Evaluate **openai/gpt-oss-120b** as the leading production candidate for complex Personal interpretation against the current **openai/gpt-oss-20b** baseline. Retain 20B as a possible constrained fallback only if its task-specific results qualify. Evaluate **qwen/qwen3.8-27b** as a multilingual challenger and keep its existing invoice-reading path optional: it is a preview model, not a durable availability commitment. No model can promise correct interpretation of every conversation. The enforceable promise is that uncertain input cannot silently change money or membership, and a failed attempt keeps a route to an editable, confirmable transaction.
+Keep **whisper-large-v3** for transcription. Select **openai/gpt-oss-120b** for the new shared Personal extraction contract, with 20B as a single bounded availability fallback. The first complete 60-case multilingual comparison favored 120B (37 validated-and-accurate responses versus 17 for 20B); the separately described schema/guard comparison is still running and must finish before this draft PR is released. Legacy Personal and frozen Business retain their existing 20B contract. The optional Qwen image reader is unchanged.
+
+No model can promise correct interpretation of every conversation. Source checks and editable recovery remain necessary: a model cannot save money or membership, infer account links or confirm payment receipt. See the final benchmark section for measured limitations rather than assuming parameter count guarantees accuracy.
 
 ## What actually failed
 
@@ -12,24 +14,24 @@ The inspected Hindi attempt returned HTTP 200 from Whisper, with damaged destina
 
 The inspected English attempt returned its entire group-and-expense sentence successfully. The shared router selected creation but returned a blocked, empty group review because its grammar rejected the compound expense. Both manual word updates reached the same rejection. These are distinct failures: transcription quality in the first case, and application interpretation/routing in both. There is no evidence in the English trace that the text language model proposed a bad group.
 
-## Current code path
+## Reliability branch code path
 
 ```mermaid
 flowchart TD
   A[Microphone] --> B[Groq Whisper Large V3]
   B --> C[Returned words and private diagnostics]
-  C --> D{Shared route claims command?}
-  D -->|Yes| E[Shared group or expense rule parser]
-  D -->|No| F{Legacy flow eligible for AI?}
-  F -->|Yes| G[GPT OSS 20B then source validation]
-  F -->|No| H[Rules and focused questions]
-  E --> I[Editable review]
-  G --> I
+  C --> D{Shared Personal command}
+  D --> E{Complete deterministic result}
+  E -->|Yes| I[Editable review]
+  E -->|Incomplete group story or expense| G[Dedicated shared interpreter]
+  G --> H[Intent and source checks; retain known fields]
   H --> I
-  I --> J[Good to go and server validation]
+  G -->|Unavailable or rejected| M[Retained editable details and focused questions]
+  M --> I
+  I --> J[Good to go and authoritative server validation]
 ```
 
-`lib/transcribe-endpoint.js` uses Whisper before text parsing. `public/shared-groups.js` and the shared-finance router intercept shared commands. `public/ai-runner.js` is a separate legacy path, eligible only when `canInterpret` permits it. Shared group/finance and invoice corrections currently do not call this text interpreter. Thus replacing `lib/groq.js`'s model constant alone would leave the reported shared-route failures intact.
+Whisper runs before text parsing. Shared corrections, payments, balances, confirmations and invoice allocations remain deterministic. Complete shared rule results avoid an extra model call. Unsupported Home financial/group stories now reach `shared_personal` instead of being silently consumed by an existing-group chooser. The legacy optional interpreter remains a separate contract. Group/account identity and all arithmetic remain outside the model.
 
 Photo/PDF input separately goes to Qwen through `lib/receipt-reader.js`; the deterministic receipt engine allocates its extracted lines. Only PDF page 1 is currently rendered. The image reader does not authorize payment or membership.
 
@@ -58,7 +60,7 @@ Strict JSON ensures shape, not truthful amounts, correct names or complete trans
 6. Run source completeness, amount/role, negative/hypothetical intent, currency and identity checks, followed by deterministic integer-paise allocation. Every expense must reconcile; every group must sum to zero. If parser and model disagree on payer, amount or participants, ask rather than choose silently.
 7. Keep one editable review and one acknowledged, idempotent confirmation. The model cannot save, invite, confirm payment receipt or clear a pending error. Recipient confirmation remains authoritative for settlements.
 
-The existing legacy prompt contains permissive new-group defaults for participants/equal splits. That policy must be reviewed before reusing it for a strict shared coordinator: the current owner requirement is not to silently assume missing people or drop uncertainty. The existing schema also does not model a general correction patch, evidence coverage or all supported payment intents. A broader coordinator needs reviewed contracts, not merely a stronger model name.
+The shared path deliberately has its own described schema and prompt. It does not reuse the legacy prompt’s permissive new-group defaults. Missing participants/method remain unresolved; exact account selection, invitations and accepted membership are independent gates. Follow-up corrections and settlement intents are not represented as newly generated expenses.
 
 ## Failure recovery is a product requirement
 
@@ -66,12 +68,12 @@ The existing legacy prompt contains permissive new-group defaults for participan
 | --- | --- | --- |
 | Mic denied or unsupported | Explain why; offer typing and manual entry immediately in the same context | Existing paths and tests cover denial; no generic “AI failed” diagnosis |
 | No usable speech / poor transcript | Keep original words, permit edit or another recording; ask only about unclear facts | Bounded name hints added locally; raw audio is not stored |
-| STT network failure | Offer retry of the same recording while still in memory, or type/manual without starting over | Current client releases audio chunks before the request finishes; same-recording retry is not implemented |
-| Interpreter timeout, invalid proposal or 429 | Preserve confirmed fields and all other rows; open manual edit; make retry optional | Legacy fallback exists, but shared model fallback is missing |
+| STT network failure | Offer retry of the same recording while still in memory, or type/manual without starting over | Implemented for Personal: one memory-only blob, 120-second retention, at most two explicit retries; context/spelling hints stay fixed. Edits, close, sign-out and hiding clear it |
+| Interpreter timeout, invalid proposal or 429 | Preserve confirmed fields and all other rows; open manual edit; make retry optional | Shared review opens immediately; manual continuation cancels pending AI. Availability failures permit one alternate-model attempt; semantic rejection and 429 do not fan out |
 | Several unknown names | Resolve one at a time while keeping group/expenses; never silently remove one | Exact-account linking exists; a corrected English self-name path is fixed locally |
-| OCR ambiguity or invoice mismatch | Keep readable lines; flag uncertain amount; allow edit, read aloud or rescan; block final save until reconciled | Local invoice changes preserve flagged lines and enforce exact reconciliation |
+| OCR ambiguity or invoice mismatch | Keep readable lines; flag uncertain amount; allow edit, read the remaining lines by microphone or rescan; block final save until reconciled | Local invoice changes preserve flagged lines and enforce exact reconciliation |
 | Unchecked final consumer | Keep an empty explicit selection and ask who shares it | Local fix prevents automatic participants being restored |
-| Offline before confirmation | Keep an account-scoped draft and report unsaved state; do not claim shared sync | Shared review recovery is session/tab-scoped; pre-review invoice editor is memory-only |
+| Offline before confirmation | Keep an account-scoped draft and report unsaved state; do not claim shared sync | Both shared final reviews and structured pre-review invoice editors recover in account/group-scoped session storage in the same tab; raw audio/words are excluded from invoice-editor recovery |
 | Save response lost | Show unknown outcome; retry exact request ID; do not create a new transaction | Existing idempotency/version guards, SQL concurrency and browser tests |
 | Saved but refresh fails | Say saved; retry loading balances independently | Existing shared ledger separates these outcomes |
 | Session expires or account switches | Preserve only permitted owner drafts; stop stale callbacks and require sign-in | Existing cancellation and actor checks; re-auth recovery needs venue testing |
@@ -98,7 +100,7 @@ Do not select from generic leaderboard scores. Use the same frozen prompt, schem
 - Inject provider 429/5xx/timeouts, malformed/truncated output, mic interruption, account expiry, failed draft storage, lost save acknowledgment and duplicate taps. Verify a user can reach a valid manual review without repeating unaffected details.
 - Suggested release targets: at least 95% accurate command handling with per-language results; 100% reconciliation in all generated/adversarial tests; zero observed unintended financial/membership actions; successful manual recovery in every applicable injected failure. Record real p50/p95 end-to-review latency, correction count and completion time. Finite tests cannot prove universal zero error.
 
-No local Groq key was available for a controlled multi-model run, and the deployed interpreter fixes the model server-side. We did not copy production secrets, deploy a benchmark endpoint or simulate a measured winner. This review's selection remains conditional on those measurements.
+The measured comparison executes inside protected, unaliased staged Vercel deployments. The existing production Groq secret never leaves Vercel. A separate expiring-token evaluation endpoint does not call ledger APIs and is absent from the product branch. Its temporary access variables and staged deployments are removed after evaluation. Results include exact field scores and source-validation rejections, not merely successful HTTP/JSON responses. These are text-model measurements, not microphone transcription accuracy.
 
 ## Delivery order
 

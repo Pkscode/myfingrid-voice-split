@@ -36,3 +36,9 @@ test('a new-group story retains separate expense clauses and does not leak the s
 for(const tail of ['I paid 900 rupees for cab split equally between all three of us','I paid 900 rupees for cab split equally between everyone except Kabir'])test('a declared group retains uncertainty instead of dropping a member · '+tail,()=>{
  const r=sharedVoiceCommand('I am going on a trip whose name will be Kochi. Group members will be Asha, Kabir, Meera and me and '+tail+'.');assert.deepEqual(r.expenseNotes[0].participants,[]);assert.ok(r.expenseNotes[0].issue);
 });
+
+
+test('create a new named group between people retains membership without treating members as bill consumers',()=>{
+ const words='Create a new group called Konkan between me, Nisha and Arjun. And I have done a transaction of 1000 rupees for the cab to be split between me and Nisha. Rest Nisha has done a transaction of 500, split between Nisha and Arjun.';
+ const proposal=sharedVoiceCommand(words);assert.equal(proposal.name,'Konkan');assert.deepEqual(proposal.spokenPeople,['Nisha','Arjun']);assert.equal(proposal.expenseNotes.length,1);assert.match(proposal.expenseNotes[0].sourceText,/1000.*500/);assert.match(proposal.expenseNotes[0].issue,/Restate/);assert.deepEqual(proposal.expenseNotes[0].participants,[]);
+});

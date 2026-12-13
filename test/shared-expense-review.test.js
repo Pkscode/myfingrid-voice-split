@@ -24,7 +24,7 @@ class Node {
   all(){return [this,...this.children.flatMap(child=>child.all())];}
   querySelectorAll(list){return this.all().filter(n=>list.split(',').includes(n.tagName));}
 }
-function fixture(g=group,storageMap=new Map(),others=[],history=[]){
+function fixture(g=group,storageMap=new Map(),others=[],history=[],interpret){
   const nodes=new Map(),writes=[];
   const get=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
   const doc={getElementById:get,createElement:tag=>new Node(tag),createTextNode:s=>new Node('text',s),addEventListener(){}};
@@ -35,7 +35,7 @@ function fixture(g=group,storageMap=new Map(),others=[],history=[]){
       return {group:g,expenses:history,settlements:[]};
     }
     writes.push(structuredClone(command));
-  }},getProfile:()=>owner&&({id:owner}),groups:()=>[g,...others],openDialog:d=>{d.open=true;},uuid:()=>crypto.randomUUID(),
+  }},interpret,getProfile:()=>owner&&({id:owner}),groups:()=>[g,...others],openDialog:d=>{d.open=true;},uuid:()=>crypto.randomUUID(),
     startVoice(id,name,c){assert.equal(id,g.id);assert.equal(name,g.name);callbacks=c;},onSaved(){},
     storage:{getItem:k=>storageMap.get(k),setItem:(k,v)=>storageMap.set(k,v),removeItem:k=>storageMap.delete(k)}});
   const find=(tag,text)=>get('sharedLedgerBody').all().find(n=>n.tagName===tag&&n.textContent===text);
@@ -360,4 +360,17 @@ test('two explicit contributions are visible and save in one idempotent Personal
   await Promise.all([button.onclick(),button.onclick()]);
   assert.equal(f.writes.length,1);
   assert.deepEqual(f.writes[0].items.map(item=>item.amount),[65000,35000]);
+});
+
+
+test('manual continuation cancels understanding and a late reply cannot replace the recovery message',async()=>{
+ let reply;const f=fixture(group,new Map(),[],[],()=>new Promise(resolve=>{reply=resolve;}));
+ f.ledger.open(group,'I paid 700','expense');await tick();assert.ok(f.button('Continue with editable details'));assert.equal(f.button('Good to go').disabled,true);
+ f.button('Continue with editable details').onclick();const status=f.get('sharedLedgerStatus').textContent;assert.match(status,/Your details are kept/);
+ reply({result:{kind:'unknown',groupName:null,memberNames:[],speakerText:null,expenses:[]}});await tick();assert.equal(f.get('sharedLedgerStatus').textContent,status);assert.equal(f.input('Amount (₹)').value,'700');assert.equal(f.writes.length,0);
+});
+
+test('rejected model fields keep editable details without falsely reporting a timeout',async()=>{
+ const f=fixture(group,new Map(),[],[],async()=>{throw Object.assign(Error('Fields rejected'),{status:422});});
+ f.ledger.open(group,'I paid 700','expense');await tick();assert.match(f.get('sharedLedgerStatus').textContent,/Your details are kept/);assert.doesNotMatch(f.get('sharedLedgerStatus').textContent,/took too long/);assert.equal(f.input('Amount (₹)').value,'700');assert.equal(f.writes.length,0);
 });

@@ -180,6 +180,7 @@
     <div class="dialog-heading"><div><p class="eyebrow">Group voice</p><h2 id="groupVoiceTitle"></h2></div><button id="closeGroupVoice" class="icon-button" type="button" aria-label="Cancel and return to group">×</button></div>
     <p id="groupVoiceStatus" class="field-hint" role="status"></p>
     <div id="groupVoiceControls" class="shared-actions"><button id="stopGroupVoice" class="button primary" type="button">Stop and review</button><button id="typeGroupVoice" class="text-button" type="button">Type instead</button></div>
+    <button id="retryGroupRecording" class="button" type="button" hidden>Retry this recording</button>
     <form id="groupVoiceForm" hidden><label for="groupVoiceCommand">What would you like to do?</label><textarea id="groupVoiceCommand" rows="3" maxlength="800" required></textarea><button class="button primary full" type="submit">Review</button></form>
   </dialog>
   <dialog id="sharedLedgerDialog" aria-labelledby="sharedLedgerTitle">
@@ -265,6 +266,7 @@
     <fieldset id="receiptPeople" class="receipt-people"></fieldset>
     <form id="receiptWordsForm" class="receipt-words-form">
       <label for="receiptWords">Say or type who had what</label>
+      <button id="retryReceiptRecording" class="button" type="button" hidden>Retry this recording</button>
       <div class="receipt-words"><input id="receiptWords" maxlength="800" autocomplete="off" placeholder="Alcohol sirf main aur Asha piyenge, Kabir veg hai"><button id="receiptVoice" class="button" type="button" aria-label="Speak who had what">🎤</button><button class="button" type="submit">Apply</button></div>
       <p id="receiptWordsStatus" class="field-hint" role="status" aria-live="polite">For example “Priya veg hai”, “Kabir doesn’t drink” or “Prawn curry sirf Asha aur main ne khaya”. You can also read amounts, say who paid, and correct a line. 🎤 uses the configured speech service, which may send audio outside this device. Nothing is saved until Good to go.</p>
     </form>
@@ -351,6 +353,7 @@
     <div class="voice-actions" id="voiceDock">
       <p id="voiceStatus" class="field-hint" role="status" aria-live="polite"></p>
       <button id="cancelEntry" type="button" class="text-button">Cancel entry</button>
+      <button id="retryRecording" class="button" type="button" hidden>Retry this recording</button>
       <button id="startVoice" type="button" class="button primary" aria-describedby="voiceHint voiceStatus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="holdVoiceLabel">Tap to speak</span></button>
     </div>
   </dialog>

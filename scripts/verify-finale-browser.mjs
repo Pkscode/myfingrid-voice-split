@@ -16,7 +16,7 @@ async function verify(width,height) {
     ['Priyansh','Piyush','Shivam'].map((displayName,i)=>({id:crypto.randomUUID(),profileId:crypto.randomUUID(),displayName,handle:'tester_'+i}))};
   const owner=group.members[0];
   const ledger=[],writes=[],errors=[],voiceEvents=[];
-  let words=spoken,uploads=0,failNextRead=false,dropAcknowledgement=true;
+  let words=spoken,uploads=0,failNextRead=false,dropAcknowledgement=true,failTranscription=false;const recordingBodies=[];
   const list=Promise.withResolvers();
   const page=await context.newPage();
   page.on('pageerror',err=>errors.push(err.message));
@@ -32,7 +32,7 @@ async function verify(width,height) {
     if(path==='/api/profile')return route.fulfill({json:{profile:{id:owner.profileId,displayName:owner.displayName,handle:owner.handle}}});
     if(path==='/api/transcribe'){
       if(request.method()==='GET')return route.fulfill({json:{enabled:true}});
-      assert.ok(request.postDataJSON().audio.length>0);if(request.postDataJSON().terms)transcriptionPrompt(request.postDataJSON().terms);uploads++;
+      assert.ok(request.postDataJSON().audio.length>0);if(request.postDataJSON().terms)transcriptionPrompt(request.postDataJSON().terms);uploads++;recordingBodies.push(request.postDataJSON().audio);if(failTranscription){failTranscription=false;return route.fulfill({status:503,json:{error:'Transcription unavailable. Retry or type instead.'}});}
       return route.fulfill({json:{text:words}});
     }
     if(path!=='/api/personal-groups')return route.fulfill({json:{enabled:false}});
@@ -56,6 +56,7 @@ async function verify(width,height) {
   });
   try{
     await page.goto(origin,{waitUntil:'domcontentloaded'});
+    assert.deepEqual(await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id).filter((id,i,ids)=>ids.indexOf(id)!==i)),[],'each control has a unique DOM ID');
     await page.locator('#sharedGroupsStatus').filter({hasText:'Loading shared groups'}).waitFor();
     await page.locator('#addExpenseButton').click();
     assert.equal(uploads,0);assert.equal(await page.locator('#expenseDialog').isVisible(),false);
@@ -151,20 +152,35 @@ async function verify(width,height) {
     await page.locator('#receiptPhoto').setInputFiles({name:'fictional-bill.png',mimeType:'image/png',buffer:Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=8;c.height=8;c.getContext('2d').fillRect(0,0,8,8);return c.toDataURL('image/png').split(',')[1];}),'base64')});
     await page.locator('#receiptScanStatus').filter({hasText:/Read 3 lines/}).waitFor();
     assert.equal(await page.locator('#receiptReview').isDisabled(),true,'missing consumers and payer cannot be assumed');
-    words='Paneer Priyansh pays 60% and Piyush pays 40%; Rice split equally between everyone; paid by Priyansh';
+    words='Paneer Priyansh pays 60% and Piyush pays 40%; Rice split equally between everyone; paid by Priyansh';failTranscription=true;
     await page.locator('#receiptVoice').click();await page.locator('#receiptVoice[aria-pressed=true]').waitFor();
     await page.waitForTimeout(500);await page.locator('#receiptVoice').click();
+    await page.locator('#retryReceiptRecording:visible').waitFor();assert.equal(writes.length,2);
+    await page.locator('#retryReceiptRecording').click();
     await page.locator('#receiptReview:enabled').waitFor();assert.equal(writes.length,2);
+    assert.equal(recordingBodies.at(-1),recordingBodies.at(-2));
     await page.getByRole('button',{name:'Edit Paneer',exact:true}).click();assert.equal(await page.locator('#receiptReview').isDisabled(),true);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator('#sharedGroupCards').getByRole('button',{name:'View group',exact:true}).click();await page.locator('#openSharedLedger').click();
+    await body.getByRole('button',{name:'Scan or read an invoice',exact:true}).click();
+    await page.locator('#receiptScanStatus').filter({hasText:/draft was restored/}).waitFor();
+    assert.equal(await page.locator('#receiptItemName').inputValue(),'Paneer');assert.equal(await page.locator('#receiptReview').isDisabled(),true);assert.equal(writes.length,2);
     await page.locator('#cancelReceiptLineEdit').click();assert.equal(await page.locator('#receiptReview').isEnabled(),true);
     await page.locator('#receiptReview').click();await go.waitFor();assert.equal(writes.length,2);
     assert.equal(await go.isEnabled(),true);await go.click();
     await page.locator('#sharedLedgerStatus').filter({hasText:/Expenses saved/}).waitFor();
     assert.equal(writes.length,3);const invoice=writes[2].items[0];assert.equal(invoice.amount,73500);
     assert.deepEqual(invoice.split.entries.map(e=>e.amount),[38501,28000,6999]);
-    assert.equal(invoice.receipt.items[0].split.method,'percent');assert.equal(uploads,11);
+    assert.equal(invoice.receipt.items[0].split.method,'percent');assert.equal(uploads,12);
     assert.deepEqual(errors,[]);
-    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → one confirmed save, no overflow.');
+    if(await body.getByRole('button',{name:'Retry',exact:true}).count())await body.getByRole('button',{name:'Retry',exact:true}).click();
+    words='I paid 300 for tea split equally between everyone';failTranscription=true;
+    await body.getByRole('button',{name:'Speak an expense or payment',exact:true}).click();await page.locator('#stopGroupVoice:enabled').waitFor();await page.waitForTimeout(350);await page.locator('#stopGroupVoice').click();
+    await page.locator('#retryGroupRecording:visible').waitFor();assert.equal(writes.length,3);
+    await page.locator('#retryGroupRecording').click();await page.locator('#sharedVoiceDialog').waitFor({state:'hidden'});await go.waitFor();
+    assert.equal(uploads,14);assert.equal(recordingBodies.at(-1),recordingBodies.at(-2));assert.equal(writes.length,3);assert.equal(await go.isEnabled(),true);
+    await body.getByRole('button',{name:'Discard this draft',exact:true}).click();assert.deepEqual(errors,[]);
+    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → reload recovery of pending line edit → one confirmed save, same-recording retry after provider failure, no overflow.');
   }catch(error){console.error(JSON.stringify({receiptScan:await page.locator('#receiptScanStatus').textContent(),receiptWords:await page.locator('#receiptWordsStatus').textContent(),receiptError:await page.locator('#receiptError').textContent(),pageErrors:errors}));throw error;}finally{list.resolve();await context.close();}
 }
 try { for(const [width,height] of [[1440,900],[390,844]])await verify(width,height); }

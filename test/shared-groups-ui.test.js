@@ -11,11 +11,11 @@ class Element{
   addEventListener(name,fn){(this.events[name]??=[]).push(fn);}close(){this.open=false;for(const fn of this.events.close??[])fn();}querySelectorAll(){return [];}
 }
 function descendants(node){return [node,...node.children.flatMap(descendants)];}
-async function fixture(startVoice,storage){
+async function fixture(startVoice,storage,interpret){
   const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
   let profile={id:A,handle:'asha'},signedIn=true,failSave=false,read={groups:[],invitations:[]},gate=null,uuid=0;
   const calls=[],writes=[],doc={getElementById:$,createElement:tag=>new Element(tag),createTextNode:text=>Object.assign(new Element(),{textContent:text}),hidden:false,addEventListener(){}};
-  const screen=createSharedGroups({doc,getAccount:()=>({signedIn,sessionToken:async()=> 'fictional'}),getProfile:()=>profile,openDialog:el=>{el.open=true;},startVoice,storage,every:()=>1,stopEvery(){},uuid:()=>`00000000-0000-4000-8000-${String(++uuid).padStart(12,'0')}`,
+  const screen=createSharedGroups({doc,getAccount:()=>({signedIn,sessionToken:async()=> 'fictional'}),getProfile:()=>profile,openDialog:el=>{el.open=true;},startVoice,storage,interpret,every:()=>1,stopEvery(){},uuid:()=>`00000000-0000-4000-8000-${String(++uuid).padStart(12,'0')}`,
     allowUnqualified:()=>true, fetcher:async(url,options)=>{
       const body=options.body?JSON.parse(options.body):{action:'list'};calls.push(body);
       if(body.action==='list')return Response.json(read);
@@ -371,4 +371,23 @@ test('explicitly linking a spoken name to the creator records self without invit
  f.screen.offerVoice('Create a group named Ooty and create a shared expense between Asha, Kabir. Asha has made an expense of 1200 rupees on train tickets.');await tick();
  for(const [name,id,handle] of [['Asha',A,'asha'],['Kabir',B,'kabir']]){f.lookupGate(()=>Response.json({person:{id,handle}}));f.$('sharedUsername').value=handle;f.$('lookupSharedUsername').onclick();await tick();descendants(f.$('sharedLookupResult')).find(e=>e.textContent==='Link @'+handle+' to '+name).onclick();}
  await f.submit();assert.deepEqual(f.writes[0].invitees.map(p=>p.id),[B]);const row=JSON.parse(cache.get('voicesplit:shared-review:'+A+':'+G)).rows[0];assert.equal(row.payer,A);assert.deepEqual(row.participants,[A,B]);f.screen.dispose();
+});
+
+test('a complex Home group story reaches interpretation before choosing an existing group and never writes automatically',async()=>{
+ const text='We are visiting Munnar with Kabir. The trip group will be Hills. I paid 700 for hotel, split equally between me and Kabir.';
+ const value={kind:'create_group',groupName:'Hills',memberNames:['Kabir'],speakerText:null,expenses:[{sourceText:text,amountText:'700',description:'hotel',payerText:'me',participantTexts:['me','Kabir'],splitMethod:'equal',shares:null,dateText:null}]};
+ let seen;const f=await fixture(()=>{},undefined,async context=>{seen=context;return {result:value};});f.screen.offerVoice(text);await tick();await tick();
+ assert.equal(seen.mode,'shared_personal');assert.equal(f.$('sharedGroupDialog').open,true);assert.equal(f.$('sharedGroupName').value,'Hills');assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/₹700.*Paid by you/);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+test('a late shared interpretation cannot overwrite a manual group name or restore a closed review',async()=>{
+ let done;const f=await fixture(()=>{},undefined,()=>new Promise(resolve=>{done=resolve;}));
+ f.screen.offerVoice('Create group Hills with Kabir and add a hotel expense 700');await tick();
+ f.$('sharedGroupName').value='My edited group';f.$('sharedGroupName').oninput();f.$('sharedGroupDialog').close();done({result:{kind:'unknown',groupName:null,memberNames:[],speakerText:null,expenses:[]}});await tick();assert.equal(f.$('sharedGroupDialog').open,false);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+
+
+test('named group between people keeps both transaction clauses and asks about an unstated purpose',async()=>{
+ const first='Create a new group called Konkan between me, Nisha and Arjun. And I have done a transaction of 1000 rupees for the cab to be split between me and Nisha.',second='Rest Nisha has done a transaction of 500, split between Nisha and Arjun.',text=first+' '+second;
+ const value={kind:'create_group',groupName:'Konkan',memberNames:['me','Nisha','Arjun'],speakerText:null,expenses:[{sourceText:first,amountText:'1000',description:'cab',payerText:'me',participantTexts:['me','Nisha'],splitMethod:'equal',shares:null,dateText:null},{sourceText:second,amountText:'500',description:null,payerText:'Nisha',participantTexts:['Nisha','Arjun'],splitMethod:'equal',shares:null,dateText:null}]};
+ const f=await fixture(()=>{},undefined,async()=>({result:value}));f.screen.offerVoice(text);await tick();await tick();assert.equal(f.$('sharedGroupName').value,'Konkan');const notes=f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' ');assert.match(notes,/₹1000.*Paid by you.*₹500.*Paid by Nisha/);assert.equal(f.writes.length,0);f.screen.dispose();
 });

@@ -20,11 +20,16 @@ export function namedGroupConversation(source) {
 // Naming + a declared member list identify a group story even when ASR damages the group noun.
 // A missing action/trip cue stays a focused intent question rather than selecting an existing ledger.
 export function declaredGroupConversation(source){
-  const compound=source.match(/\b(?:create|make|start)\s+(?:a\s+)?group\s+(?:named|called)\s+(.+?)\s+and\s+(?:(?:create|add|record)\s+)?(?:a\s+)?(?:shared\s+)?expense\s+(?:between|among)\s+(.+?)[.!।]\s*([\s\S]+)$/iu);
+  const compound=source.match(/\b(?:create|make|start)\s+(?:a\s+)?(?:new\s+)?group\s+(?:named|called)\s+(.+?)\s+and\s+(?:(?:create|add|record)\s+)?(?:a\s+)?(?:shared\s+)?expense\s+(?:between|among)\s+(.+?)[.!।]\s*([\s\S]+)$/iu);
   if(compound){
     const all=compound[2].split(/\s*(?:,|\band\b)\s*/iu).map(n=>n.trim()).filter(Boolean);
     const names=all.filter(n=>!/^(?:I|me|myself)$/iu.test(n));
     return {name:compound[1].trim(),names,tail:compound[3],includesSelf:names.length!==all.length,participants:[...names,...(names.length!==all.length?['@me']:[])],needsIntent:false};
+  }
+  const listed=source.match(/\b(?:create|make|start)\s+(?:a\s+)?(?:new\s+)?group\s+(?:named|called)\s+(.+?)\s+(?:between|with|including)\s+([^.!।]+)(?:[.!।]\s*([\s\S]*))?$/iu);
+  if(listed){
+    const people=listed[2].split(/\s*(?:,|\band\b)\s*/iu).map(n=>n.trim()).filter(Boolean),self=n=>/^(?:I|me|myself)$/iu.test(n);
+    return {name:listed[1].trim(),names:people.filter(n=>!self(n)),tail:listed[3]||'',includesSelf:people.some(self),needsIntent:false};
   }
   const naming=source.match(/(?:name\s+(?:will be|is)|naam\s+(?:hoga|rahega)|नाम\s+(?:होगा|रहेगा))\s+(.+?)(?=[।.!]|\s+(?:उस|इस|us|is)\s|\s+(?:members|people|लोग)\s)/iu);
   if(!naming)return null;
