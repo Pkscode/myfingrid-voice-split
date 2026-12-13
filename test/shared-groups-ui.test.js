@@ -316,3 +316,20 @@ test('mixed trip narration opens a new group instead of an existing group choose
   await f.submit();assert.equal(f.writes.length,0);
   f.screen.dispose();
 });
+
+test('adding a new spoken person retains the expense and opens a scoped invitation without writes',async()=>{
+  const cache=new Map();
+  const f=await fixture(()=>{}, {getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)});
+  const group={id:G,name:'Practice',version:1,members:[{id:A,profileId:A,handle:'asha',displayName:'Asha'},{id:B,profileId:B,handle:'kabir',displayName:'Kabir'}],invites:[]};
+  f.setRead({groups:[group],invitations:[]});await f.screen.refresh();
+  f.screen.offerVoice('Shaurya paid 100 rupees for cab split equally between everyone',G);await tick();
+  const invite=descendants(f.$('sharedLedgerBody')).find(n=>n.textContent==='Invite Shaurya to this group');
+  assert.ok(invite);invite.onclick();
+  assert.equal(f.$('sharedGroupDialog').open,true);
+  assert.equal(f.$('sharedTarget').value,G);
+  assert.match(f.$('sharedReviewStatus').textContent,/Shaurya/);
+  assert.equal(f.$('confirmSharedGroup').disabled,true);
+  assert.ok(cache.get('voicesplit:shared-review:'+A+':'+G));
+  await f.submit();assert.deepEqual(f.writes,[]);
+  f.screen.dispose();
+});

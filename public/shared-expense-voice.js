@@ -1,3 +1,4 @@
+import {hindiCabNarrative,hindiExpenseNotes} from './hindi-group-draft.js';
 import {sharedExpenseFields} from './conversation.js';
 import {expenseClauses,normalizeExpenseClause} from './shared-expense-clauses.js';
 import {isSpokenNumberName} from './numbers.js';
@@ -75,6 +76,17 @@ export function sharedExpenseRows(text,group,actor,mappings={}) {
     return handles.get(key)||(matches?.size===1?[...matches][0]:name);
   });
   const labels=value=>String(value||'').replace(new RegExp(prefix+'[a-z]+','giu'),s=>'@'+accounts.get(s.toLowerCase())?.handle);
+  const cab=hindiCabNarrative(words);
+  const note=cab&&hindiExpenseNotes(cab.tail,cab.names)?.[0];
+  if(note){
+    const unknown=cab.names.filter(name=>!accounts.has(name.toLowerCase()));
+    const personId=name=>name==='@me'?actor:accounts.get(name.toLowerCase())?.profileId;
+    return [{description:note.description,amountText:note.amountText,date:today(),payer:'',
+      participants:note.participants.map(personId).filter(Boolean),split:null,
+      unresolvedNames:unknown,needsClarification:'',mustReview:false,issue:note.issue||'Who paid for the cab?',
+      namedParticipants:cab.names.map(name=>({name,profileId:personId(name)||null})),
+      participantsNeedChoice:Boolean(note.issue)}];
+  }
   const rows=expenseClauses(words,prefix).map(chunk=>{
     const normalized=normalizeExpenseClause(chunk);
     const count=normalized.text.match(/\ball\s+(two|three|four|five|\d+)\s+of\s+us\b/iu);

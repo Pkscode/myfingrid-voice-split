@@ -1305,3 +1305,7 @@ Replayed the iPhone transcript for गोआ. Verified two explicit username lin
 ## 13 December 2026 · Mixed trip introduction
 
 Reproduced a Home voice command falling through to the existing ledger chooser because “group ka naam hoga scaler” was unknown to the creation router. Future-tense Hindi and Hinglish group naming now selects new-group review ahead of expense routing. The exact transcript retains all four names, the ₹1,000 cab, an unknown payer and the three-person count conflict. The preview includes the Bangalore example with fictional usernames. The regression exercises the same-name existing-group case and verifies zero financial writes before review.
+
+## 13 December 2026 · Corrected member names in an expense review
+
+Replayed the screenshot's standalone Hindi cab narration. Its amount and purpose previously remained empty, hiding the spoken names from the matching controls. The parser now retains the ₹1,000 cab and the contradictory head count. Name matching appears before the expense fields. An explicit match such as Hemang → @finale_work supplies a review-local name in the payer choices, participant labels and summaries. Structured drafts retain this choice when reopened. Adding an unknown person exposes an invitation action for the current group and keeps the expense draft before opening the invitation review. Membership and financial writes continue to require their existing confirmations.

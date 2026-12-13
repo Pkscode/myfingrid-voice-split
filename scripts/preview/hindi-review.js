@@ -31,6 +31,10 @@ const screen=createSharedGroups({doc:document,getProfile:()=>owner,getAccount:()
   startVoice:()=>{for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();mic.focus();status.textContent='Tap Speak in Hindi to try another group command.';},
   storage:{getItem:key=>drafts.get(key),setItem:(key,value)=>drafts.set(key,value),removeItem:key=>drafts.delete(key)}});
 byId('rehearsal').append(byId('sharedGroupCards'));
+const nameGroup={id:crypto.randomUUID(),name:'Member-name rehearsal',version:1,ownerId:owner.id,
+  members:[member(owner),member({id:crypto.randomUUID(),handle:'finale_work',displayName:null}),member(accounts[2])],invites:[]};
+groups.push(nameGroup);
+byId('nameExample').onclick=()=>screen.offerVoice('मैं प्यूश, हेमंग, शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।',nameGroup.id);
 screen.sync();
 function review(){
   if(!words.value.trim()){words.focus();return;}

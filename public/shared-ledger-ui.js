@@ -5,7 +5,7 @@ import {sharedFinanceIntent} from './shared-finance-intent.js';
 import {outgoingPayment,receivedPayment,receiptSender} from './shared-receipt-voice.js';
 import {addressedGroups,reviewPeople,sharedExpenseRows,stripGroupIntro} from './shared-expense-voice.js';
 
-import {editedSharedWords, sharedWords, expenseSubmission, itemFromRow, mapSplit, mergeReviewedRows, personLabel as label, positionText, reviewCorrection, reviewImpact} from './shared-expense-review.js';
+import {editedSharedWords, sharedWords, expenseSubmission, itemFromRow, mapSplit, mergeReviewedRows, personLabel as accountLabel, positionText, reviewCorrection, reviewImpact} from './shared-expense-review.js';
 export {itemFromRow} from './shared-expense-review.js';
 
 function rememberEdit(row,...fields){
@@ -14,12 +14,17 @@ function rememberEdit(row,...fields){
 const explicitGroupAddress=words=>/^(?:in|for)\s+(?:the\s+)?group\s+|\s+in\s+(?:the\s+)?group\s+.+$/iu.test(words);
 const blank=()=>({description:'',amountText:'',payer:'',participants:[],split:null,date:today(),issue:''});
 
-export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid,startVoice,onSaved,storage}){
+export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid,startVoice,onSaved,storage,onInvite}){
   const $=id=>doc.getElementById(id), dialog=$('sharedLedgerDialog'), body=$('sharedLedgerBody'), status=$('sharedLedgerStatus');
   let model=null,loading=0;
+  function label(person){
+    if(!person)return '';
+    const entry=Object.entries(model?.review?model.mappings||{}:{}).filter(([,id])=>id===person.profileId).at(-1);
+    return accountLabel(entry?{...person,displayName:entry[0]}:person);
+  }
   const el=(tag,text='')=>{const node=doc.createElement(tag);node.textContent=text;return node;};
   function button(text,action,primary=false){const b=el('button',text);b.type='button';b.className=primary?'button primary':'button';b.onclick=action;return b;}
-  function field(parent,text,input){const l=el('label',text);l.className='ledger-field';l.append(input);parent.append(l);}
+  function field(parent,text,input){input.setAttribute('aria-label',text);const l=el('label',text);l.className='ledger-field';l.append(input);parent.append(l);}
   const active=m=>model===m&&m.owner===getProfile()?.id;
   const key=m=>'voicesplit:shared-review:'+m.owner+':'+m.group.id;
   function read(m){
@@ -62,7 +67,8 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     if(retained?.version===null&&!retained.payload)retained.version=m.group.version;
     m.review=retained||{requestId:uuid(),version:m.group.version,rows,payload:null};
     m.sourceRows=new WeakMap(m.review.rows.map(row=>[row,structuredClone(row)]));
-    m.mappings=Object.create(null);
+    m.review.mappings ||= Object.create(null);
+    m.mappings=m.review.mappings;
     if(!retained&&!m.offerMic)persist(m);
     edit(m);
   }
@@ -155,6 +161,40 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       m.micButton=button('Speak an expense',()=>{close();startVoice(m.group.id,m.group.name);},true);
       body.append(m.micButton);
     }
+    const names=[...new Set([...review.rows.flatMap(row=>row.unresolvedNames||[]),...Object.keys(m.mappings)])];
+    if(names.length){
+      const matching=el('section');matching.append(el('h3','Match names to group accounts'));
+      matching.append(el('p','Choose who each name refers to. New people need an accepted invitation before sharing an expense.'));
+      for(const name of names){
+        if(!m.heard&&!review.rows.some(row=>row.namedParticipants?.some(p=>p.name===name))){
+          matching.append(el('p','Type the expense again with the exact @username to finish matching “'+name+'”.'));
+          continue;
+        }
+        const select=el('select'),placeholder=el('option','Choose a joined member');placeholder.value='';select.append(placeholder);
+        for(const member of m.group.members){const option=el('option',label(member));option.value=member.profileId;select.append(option);}
+        select.value=m.mappings[name]||'';
+        select.onchange=()=>{
+          if(!m.group.members.some(member=>member.profileId===select.value))return;
+          m.mappings[name]=select.value;
+          if(m.heard)updateWords(m,m.heard,undefined,true);
+          else{
+            for(const row of review.rows){
+              if(!row.namedParticipants)continue;
+              row.unresolvedNames=row.namedParticipants.filter(p=>!p.profileId&&!m.mappings[p.name]).map(p=>p.name);
+              if(!row.participantsNeedChoice)row.participants=[...new Set([m.owner,...row.namedParticipants.map(p=>p.profileId||m.mappings[p.name]).filter(Boolean)])];
+            }
+            fresh(m);edit(m);
+          }
+        };
+        field(matching,'Who is “'+name+'” in '+m.group.name+'?',select);
+        if(onInvite&&!m.mappings[name])matching.append(button('Invite '+name+' to this group',()=>{
+          if(!active(m)||m.saving||m.review.payload)return;
+          if(!persist(m)){status.textContent='Keep this review open. Draft storage is unavailable.';return;}
+          close();onInvite(m.group.id,name);
+        }));
+      }
+      body.append(matching);
+    }
     const summary=el('section');summary.className='ledger-summary';summary.setAttribute('aria-live','polite');
     body.append(summary);
     const submit=button('Good to go',()=>confirm(m,review),true);
@@ -218,16 +258,6 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         card.append(el('p','Which '+conflict.label+' should this expense use?'),
           button('Keep my edit · '+valueText(conflict.manual),()=>resolve(conflict.manual,true)),
           button('Use new words · '+valueText(conflict.heard),()=>resolve(conflict.heard,false)));
-      }
-      for(const name of row.unresolvedNames||[]){
-        if(!m.heard){card.append(el('p','Repeat or type the expense with the exact @username to finish matching “'+name+'”.'));continue;}
-        const select=el('select'),placeholder=el('option','Choose a joined member');placeholder.value='';select.append(placeholder);
-        for(const member of m.group.members){const option=el('option',label(member));option.value=member.profileId;select.append(option);}
-        select.onchange=()=>{
-          if(!m.group.members.some(member=>member.profileId===select.value))return;
-          m.mappings[name]=select.value;updateWords(m,m.heard,undefined,true);
-        };
-        field(card,'Who is “'+name+'” in '+m.group.name+'?',select);
       }
       function changed(...fields){
         rememberEdit(row,...fields);fresh(m);refreshImpact();

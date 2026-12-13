@@ -1,5 +1,11 @@
 import {parseMoney} from './numbers.js';
 
+export function hindiCabNarrative(words) {
+  const match=words.match(/^(?:मैं|main|mein|mei)\s+(.+?)[,।]\s*((?:अम|हम|hum)\s+.+)$/iu);
+  if(!match)return null;
+  return {names:match[1].split(/\s*(?:,|और|\band\b|\baur\b)\s*/iu).map(n=>n.trim()).filter(Boolean),tail:match[2]};
+}
+
 // Preserve the order of a Hindi group introduction, even when the name follows the invitees.
 export function hindiGroupIntro(words) {
   const naming = /(?:ग्रुप\s+का\s+नाम\s+(?:(?:रहेगा|होगा|है)\s+)?|\bgroup\s+ka\s+naam\s+(?:hoga|rahega)\s+)(.+?)(?=\s+(?:और|and|aur)\s+|[।,;]|$)/iu.exec(words);
@@ -9,10 +15,10 @@ export function hindiGroupIntro(words) {
   let names = members?.split(/\s+और\s+|\s*,\s*/u).map(s=>s.trim()).filter(Boolean) || [];
   let tail = words.slice(naming.index + naming[0].length).replace(/^[\s।,;]*(?:(?:और|and|aur)\s+)?(?:उसमें\s+)?(?:अभी\s+के\s+लिए\s+)?/iu,'').trim();
   if(!names.length){
-    const after=tail.match(/^(?:मैं|main|mein|mei)\s+(.+?)[,।]\s*((?:अम|हम|hum)\s+.+)$/iu);
+    const after=hindiCabNarrative(tail);
     if(after){
-      names=after[1].split(/\s*(?:,|और|\band\b|\baur\b)\s*/iu).map(n=>n.trim()).filter(Boolean);
-      tail=after[2];
+      names=after.names;
+      tail=after.tail;
     }
   }
   return {name:naming[1].trim(), names, tail};

@@ -97,3 +97,7 @@ The iPhone transcript put two friends before “ग्रुप का नाम
 The PR preview includes `/hindi-review.html` for iPhone rehearsal with fictional @shaurya and @piyush accounts. Choose **Review words** to replay the supplied transcript, or **Speak in Hindi** to use the device’s browser recognition. This page uses the app's shared group and ledger review controls with an in-memory account service. Refreshing clears its entries. Only this branch’s Vercel Preview build includes the page. The main app continues to enforce its standard sign-in requirements.
 
 The Bangalore trip regression uses the owner's mixed-script words through the actual controlled Chrome recording flow at both viewports. It expects a **scaler** creation review and ₹1,000, with four unresolved account links and a focused question about the three-person head count. Payer and participants stay open for explicit review. The isolated preview offers **Try the Bangalore command** to reproduce this without a fresh recording.
+
+### Corrected names and additional people
+
+The screenshot cab command opens named account matches above the expense fields and retains ₹1,000. After explicitly linking Hemang to a joined account, the payer selector and participant labels show that review name beside the account's exact handle. The test edits the spelling again and verifies the updated label and retained draft. Another regression adds Shaurya to the words and verifies that the invitation action targets the existing group, keeps the expense draft and issues zero writes before confirmation.
