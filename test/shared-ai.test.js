@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {sharedAIContext,sharedAIResult,mergeSharedAIFields} from '../public/shared-ai-fields.js';import {interpretWithGroq,PERSONAL_MODEL} from '../lib/groq.js';
+import {isNewSharedFinancialCommand} from '../public/shared-ai-validation.js';
 const group={id:'g',name:'Trip',members:[{id:'a',profileId:'a',handle:'asha',displayName:'Asha'},{id:'k',profileId:'k',handle:'kabir',displayName:'Kabir'},{id:'m',profileId:'m',handle:'meera',displayName:'Meera'}],invites:[]};
 const text='I paid 700 rupees for dinner, split equally between Asha and Kabir.';
 const one={kind:'expense',groupName:null,memberNames:[],speakerText:null,expenses:[{sourceText:text,amountText:'700',description:'dinner',payerText:'me',participantTexts:['Asha','Kabir'],splitMethod:'equal',shares:null,dateText:null}]};
@@ -58,4 +59,18 @@ for(const phrase of ['sab mein equally split karo','सब में बरा�
  const words='I paid 480 for breakfast; '+phrase,v=structuredClone(one);v.expenses[0]={...v.expenses[0],sourceText:words,amountText:'480',description:'breakfast',participantTexts:['everyone']};
  const result=await interpretWithGroq(sharedAIContext(words,[group],group,'m'),{apiKey:'fictional',fetcher:async()=>response(v)});assert.deepEqual(result.expense.participantTexts,['everyone']);
  for(const marker of ['@sab','@everyone','Sabrina','सब्जी']){const badWords='I paid 480 for breakfast, split equally between '+marker;v.expenses[0].sourceText=badWords;await assert.rejects(interpretWithGroq(sharedAIContext(badWords,[group],group,'m'),{apiKey:'fictional',fetcher:async()=>response(v)}),/verified/);}
+});
+
+
+test('a missing new-group payer does not impose an unrelated split reset after manual repair',()=>{
+ const words='Create group Hills with Asha and Kabir. The 480 coffee bill is split equally between Asha and Kabir.';
+ const v={kind:'create_group',groupName:'Hills',memberNames:['Asha','Kabir'],speakerText:null,expenses:[{sourceText:words,amountText:'480',description:'coffee',payerText:null,participantTexts:['Asha','Kabir'],splitMethod:'equal',shares:null,dateText:null}]};
+ const note=sharedAIResult(v,words,null,'m').expenseNotes[0];assert.equal(note.payer,'');assert.equal(note.issue,'Who paid this expense?');assert.equal(note.mustReview,false);assert.deepEqual(note.participants,['Asha','Kabir']);
+ v.expenses[0].splitMethod=null;const unclear=sharedAIResult(v,words,null,'m').expenseNotes[0];assert.equal(unclear.mustReview,true);
+});
+
+
+test('Hindi negative tokens never match letters inside a purpose or person name',()=>{
+ for(const words of ['हिम्मत ने चाय के 350 रुपये दिए, सब में बराबर बाँटो।','किरण ने मरम्मत के लिए 700 रुपये दिए, सब में बराबर बाँटो।'])assert.equal(isNewSharedFinancialCommand(words),true);
+ for(const words of ['मरम्मत का 700 रुपये खर्च मत जोड़ो।','अगर मरम्मत में 700 खर्च हों तो?'])assert.equal(isNewSharedFinancialCommand(words),false);
 });

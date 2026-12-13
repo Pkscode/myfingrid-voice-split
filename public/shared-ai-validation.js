@@ -19,7 +19,7 @@ item.shares.description='Each explicitly spoken individual share and its literal
 item.dateText.description='Only a spoken date expression; null if unmentioned. Do not insert today from context.';
 export function isNewSharedFinancialCommand(text){
  const intent=sharedFinanceIntent(text),correction=personalCorrectionWords(text);
- return !isCancel(text)&&!isConfirm(text)&&!['info','ledger','settle','ambiguous-payment'].includes(intent)&&!receivedPayment(text)&&! /^(?:change|remove|actually|correct|undo)\b/iu.test(correction)&&! /\b(?:do not|don't|never|mat)\b|मत|अगर|शायद/iu.test(text);
+ return !isCancel(text)&&!isConfirm(text)&&!['info','ledger','settle','ambiguous-payment'].includes(intent)&&!receivedPayment(text)&&! /^(?:change|remove|actually|correct|undo)\b/iu.test(correction)&&! /\b(?:do not|don't|never|mat)\b|(?<![\p{L}\p{M}])(?:मत|अगर|शायद)(?![\p{L}\p{M}])/iu.test(text);
 }
 // “Everyone” may be returned as the complete context member list. Normalize only that exact, source-authorized set.
 export function validateSharedInterpretation(raw,text,context={}){

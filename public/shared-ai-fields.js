@@ -45,7 +45,7 @@ export function sharedAIResult(value,text,group,actor,mappings={}){
    const literal=n=>isSelfReference(n)?'@me':n;let split=null,issue='';
    try{split=extractedSplit(e,literal);if(split&&e.amountText)computeSplit(parseMoney(e.amountText),split,literal(e.payerText||''));}catch(error){issue=error.message;}
    return {description:e.description||'',amountText:e.amountText||'',payer:literal(e.payerText||''),participants:split?split.entries.map(s=>s.memberId):e.participantTexts?.flatMap(n=>all(n)?[...names,'@me']:[literal(n)])||[],split,sourceText:e.sourceText||text,
-    issue:issue||(e.splitMethod!=='equal'&&!split?'Review the split method and each share before saving.':!e.payerText?'Who paid this expense?':'')};
+    mustReview:Boolean(issue||e.splitMethod!=='equal'&&!split),issue:issue||(e.splitMethod!=='equal'&&!split?'Review the split method and each share before saving.':!e.payerText?'Who paid this expense?':'')};
   });
   return {kind:'create',name:verified.groupName?sharedGroupName(verified.groupName):'',spokenPeople:names,handles:[],needsPeople:names.length>0,needsIntent:!/(?:\b(?:create|make|start|new|naya|banao|banega)\b|बनाओ|बनाना|नया|नाम होगा)/iu.test(text),expenseNotes:notes,blocked:!names.length||!verified.groupName,issue:!names.length?'Who should join this group?':!verified.groupName?'What should the new group be called?':''};
  }

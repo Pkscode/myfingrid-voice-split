@@ -21,7 +21,7 @@ export function analyzeBenchmark(run){
  const models={};
  for(const model of [...new Set(records.map(r=>r.model))]){
   const rows=records.filter(r=>r.model===model),pass=r=>r.finalReplay.accepted&&r.finalReplay.pass;
-  models[model]={total:rows.length,providerCalls:rows.filter(r=>r.usage).length,observedValidatedAccurate:rows.filter(r=>r.accepted&&r.score.pass).length,finalGuardReplayAccurate:rows.filter(pass).length,
+  models[model]={total:rows.length,providerAttempts:rows.filter(r=>r.usage||r.error).length,providerResponsesWithUsage:rows.filter(r=>r.usage).length,guardedWithoutProvider:rows.filter(r=>!r.usage&&!r.error).length,observedValidatedAccurate:rows.filter(r=>r.accepted&&r.score.pass).length,finalGuardReplayAccurate:rows.filter(pass).length,
    finalGuardReplayFailures:rows.filter(r=>!pass(r)).map(r=>({id:r.id,reason:r.finalReplay.reason})),
    languages:Object.fromEntries(['English','Hindi','Hinglish'].map(language=>{const group=rows.filter(r=>r.language===language);return [language,{total:group.length,observedValidatedAccurate:group.filter(r=>r.accepted&&r.score.pass).length,finalGuardReplayAccurate:group.filter(pass).length}];}))};
  }

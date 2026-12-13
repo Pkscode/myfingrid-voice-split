@@ -4,9 +4,9 @@ Updated 13 December 2026. PR #56 is merged and verified live. The reliability fo
 
 ## Decision
 
-Keep **whisper-large-v3** for transcription. Select **openai/gpt-oss-120b** for the new shared Personal extraction contract, with 20B as a single bounded availability fallback. The first complete 60-case multilingual comparison favored 120B (37 validated-and-accurate responses versus 17 for 20B); the separately described schema/guard comparison is still running and must finish before this draft PR is released. Legacy Personal and frozen Business retain their existing 20B contract. The optional Qwen image reader is unchanged.
+Keep **whisper-large-v3** for transcription. Select **openai/gpt-oss-120b** for the new shared Personal extraction contract, with 20B as a single bounded availability fallback. The complete two-phase 60-case multilingual comparison favored 120B: 44/60 observed validated-and-accurate decisions versus 27/60 for 20B in the revised-contract phase; final source-guard offline replay gives 49/60 versus 29/60. These include deterministic safety prechecks and do not establish 95% automatic extraction. Legacy Personal and frozen Business retain their existing 20B contract. The optional Qwen image reader is unchanged.
 
-No model can promise correct interpretation of every conversation. Source checks and editable recovery remain necessary: a model cannot save money or membership, infer account links or confirm payment receipt. See the final benchmark section for measured limitations rather than assuming parameter count guarantees accuracy.
+No model can promise correct interpretation of every conversation. Source checks and editable recovery remain necessary: a model cannot save money or membership, infer account links or confirm payment receipt. See the executed benchmark section for measured limitations rather than assuming parameter count guarantees accuracy.
 
 ## What actually failed
 
@@ -102,9 +102,38 @@ Do not select from generic leaderboard scores. Use the same frozen prompt, schem
 
 The measured comparison executes inside protected, unaliased staged Vercel deployments. The existing production Groq secret never leaves Vercel. A separate expiring-token evaluation endpoint does not call ledger APIs and is absent from the product branch. Its temporary access variables and staged deployments are removed after evaluation. Results include exact field scores and source-validation rejections, not merely successful HTTP/JSON responses. These are text-model measurements, not microphone transcription accuracy.
 
-## Delivery order
+## Executed comparison · 13 December 2026
 
-1. Release reviewed routing/edit-replay and shared-invoice safeguards with existing models after checks and owner release approval. Keep this separate from claims about model improvements.
-2. Implement and test the unified shared interpretation contract, targeted corrections and visible manual recovery; benchmark 120B/20B/Qwen through that same contract.
-3. Pick the measured model and reasoning setting, budget the two-stage quota, and release gradually with rollback. Preserve current production until its replacement passes.
-4. Complete memory-only audio retry and owner-scoped draft recovery as explicit privacy-reviewed changes. Then run first-time user/device tests and record real evidence.
+Froze 60 fictional conversations before the first run: 20 each in English, Hindi and Hinglish; 36 expense commands, six group-plus-expense commands and 18 negative/payment/enquiry/correction safety intents. Each model saw the same context, temperature 0, low reasoning, 3,000 output-token budget and strict schema in each phase. The second phase added semantic field descriptions and deterministic safety/source guards; it is a development comparison on the same set, **not an untouched holdout or a statistical accuracy guarantee**. Account links, money calculation and saving were outside the models.
+
+| Model | Initial validated + exact fields | Described schema + guards, observed | Final guard offline replay | Accepted-response p50 / p95 |
+| --- | --- | --- | --- | --- |
+| openai/gpt-oss-20b | 17/60 | 27/60 | 29/60 | 398 / 719 ms |
+| openai/gpt-oss-120b | 37/60 | 44/60 | 49/60 | 977 / 3042 ms |
+
+The observed revised phase made 19 no-provider prechecks per model: the 18 intended safety intents plus a false-positive Hindi repair command. A whole-word fix prevents matching “मत” inside “मरम्मत” or a name. Archived scores are unchanged; the cached unknown answer is still a failure in offline replay. There were no 429 responses. Two 120B cases returned unclassified provider/input failures without usable model output. The final source lexicon also recognizes explicit “sab”/“सब” without matching an @username or longer word; this recovers five otherwise correct 120B Hinglish proposals in offline validation, without calling a model again.
+
+| Language (20 cases each) | 20B observed / final replay | 120B observed / final replay |
+| --- | --- | --- |
+| English | 14 / 14 | 17 / 17 |
+| Hindi | 7 / 7 | 15 / 15 |
+| Hinglish | 6 / 8 | 12 / 17 |
+
+**Decision:** 120B is the better shared Personal extractor in this comparison; 20B is retained only as a bounded availability fallback under identical validation. The model-only result does **not** meet the 95% automatic-extraction target. Missing facts and conflicting interpretations still require editable review. These counts do not measure the complete rule-plus-review product success rate: complete rule results skip AI, exact shares can derive participants from validated share entries, and manual recovery may complete a rejected proposal.
+
+Latency is server interpretation time for accepted responses only; failed validation lacks a captured elapsed time. It excludes transcription, authentication/quota checks, browser/device/network latency and manual corrections. Evaluation allowed 20 seconds, while product attempts are bounded to seven seconds; all captured accepted times were below seven seconds. No repeated-run reliability, physical iPhone Safari speech or real OCR accuracy is established.
+
+### Remaining strict model-benchmark failure IDs
+
+- **openai/gpt-oss-20b:** en-04 (purpose), en-05 (payer), en-07 (purpose), en-08 (payer), en-13 (validation), en-14 (expense_count), hi-01 (purpose), hi-03 (purpose), hi-04 (purpose), hi-05 (purpose), hi-06 (purpose), hi-07 (purpose), hi-08 (purpose), hi-09 (purpose), hi-10 (purpose), hi-11 (purpose), hi-12 (purpose), hi-13 (intent), hi-14 (intent), mix-01 (purpose), mix-02 (purpose), mix-05 (purpose), mix-06 (group_or_members), mix-07 (group_or_members), mix-08 (purpose), mix-09 (purpose), mix-10 (purpose), mix-11 (purpose), mix-12 (purpose), mix-13 (amount), mix-14 (expense_count).
+- **openai/gpt-oss-120b:** en-05 (payer), en-10 (participants), en-11 (purpose), hi-01 (provider_or_input), hi-02 (purpose), hi-09 (provider_or_input), hi-11 (validation), hi-13 (intent), mix-08 (participants), mix-11 (validation), mix-13 (expense_count).
+
+The separate unchanged independent audit remains 187/187 commands and 27/27 technical checks with no remaining audit failure IDs. Financial tests retain integer-paise reconciliation, zero-sum balances, atomic writes and stale/duplicate-request safeguards. Finite tests do not prove universal zero error.
+
+A separate owner-supplied English two-transaction group narration was sent to both models. 120B retained the group name, both totals/payers, the cab purpose and distinct consumers; the unstated second purpose stayed null. 20B omitted the cab purpose. The actual 120B response was replayed through local source/rule merging and financial validation: known facts survived and the absent second purpose blocked confirmation. No group or ledger was written by this check; the private wording is not published.
+
+Artifacts: [initial results](benchmarks/groq-2026-12-13/baseline.json), [described-schema results](benchmarks/groq-2026-12-13/described-schema.json), [explicitly labelled final-guard replay and fingerprints](benchmarks/groq-2026-12-13/final-guard-replay.json). The existing Groq key stayed on Vercel in protected, unaliased staged deployments. Both temporary environment variables and both unaliased evaluation deployments were removed and checked before release. The product source contains no evaluation route.
+
+## Delivery and remaining evidence
+
+PR #56 is live. The follow-up is reviewed in PR #57 with shared interpretation, recoverable audio/editor work, benchmark artifacts and the owner-authorized live release after checks. No production quota or database migration is included. Release verification must check the merged SHA and actual live assets/model response. First-time timing/corrections, noisy human recordings and physical iPhone Safari recognition still require consenting device testing; do not present synthetic capture as that evidence.

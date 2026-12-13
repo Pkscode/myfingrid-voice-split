@@ -391,3 +391,10 @@ test('named group between people keeps both transaction clauses and asks about a
  const value={kind:'create_group',groupName:'Konkan',memberNames:['me','Nisha','Arjun'],speakerText:null,expenses:[{sourceText:first,amountText:'1000',description:'cab',payerText:'me',participantTexts:['me','Nisha'],splitMethod:'equal',shares:null,dateText:null},{sourceText:second,amountText:'500',description:null,payerText:'Nisha',participantTexts:['Nisha','Arjun'],splitMethod:'equal',shares:null,dateText:null}]};
  const f=await fixture(()=>{},undefined,async()=>({result:value}));f.screen.offerVoice(text);await tick();await tick();assert.equal(f.$('sharedGroupName').value,'Konkan');const notes=f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' ');assert.match(notes,/₹1000.*Paid by you.*₹500.*Paid by Nisha/);assert.equal(f.writes.length,0);f.screen.dispose();
 });
+
+
+for(const action of ['confirm','signOut','dispose'])test('pending group understanding is cancelled on '+action,async()=>{
+ let signal,reply;const f=await fixture(()=>{},undefined,(_,provided)=>{signal=provided;return new Promise(resolve=>{reply=resolve;});});f.screen.offerVoice('Create a group called Solo');await tick();assert.ok(signal);
+ if(action==='confirm')await f.submit();else if(action==='signOut')f.signOut();else f.screen.dispose();assert.equal(signal.aborted,true);
+ reply({result:{kind:'unknown',groupName:null,memberNames:[],speakerText:null,expenses:[]}});await tick();assert.equal(f.$('sharedGroupDialog').open,false);assert.equal(f.writes.length,action==='confirm'?1:0);if(action!=='dispose')f.screen.dispose();
+});
