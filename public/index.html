@@ -70,6 +70,7 @@
           <p id="sharedGroupsStatus" class="field-hint" role="status" aria-live="polite">Loading your shared groups…</p>
           <dl id="sharedOverview" aria-label="Your position across shared groups" hidden></dl>
           <div id="sharedGroupCards"></div>
+          <details id="hiddenSharedGroups" hidden><summary>Hidden groups</summary><p class="field-hint">Hidden only from your list. Membership and balances are kept.</p><div id="hiddenSharedGroupCards"></div></details>
           <section id="homeActivity" hidden><h3>Recent shared activity</h3><div id="sharedRecent"></div></section>
           <div id="sharedInvitations" aria-label="Group invitations"></div>
         </section>
@@ -150,6 +151,7 @@
     <div class="dialog-heading"><div><p class="eyebrow">SHARED WITH ACCOUNTS</p><h2 id="sharedGroupTitle">Create a shared group</h2></div><button id="closeSharedGroup" class="icon-button" type="button" aria-label="Close shared group">×</button></div>
     <p id="sharedGroupNote" class="field-hint">People join after accepting your invitation.</p>
     <details id="sharedVoiceDetails" hidden><summary>Edit your words</summary><form id="sharedVoiceForm"><label for="sharedVoiceWords">Your words</label><textarea id="sharedVoiceWords" maxlength="800" rows="3"></textarea><button class="button full" type="submit">Update review</button></form></details>
+    <div id="sharedGroupPending" hidden><p role="status">Understanding your group and expense… Nothing is saved.</p><button id="continueSharedGroup" class="button" type="button">Continue with editable details</button></div>
     <form id="sharedGroupForm">
       <div id="sharedNameRow"><label for="sharedGroupName">Group name</label><input id="sharedGroupName" maxlength="60" autocomplete="off" required></div>
       <div id="sharedTargetRow" hidden><label for="sharedTarget">Group</label><select id="sharedTarget"></select></div>
@@ -158,6 +160,7 @@
         <p id="sharedLookupStatus" class="field-hint" role="status"></p><div id="sharedLookupResult"></div>
         <ul id="sharedSelectedPeople" class="member-chips" aria-label="People to invite"></ul>
       </div>
+      <div id="sharedDeleteRow" hidden><label for="sharedDeleteName">Type the group name to confirm deletion</label><input id="sharedDeleteName" maxlength="60" autocomplete="off"></div>
       <div id="sharedExpenseNotes"></div>
       <div id="sharedResponseReview" hidden></div>
       <p id="sharedReviewStatus" class="field-hint" role="status"></p>
@@ -173,6 +176,7 @@
     <button id="speakSharedDetail" class="button primary full" type="button">Speak in this group</button>
     <div class="shared-card-actions"><button id="addSharedExpense" class="button" type="button">Add expense</button>
     <button id="openSharedLedger" class="button" type="button">Expenses and balances</button></div>
+    <div id="sharedManageActions" class="shared-card-actions" hidden><button id="hideSharedGroup" type="button" class="text-button">Hide from my list</button><button id="deleteSharedGroup" type="button" class="text-button" hidden>Delete empty group</button></div>
     <p id="sharedExample" class="field-hint"></p><h3>Members</h3><ul id="sharedDetailMembers" class="shared-member-list"></ul>
     <h3>Invited</h3><ul id="sharedDetailInvites" class="shared-member-list"></ul>
     <button id="inviteSharedPeople" class="button primary full" type="button">Invite by username</button>

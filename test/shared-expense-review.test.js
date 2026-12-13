@@ -365,7 +365,7 @@ test('two explicit contributions are visible and save in one idempotent Personal
 
 test('manual continuation cancels understanding and a late reply cannot replace the recovery message',async()=>{
  let reply;const f=fixture(group,new Map(),[],[],()=>new Promise(resolve=>{reply=resolve;}));
- f.ledger.open(group,'I paid 700','expense');await tick();assert.ok(f.button('Continue with editable details'));assert.equal(f.button('Good to go').disabled,true);
+ f.ledger.open(group,'I paid 700','expense');await tick();assert.ok(f.button('Continue with editable details'));assert.equal(f.button('Good to go'),undefined);assert.equal(f.input('Amount (₹)'),undefined);
  f.button('Continue with editable details').onclick();const status=f.get('sharedLedgerStatus').textContent;assert.match(status,/Your details are kept/);
  reply({result:{kind:'unknown',groupName:null,memberNames:[],speakerText:null,expenses:[]}});await tick();assert.equal(f.get('sharedLedgerStatus').textContent,status);assert.equal(f.input('Amount (₹)').value,'700');assert.equal(f.writes.length,0);
 });
@@ -373,4 +373,31 @@ test('manual continuation cancels understanding and a late reply cannot replace 
 test('rejected model fields keep editable details without falsely reporting a timeout',async()=>{
  const f=fixture(group,new Map(),[],[],async()=>{throw Object.assign(Error('Fields rejected'),{status:422});});
  f.ledger.open(group,'I paid 700','expense');await tick();assert.match(f.get('sharedLedgerStatus').textContent,/Your details are kept/);assert.doesNotMatch(f.get('sharedLedgerStatus').textContent,/took too long/);assert.equal(f.input('Amount (₹)').value,'700');assert.equal(f.writes.length,0);
+});
+
+
+test('Home waits for understanding without flashing existing-group fallback choices',()=>{
+ const f=fixture();let cancelled=0;const wait=f.ledger.waiting('I paid 700 for cab',()=>cancelled++);
+ assert.equal(f.button('Add an expense in '+group.name),undefined);
+ assert.ok(f.button('Continue with editable details'));assert.equal(cancelled,0);
+ f.button('Continue with editable details').onclick();assert.equal(cancelled,1);assert.ok(f.button('Add an expense in '+group.name));
+ wait.fail();assert.ok(f.button('Add an expense in '+group.name));assert.equal(f.writes.length,0);
+});
+
+
+for(const words of ['aath sau cab ka hua usme se paanch sau Piyush ka baaki mera','आठ सौ कैब का हुआ उसमें से पांच सौ Piyush का बाकी मेरा','800 cab ka hua usme se 500 Piyush ka baaki mera','८०० कैब का हुआ उसमें से ५०० Piyush का बाकी मेरा','cab bill is 800 rupees. Piyush owes 500 and I owe the rest']){
+ test('a narrated total and remainder prefill shares without inventing the payer · '+words,()=>{
+  const [row]=sharedExpenseRows(words,group,actor);assert.equal(row.amountText,'800');assert.match(row.description,/cab|कैब/i);
+  assert.equal(row.payer,'');assert.deepEqual(row.participants,[group.members[1].profileId,actor]);
+  assert.deepEqual(row.split,{method:'exact',entries:[{memberId:group.members[1].profileId,amount:50000},{memberId:actor,rest:true}]});
+  assert.throws(()=>itemFromRow(row,group),/Choose a joined member/);
+  const item=itemFromRow({...row,payer:actor},group);assert.equal(item.amount,80000);
+  assert.deepEqual(validateDraft({...item,groupId:group.id},[group]).map(s=>s.amount),[50000,30000]);
+ });
+}
+
+
+test('an overallocated colloquial bill cannot silently reduce a share or choose participants',()=>{
+ const [row]=sharedExpenseRows('800 cab ka hua usme se 900 Piyush ka baaki mera',group,actor);
+ assert.equal(row.amountText,'800');assert.throws(()=>itemFromRow({...row,payer:actor},group));
 });

@@ -53,3 +53,11 @@ test('Safari MP4 and Ogg containers reach Groq with matching extensions',async()
     let file;const response=await run(request({type,audio:bytes.toString('base64')}),{fetcher:async(url,options)=>{if(url.includes('/rpc/'))return Response.json(true);file=options.body.get('file');return Response.json({text:'dinner 900'});}});assert.equal(response.status,200);assert.equal(file.name,'recording.'+extension);assert.equal(file.type,type);
   }
 });
+
+
+test('unusable script and repeated hallucinated phrases do not become financial words',async()=>{
+ for(const text of ['نام سفر نام سفر نام سفر','Please come back Please come back Please come back']){
+  const response=await run(request(),{fetcher:async url=>url.includes('/rpc/')?Response.json(true):Response.json({text,segments:[{no_speech_prob:0.01}]})});
+  assert.equal(response.status,422);const body=await response.json();assert.equal(body.retryRecording,true);assert.equal(body.text,undefined);
+ }
+});
