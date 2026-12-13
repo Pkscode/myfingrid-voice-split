@@ -281,3 +281,7 @@ Retained shared expense reviews: `public/shared-ledger-ui.js` validates the revi
 ## Combined Home/About review · 13 December 2026
 
 Home gives a short explanation and hides first-group steps until an empty account directory loads. Optional device-only groups and backup/export/history/reset controls are under collapsed About sections. Existing IDs/data remain. Opening a device group closes About. Diagnostic writes/retention continue without the Home upload-status line. `workspace-home.test.js` covers the document structure. This UI is independently committed on `fix/personal-home-about`; no input moderation is included.
+
+### Combined UI/recovery release verification
+
+The built `dist/app.js` includes the same group recovery and recipient-settlement controllers as source. Vendor Supabase/QR/pdf.js modules stay lazy. `verify-finale-browser.mjs` checks diagnostic events without expecting a Home status line; with a fictional configured build, `SERVE_DIST=1` runs it and the membership/group-recovery rehearsals against the bundled artifact.
