@@ -1,3 +1,4 @@
+import {expenseGroup} from './shared-participants.js';
 import {receiptMatches} from './receipt-split.js';
 import {personalCorrectionWords,purposeAliases} from './personal-correction-words.js';
 import {balances, canonicalJson, money, today, validateDraft} from './domain.js';
@@ -21,7 +22,7 @@ export function editedSharedWords(value,representation){
   return value===representation.shown?representation.raw:sourceWords(value,representation.source,representation.shown);
 }
 
-export const personLabel = person => (person.displayName ? person.displayName + ' · ' : '') + '@' + person.handle + (person.pending ? ' (invited)' : '');
+export const personLabel = person => (person.displayName ? person.displayName + ' · ' : '') + '@' + person.handle + (person.pending ? ' (provisional)' : '');
 export const mapSplit = (split, convert) => split ? {...split, entries: split.entries.map(entry => ({...entry, memberId: convert(entry.memberId)}))} : null;
 
 export function mapReceipt(receipt,convert){
@@ -30,6 +31,7 @@ export function mapReceipt(receipt,convert){
 }
 
 export function itemFromRow(row, group) {
+  group=expenseGroup(group);
   if (row.reviewConflicts?.length) throw Error('Your edits and the new words differ. Choose which '+row.reviewConflicts[0].label+' to use.');
   if (row.needsClarification) throw Error(row.needsClarification);
   if (row.unresolvedNames?.length) throw Error('Which member did you mean by “' + row.unresolvedNames[0] + '”?');
@@ -61,6 +63,7 @@ export function expenseSubmission(review, group) {
 }
 
 export function reviewImpact(rows, group, history = null) {
+  group=expenseGroup(group);
   const reviewed = rows.map(row => {
     const item = {...itemFromRow(row, group), groupId:group.id};
     return {...item, shares:validateDraft(item, [group])};
@@ -109,6 +112,7 @@ function targetExpense(words, rows, choice) {
 // Corrections are narrowly scoped edits to a single existing row. Unrecognised corrections stay
 // in the editor for clarification and never become new expenses by accident.
 export function reviewCorrection(words, rows, group, mappings = {}, choice) {
+  group=expenseGroup(group);
   const text = personalCorrectionWords(words);
   // A short answer to a missing field fills only that field. Re-parsing it as a whole
   // expense would clear the previously understood people, purpose and split.

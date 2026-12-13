@@ -28,13 +28,14 @@ function fixture(g=group,storageMap=new Map(),others=[],history=[],interpret){
   const nodes=new Map(),writes=[];
   const get=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
   const doc={getElementById:get,createElement:tag=>new Node(tag),createTextNode:s=>new Node('text',s),addEventListener(){}};
-  let owner=actor,callbacks,failRead=false;
+  let owner=actor,callbacks,failRead=false,rejectWrite=false;
   const ledger=createSharedLedger({doc,client:{async call(command){
     if(command.action==='ledger'){
       if(failRead)throw Error('Connection lost');
       return {group:g,expenses:history,settlements:[]};
     }
     writes.push(structuredClone(command));
+    if(rejectWrite){rejectWrite=false;throw Object.assign(Error('This group changed. Refresh and review.'),{status:409});}
   }},interpret,getProfile:()=>owner&&({id:owner}),groups:()=>[g,...others],openDialog:d=>{d.open=true;},uuid:()=>crypto.randomUUID(),
     startVoice(id,name,c){assert.equal(id,g.id);assert.equal(name,g.name);callbacks=c;},onSaved(){},
     storage:{getItem:k=>storageMap.get(k),setItem:(k,v)=>storageMap.set(k,v),removeItem:k=>storageMap.delete(k)}});
@@ -42,7 +43,7 @@ function fixture(g=group,storageMap=new Map(),others=[],history=[],interpret){
   const button=text=>find('button',text);
   const input=(label,index=0)=>get('sharedLedgerBody').all().filter(n=>n.tagName==='label'&&n.textContent===label)[index]?.children[0];
   const words=text=>{button('Edit words').onclick();const field=input('Words or correction');field.value=text;field.oninput();button('Update review').onclick();};
-  return {ledger,button,input,find,words,writes,storageMap, get,doc,setGroup(next){g=next;},switchOwner:id=>{owner=id;},failRead:()=>{failRead=true;},record:text=>{button('Speak again').onclick();callbacks.onReview({text});}};
+  return {ledger,button,input,find,words,writes,storageMap, get,doc,setGroup(next){g=next;},rejectSave(){rejectWrite=true;},switchOwner:id=>{owner=id;},failRead:()=>{failRead=true;},record:text=>{button('Speak again').onclick();callbacks.onReview({text});}};
 }
 test('two-expense review displays names, exact account handles, shares and signed net impact; only confirmation writes',async()=>{
   const f=fixture();f.ledger.route(spoken,group.id,true);await tick();
@@ -226,7 +227,7 @@ test('a changed roster requires a refreshed review before a new save, including 
   const g=structuredClone(group),f=fixture(g);f.ledger.open(g,spoken,'expense');await tick();
   g.version++;
   await f.button('Good to go').onclick();assert.deepEqual(f.writes,[]);assert.match(f.get('sharedLedgerStatus').textContent,/group changed/);
-  await f.button('Refresh review').onclick();await f.button('Good to go').onclick();
+  await f.button('Refresh members').onclick();await f.button('Good to go').onclick();
   assert.equal(f.writes.length,1);assert.equal(f.writes[0].version,g.version);
 });
 test('finishing a review clears its speech and corrections before opening another entry on the same ledger',async()=>{
@@ -419,4 +420,52 @@ test('failed member refresh keeps the edited draft blocked without submitting',a
  const purpose=f.input('Purpose');purpose.value='Airport cab';purpose.oninput();f.failRead();
  await f.button('Refresh members').onclick();assert.equal(f.input('Purpose').value,'Airport cab');assert.equal(f.input('Amount (₹)').value,'1000');
  assert.ok(f.button('Waiting for @blue_train to join').disabled);assert.equal(f.writes.length,0);
+});
+
+test('server-issued provisional participants can be reviewed and saved without accepting; legacy invites cannot invent IDs',async()=>{
+ const guest={...group.members[1],pending:true};
+ const g={...group,members:[group.members[0]],guests:[guest],invites:[{profileId:guest.profileId,handle:guest.handle}]};
+ const f=fixture(g);f.ledger.open(g,'I paid 800 for cab, @blue_train pays 500 and I pay the rest.','expense');await tick();
+ assert.equal(f.button('Good to go').disabled,false);
+ assert.ok(f.find('p','Provisional participants have no group access until they accept. These shares are recorded by the joined members.'));
+ await f.button('Good to go').onclick();assert.equal(f.writes.length,1);
+ assert.deepEqual(f.writes[0].items[0].participants,[guest.id,group.members[0].id]);
+ const legacy={...g,guests:[]};
+ assert.throws(()=>itemFromRow(sharedExpenseRows('I paid 800 for cab split equally between me and @blue_train',legacy,actor)[0],legacy),/Waiting for invitation/);
+});
+test('English Hindi and Hinglish retain provisional exact remainder shares without assuming who paid',()=>{
+ const guest={...group.members[1],pending:true};
+ const g={...group,members:[group.members[0]],guests:[guest],invites:[{profileId:guest.profileId,handle:guest.handle}]};
+ for(const text of ['cab bill is 800 rupees. @blue_train owes 500 and I owe the rest','800 cab ka hua usme se 500 @blue_train ka baaki mera','८०० कैब का हुआ उसमें से ५०० @blue_train का बाकी मेरा']){
+   const row=sharedExpenseRows(text,g,actor)[0];assert.equal(row.payer,'');row.payer=actor;
+   const item=itemFromRow(row,g);
+   const impact=reviewImpact([row],g);
+   assert.equal(item.amount,80000);assert.equal(item.paidById,group.members[0].id);
+   assert.equal(impact.members.length,2);assert.equal(impact.members.reduce((sum,p)=>sum+p.net,0),0);
+   assert.deepEqual(impact.items[0].shares.map(s=>[s.memberId,s.amount]),[[guest.id,50000],[group.members[0].id,30000]]);
+ }
+});
+test('provisional balances are labelled without a payment CTA or inferred recipient consent',async()=>{
+ const guest={...group.members[1],pending:true},g={...group,members:[group.members[0]],guests:[guest],invites:[guest]};
+ const history=[{id:crypto.randomUUID(),revision:1,description:'Cab',amount:80000,paidById:guest.id,participants:[group.members[0].id,guest.id],shares:[{memberId:group.members[0].id,amount:40000},{memberId:guest.id,amount:40000}],date:today()}];
+ const f=fixture(g,new Map(),[],history);f.ledger.open(g);await tick();
+ assert.ok(f.find('p','@red_bicycle owes @blue_train (provisional) ₹400'));
+ assert.equal(f.button('Settle ₹400'),undefined);assert.equal(f.writes.length,0);
+ f.ledger.open(g,'Settle with @blue_train','settle');await tick();
+ assert.match(f.get('sharedLedgerStatus').textContent,/Both people must join/);assert.equal(f.button('I’ve paid'),undefined);assert.equal(f.writes.length,0);
+});
+test('background member refresh flags a stale review without changing edits or confirming it',async()=>{
+ const f=fixture();f.ledger.open(group,'I paid 100 for tea split equally between everyone','expense');await tick();
+ const purpose=f.input('Purpose');purpose.value='Masala tea';purpose.oninput();
+ f.setGroup({...group,version:group.version+1});f.ledger.refresh();await tick();
+ assert.equal(f.input('Purpose').value,'Masala tea');assert.equal(f.button('Good to go').disabled,true);assert.equal(f.writes.length,0);
+ await f.button('Refresh members').onclick();assert.equal(f.button('Good to go').disabled,false);assert.equal(f.input('Purpose').value,'Masala tea');
+});
+test('a stale server rejection cannot leave Good to go enabled for repeated failed submissions',async()=>{
+ const f=fixture();f.ledger.open(group,'I paid 100 for tea split equally between everyone','expense');await tick();
+ f.rejectSave();f.setGroup({...group,version:group.version+1});const prior=f.button('Good to go');
+ await prior.onclick();assert.equal(f.writes.length,1);assert.equal(f.button('Good to go').disabled,true);assert.equal(f.input('Amount (₹)').value,'100');
+ await prior.onclick();assert.equal(f.writes.length,1);
+ await f.button('Refresh members').onclick();assert.equal(f.button('Good to go').disabled,false);
+ await f.button('Good to go').onclick();assert.equal(f.writes.length,2);assert.equal(f.writes[1].version,group.version+1);
 });

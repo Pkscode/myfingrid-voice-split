@@ -103,3 +103,11 @@ The Bangalore trip regression uses the owner's mixed-script words through the ac
 The screenshot cab command opens named account matches above the expense fields and retains ₹1,000. After explicitly linking Hemang to a joined account, the payer selector and participant labels show that review name beside the account's exact handle. The test edits the spelling again and verifies the updated label and retained draft. Another regression adds Shaurya to the words and verifies that the invitation action targets the existing group, keeps the expense draft and issues zero writes before confirmation.
 
 Mixed speech presentation now uses Roman Hinglish. The edited-word regression checks a screenshot-style cab command, alters the displayed name and amount, updates the review and verifies both changes without financial writes. Romanization is deterministic and names remain editable before account matching.
+
+## Provisional participant review · 13 December 2026
+
+Expense recording is now separate from invitation acceptance in the proposed migration. Isolated Postgres checks save the ₹900 dinner/₹500 repair batch while both invitees are provisional; the transfer plan is +₹600/−₹50/−₹550. Accepting preserves the participant ID and every revision. The newly joined debtor reports ₹50 and the recipient alone confirms it. Decline, expired acceptance, reinvitation, revocation, cross-group IDs and deletion with financial history are checked. Overlapping save/acceptance and duplicate acknowledgement retries retain exactly one expense and stable IDs.
+
+A fresh database upgrade fixture also passed with one accepted, one pending and one expired invitation: accepted IDs were unchanged, only the live pending invite gained a provisional ID, and the directory worked without the optional account-overview function (matching production's migration inventory).
+
+The separate `scripts/verify-membership-browser.mjs` check uses real Chrome, synthetic microphones and fictional API responses. It exercises provisional recording, labelled shares, the absence of payment CTA, and an edited draft refreshed after acceptance. These checks do not establish physical iPhone microphone accuracy or a real two-account production financial result. Production migration/release requires the owner's specific approval.

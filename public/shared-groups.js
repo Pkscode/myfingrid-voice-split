@@ -61,7 +61,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
         if(expense.issue)notes.append(node('p',expense.issue));
         notes.append(node('p',(expense.description||'Purpose needed')+' · ₹'+expense.amountText+' · '+(expense.payer?'Paid by '+display(expense.payer):'Choose who paid')+' · '+(expense.participants.length?'Split between '+expense.participants.map(display).join(', '):'Choose participants')));
       }
-      if(draft.expenseNotes?.length)notes.append(node('p','Good to go creates the group and sends the invitations. Review these expense drafts here after the members join.'));
+      if(draft.expenseNotes?.length)notes.append(node('p','Good to go creates the group and sends the invitations. Review and save these expenses next, including provisional participants who have not joined.'));
     }
     paintConfirmation();
   }
@@ -483,6 +483,6 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       const matches=data.groups.filter(g=>g.name.toLowerCase()===name);
       if(matches.length!==1)return false;
       openDetail(matches[0].id);return true;
-    },reviewInvoice(group,value){ledger?.reviewInvoice(group,value);},cancelVoice(){homeTask?.abort();draft?.aiController?.abort();ledger?.cancelInterpretation();voiceTurn++;},offerVoice,reviewRecording,openInvite,openDetail,hearingNames:groupId=>data.groups.filter(g=>!groupId||g.id===groupId).flatMap(g=>g.members.map(p=>[p.displayName||'',p.handle])),
+    },reviewInvoice(group,value){ledger?.reviewInvoice(group,value);},cancelVoice(){homeTask?.abort();draft?.aiController?.abort();ledger?.cancelInterpretation();voiceTurn++;},offerVoice,reviewRecording,openInvite,openDetail,hearingNames:groupId=>data.groups.filter(g=>!groupId||g.id===groupId).flatMap(g=>[...g.members,...(g.guests||[])].map(p=>[p.displayName||'',p.handle])),
     dispose(){homeTask?.abort();draft?.aiController?.abort();ledger?.reset();epoch++;client.cancel();if(timer!==null)stopEvery(timer);draft=null;data={groups:[],invitations:[]};$('sharedGroupDialog').close();$('sharedDetailDialog').close();render();}};
 }

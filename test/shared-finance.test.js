@@ -26,7 +26,7 @@ test('Hindi and Hinglish use the signed-in speaker and preserve the purpose',()=
     const [r]=sharedExpenseRows(words,group,actor);assert.equal(r.description,purpose);assert.equal(r.payer,actor);assert.equal(itemFromRow(r,group).amount,90000);
   }
 });
-test('a pending invite stays a draft and remaps after acceptance; ambiguous or wrong headcounts get clarification',()=>{
+test('a legacy invite without a server-issued participant ID stays a draft; ambiguous names and headcounts need clarification',()=>{
   const [a,b,c]=group.members,g={...group,members:[a,b],invites:[{...c,id:crypto.randomUUID()}]};
   const [r]=sharedExpenseRows(story,g,actor);assert.throws(()=>itemFromRow(r,g),/acceptance/);
   assert.equal(itemFromRow(r,group).participants[2],c.id);

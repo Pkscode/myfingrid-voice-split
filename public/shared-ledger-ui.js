@@ -1,3 +1,4 @@
+import {expenseGroup} from './shared-participants.js';
 import {abortable} from './abortable.js';
 import {sharedAIContext,sharedAIResult,mergeSharedAIFields} from './shared-ai-fields.js';
 import {createSettlementControls,settlementMovements} from './shared-settlement-ui.js';
@@ -73,7 +74,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     const turn=++loading;
     try{const result=await client.call({action:'ledger',groupId:m.group.id});
       if(!active(m)||turn!==loading)return false;
-      m.group=result.group;m.hasHistory=true;m.expenses=result.expenses;m.settlements=result.settlements||[];m.shareQr=Boolean(result.shareQr);
+      m.group=expenseGroup(result.group);m.hasHistory=true;m.expenses=result.expenses;m.settlements=result.settlements||[];m.shareQr=Boolean(result.shareQr);
       if(paint&&!m.review&&!m.payment)detail(m);
       return true;
     }catch(err){if(active(m)&&turn===loading){status.textContent=err.message;if(paint&&!m.review)body.replaceChildren(button('Retry',()=>load(m)));}return false;}
@@ -186,13 +187,13 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     const names=[...new Set([...review.rows.flatMap(row=>row.unresolvedNames||[]),...Object.keys(m.mappings)])];
     if(names.length){
       const matching=el('section');matching.append(el('h3','Match names to group accounts'));
-      matching.append(el('p','Choose who each name refers to. New people need an accepted invitation before sharing an expense.'));
+      matching.append(el('p','Choose who each name refers to. Provisional participants can share expenses; their invitation controls account access.'));
       for(const name of names){
         if(!m.heard&&!review.rows.some(row=>row.namedParticipants?.some(p=>p.name===name))){
           matching.append(el('p','Type the expense again with the exact @username to finish matching “'+name+'”.'));
           continue;
         }
-        const select=el('select'),placeholder=el('option','Choose a joined member');placeholder.value='';select.append(placeholder);
+        const select=el('select'),placeholder=el('option','Choose a group participant');placeholder.value='';select.append(placeholder);
         for(const member of m.group.members){const option=el('option',label(member));option.value=member.profileId;select.append(option);}
         select.value=m.mappings[name]||'';
         select.onchange=()=>{
@@ -235,7 +236,8 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         if(m.checkingMembers)throw Error('Refreshing members and balances…');
         if(m.interpreting)throw Error('Understanding your words. You can continue with editable details instead.');
         if(m.wordChanges||m.choiceWords)throw Error('Update your words or cancel the correction before saving.');
-        if(!review.payload&&review.version!==m.group.version)throw Error('This group changed after the review. Refresh members and check the latest shares.');
+        if(!review.payload&&(review.needsRefresh||review.version!==m.group.version))throw Error('This group changed after the review. Refresh members and check the latest shares.');
+        if(m.group.members.some(p=>p.pending))summary.append(el('p','Provisional participants have no group access until they accept. These shares are recorded by the joined members.'));
         const history=m.hasHistory?[...m.expenses.map(e=>({...e,groupId:m.group.id})),...settlementMovements(m.settlements,m.group.id)]:null;
         const impact=reviewImpact(review.rows,m.group,history);
         summary.append(el('h3',impact.items.length+' expense'+(impact.items.length===1?'':'s')+' · '+money(impact.total)));
@@ -259,7 +261,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         const pending=m.group.invites.filter(p=>used.has(p.profileId)&&!m.group.members.some(member=>member.profileId===p.profileId));
         if(pending.length)submit.textContent='Waiting for '+pending.map(p=>'@'+p.handle).join(', ')+' to join';
         summary.append(el('strong',first>=0?'Check expense '+(first+1):'Review needed'),el('p',err.message));submit.disabled=true;
-        if(!review.payload&&(pending.length||review.version!==m.group.version))summary.append(button('Refresh members',()=>rebase(m)));
+        if(!review.payload&&(pending.length||review.needsRefresh||review.version!==m.group.version))summary.append(button('Refresh members',()=>rebase(m)));
       }
     }
     m.refreshImpact=refreshImpact;
@@ -349,7 +351,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       if(!await load(m,false)||!active(m)||m.review!==review)return;
       if(review.requestId!==request){status.textContent='Your edits are kept. Refresh members again to review them against the latest balances.';return;}
       if(review.rows.some(row=>row.editId&&m.expenses.find(e=>e.id===row.editId)?.revision!==row.baseVersion)){status.textContent='This expense was corrected elsewhere. Reopen the saved expense to review the latest version.';return;}
-      review.version=m.group.version;fresh(m);edit(m);status.textContent='Latest members and balances loaded. Check the shares again.';
+      review.version=m.group.version;review.needsRefresh=false;fresh(m);edit(m);status.textContent='Latest members and balances loaded. Check the shares again.';
     }finally{m.checkingMembers=false;if(active(m)&&m.review===review)m.refreshImpact?.();}
   }
   async function confirm(m,expectedReview){
@@ -361,7 +363,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         if(m.wordChanges||m.choiceWords)throw Error('Update your words or cancel the correction before saving.');
       // A retry may arrive after its original write already advanced the group version.
       // Only new writes must match the last reviewed snapshot.
-      const stale=!r.payload&&(r.version!==m.group.version||m.hasHistory&&r.rows.some(row=>
+      const stale=!r.payload&&(r.needsRefresh||r.version!==m.group.version||m.hasHistory&&r.rows.some(row=>
         row.editId&&m.expenses.find(item=>item.id===row.editId)?.revision!==row.baseVersion));
       if(stale)throw Object.assign(Error('This group changed after the review. Refresh it and check the latest details.'),{status:409});
       const command=expenseSubmission(r,m.group);
@@ -369,11 +371,13 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       await client.call(command);if(!active(m))return;
       clear(m);finishReview(m);const loaded=await load(m);if(active(m)){status.textContent=loaded?'Expenses saved.':'Expenses saved. Latest balances are unavailable. Retry loading the ledger.';void onSaved();}
     }catch(err){if(active(m)){
+      if(m.review&&err.status===409)m.review.needsRefresh=true;
       if(m.review?.payload){
         if(err.status&&err.status<500){m.review.payload=null;persist(m);}
         edit(m);
       }
-      status.textContent=err.message;if(err.status===409)body.append(button('Refresh review',()=>rebase(m)));
+      else if(m.review&&err.status===409){persist(m);edit(m);}
+      status.textContent=err.message;
     }}
     finally{if(active(m))lock(m,false);}
   }
@@ -395,7 +399,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     if(onInvoice)body.append(button('Scan or read an invoice',protect(()=>{close();onInvoice(m.group);})));
     const state={groups:[m.group],expenses:[...m.expenses.map(e=>({...e,groupId:m.group.id})),...settlementMovements(m.settlements,m.group.id)]};
     body.append(el('h3','Balances'));
-    for(const p of balances(state,m.group.id))body.append(positionRow('@'+p.handle,p.net>0?'is owed '+money(p.net):p.net<0?'owes '+money(-p.net):'settled up',p.net));
+    for(const p of balances(state,m.group.id))body.append(positionRow(accountLabel(p),p.net>0?'is owed '+money(p.net):p.net<0?'owes '+money(-p.net):'settled up',p.net));
     const transfers=simplifyBalances(state,m.group.id);
     payments.render(m,transfers);
     if(m.settleWords){
@@ -407,9 +411,10 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
         if(m.settlements.some(p=>p.status==='pending'&&p.fromId===me.id&&p.toId===transfer.toId)){
           status.textContent='A report to this member is already waiting for confirmation.';
         }else{
-          payments.pay(m,transfer,report.amount);
-          if(report.amount===null)status.textContent='What amount did you pay? Enter it before reporting.';
-          return;
+          if(payments.pay(m,transfer,report.amount)){
+            if(report.amount===null)status.textContent='What amount did you pay? Enter it before reporting.';
+            return;
+          }
         }
       }else status.textContent='Choose the person and amount to settle below.';
     }
@@ -471,6 +476,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     if(!options.length){status.textContent='Create a group first. Your words are kept.';if(onCreate)body.append(button('Create a new group',()=>onCreate(words)));}
   }
   function open(group,words='',intent='ledger',notice='',provided=null){
+    group=expenseGroup(group);
     const m={owner:getProfile()?.id,group,expenses:[],settlements:[],review:null};show(m);
     if(intent==='ambiguous-payment'){
       sectionTitle('Review payment · '+group.name);status.textContent='Was this a shared expense or a repayment to a member?';
@@ -539,9 +545,10 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     return true;
   }
   function reviewInvoice(group,value){
+    group=expenseGroup(group);
     const profile=id=>{const person=group.members.find(p=>p.id===id);if(!person)throw Error('An invoice member is no longer in this group.');return person.profileId;};
     const row={description:value.description,amountText:String(value.amount/100),date:value.date,payer:profile(value.paidById),participants:value.participants.map(profile),split:mapSplit(value.split,profile),receipt:mapReceipt(value.receipt,profile)};
     const m={owner:getProfile()?.id,group,expenses:[],settlements:[],review:null};show(m);start(m,[row]);void load(m,false).then(ok=>{if(ok&&active(m)&&m.review)m.refreshImpact();});
   }
-  return {open,route,reviewInvoice,waiting,interpreted,cancelInterpretation(){cancelAI(model);model?.refreshImpact?.();},reset(){payments.hideQr();cancelAI(model);model=null;dialog.close();},refresh(){if(model&&!model.review&&!model.payment&&!model.saving&&model.group.id&&dialog.open)void load(model);}};
+  return {open,route,reviewInvoice,waiting,interpreted,cancelInterpretation(){cancelAI(model);model?.refreshImpact?.();},reset(){payments.hideQr();cancelAI(model);model=null;dialog.close();},refresh(){const m=model;if(!m||m.payment||m.saving||m.checkingMembers||m.review?.payload||!m.group.id||!dialog.open)return;void load(m,!m.review).then(ok=>{if(ok&&active(m)&&m.review)m.refreshImpact?.();});}};
 }

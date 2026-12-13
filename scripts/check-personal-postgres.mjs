@@ -11,6 +11,7 @@ await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/sh
 await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/voice_attempts.sql'],{maxBuffer:1_000_000});
 await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/shared_invoices.sql'],{maxBuffer:1_000_000});
 await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/group_visibility.sql'],{maxBuffer:1_000_000});
+await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/provisional_participants.sql'],{maxBuffer:1_000_000});
 // Distinct transactions deliberately overlap. A lost response/retry must create one group and one membership.
 await sql("select id from public.profile_update('user_ConcurrentShared',null,'concurrent_shared');");
 const command=JSON.stringify({action:'create',name:'Concurrent fixture',invitees:[],requestId:'55555555-5555-4555-8555-555555555555'});
@@ -27,6 +28,25 @@ try{
   await Promise.all([sql(save),sql(save)]);
   const result=JSON.parse(await sql(`select public.personal_ledger_request('user_ConcurrentShared','${JSON.stringify({action:'ledger',groupId:fixture.groupId})}'::jsonb);`));
   if(result.expenses.some(e=>!e.receipt)||result.expenses.length!==2||result.group.version!==fixture.version+1)throw Error('Concurrent retries changed the batch more than once.');
+  // Saving a provisional share and accepting the same invitation serialize on the group row.
+  const guest=JSON.parse(await sql("select row_to_json(p) from public.profile_update('user_ConcurrentGuest',null,'concurrent_guest') p;"));
+  const shared=JSON.parse(await sql(`select public.personal_groups_request('user_ConcurrentShared','${JSON.stringify({action:'create',name:'Provisional acceptance race',requestId:crypto.randomUUID(),invitees:[{id:guest.id,handle:guest.handle}]})}'::jsonb);`));
+  const provisional=JSON.parse(await sql(`select json_build_object('version',g.version,'ownerId',m.id,'guestId',q.id,'inviteId',i.id) from public.personal_groups g join public.personal_group_members m on m.group_id=g.id join private.personal_group_guests q on q.group_id=g.id join public.personal_group_invites i on i.group_id=g.id where g.id='${shared.groupId}';`));
+  const cost={description:'Cab',amount:501,date:'2026-12-13',paidById:provisional.ownerId,participants:[provisional.ownerId,provisional.guestId],shares:[{memberId:provisional.ownerId,amount:251},{memberId:provisional.guestId,amount:250}]};
+  let guestSave={action:'saveExpenses',groupId:shared.groupId,version:provisional.version,requestId:crypto.randomUUID(),items:[cost]};
+  const acceptance={action:'respond',inviteId:provisional.inviteId,version:1,requestId:crypto.randomUUID(),decision:'accept'};
+  const concurrent=await Promise.allSettled([
+    sql(`begin; set local role service_role; select public.personal_ledger_request('user_ConcurrentShared','${JSON.stringify(guestSave)}'::jsonb); select pg_sleep(0.15); commit;`),
+    sql(`begin; set local role service_role; select public.personal_groups_request('user_ConcurrentGuest','${JSON.stringify(acceptance)}'::jsonb); select pg_sleep(0.15); commit;`)
+  ]);
+  if(concurrent[1].status!=='fulfilled')throw Error('Concurrent acceptance failed.');
+  if(concurrent[0].status==='rejected'){
+    guestSave={...guestSave,requestId:crypto.randomUUID(),version:Number(await sql(`select version from public.personal_groups where id='${shared.groupId}';`))};
+  }
+  const checkSave=`begin; set local role service_role; select public.personal_ledger_request('user_ConcurrentShared','${JSON.stringify(guestSave)}'::jsonb); commit;`;
+  await Promise.all([sql(checkSave),sql(checkSave)]);
+  const raced=JSON.parse(await sql(`select public.personal_ledger_request('user_ConcurrentGuest','${JSON.stringify({action:'ledger',groupId:shared.groupId})}'::jsonb);`));
+  if(raced.expenses.length!==1||raced.expenses[0].participants[1]!==provisional.guestId||raced.group.members.find(p=>p.profileId===guest.id)?.id!==provisional.guestId||raced.group.guests.length)throw Error('Acceptance race changed the expense identity or duplicated a save.');
   // Deletion and a first expense serialize on the same group row: exactly one may win.
   const race=JSON.parse(await sql("select public.personal_groups_request('user_ConcurrentShared','{\"action\":\"create\",\"name\":\"Empty deletion race\",\"invitees\":[],\"requestId\":\""+crypto.randomUUID()+"\"}'::jsonb);"));
   const rg=JSON.parse(await sql("select json_build_object('version',g.version,'memberId',m.id) from public.personal_groups g join public.personal_group_members m on m.group_id=g.id where g.id='"+race.groupId+"';"));
@@ -42,6 +62,6 @@ try{
   if(after.expenses!==(after.deleted?0:1))throw Error('Deletion lost financial history.');
 }finally{
   // Fixture-only account in the isolated test DB. Production URLs are refused above.
-  await sql("delete from private.personal_expense_revisions where author in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from public.personal_group_events where actor_profile_id in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from private.personal_group_requests where actor in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from private.personal_group_limits where actor in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from public.personal_group_members where profile_id in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from public.personal_groups where owner_profile_id in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from public.profiles where clerk_user_id='user_ConcurrentShared';");
+  await sql("delete from private.personal_group_guests where group_id in (select g.id from public.personal_groups g join public.profiles p on p.id=g.owner_profile_id where p.clerk_user_id='user_ConcurrentShared'); delete from private.personal_expense_revisions where author in (select id from public.profiles where clerk_user_id in ('user_ConcurrentShared','user_ConcurrentGuest')); delete from public.personal_group_events where actor_profile_id in (select id from public.profiles where clerk_user_id in ('user_ConcurrentShared','user_ConcurrentGuest')); delete from private.personal_group_requests where actor in (select id from public.profiles where clerk_user_id in ('user_ConcurrentShared','user_ConcurrentGuest')); delete from private.personal_group_limits where actor in (select id from public.profiles where clerk_user_id in ('user_ConcurrentShared','user_ConcurrentGuest')); delete from public.personal_group_invites where group_id in (select g.id from public.personal_groups g join public.profiles p on p.id=g.owner_profile_id where p.clerk_user_id='user_ConcurrentShared'); delete from public.personal_group_members where profile_id in (select id from public.profiles where clerk_user_id in ('user_ConcurrentShared','user_ConcurrentGuest')); delete from public.personal_groups where owner_profile_id in (select id from public.profiles where clerk_user_id in ('user_ConcurrentShared','user_ConcurrentGuest')); delete from public.profiles where clerk_user_id in ('user_ConcurrentShared','user_ConcurrentGuest');");
 }
 console.log('Personal SQL permissions, invitation lifecycle, transaction rollback and concurrent retry checks passed.');

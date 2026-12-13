@@ -13,6 +13,7 @@ export function createSettlementControls({doc,client,body,status,active,button,e
   function hideQr(){qrTurn++;qrBox?.replaceChildren();qrBox=null;}
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)hideQr();});
   function pay(m,transfer,initialAmount){
+    if(m.group.members.some(p=>p.pending&&(p.id===transfer.fromId||p.id===transfer.toId))){status.textContent='Both people must join before reporting or confirming a payment.';return false;}
     hideQr();m.payment=true;body.replaceChildren();status.textContent='';
     const payee=m.group.members.find(p=>p.id===transfer.toId);
     body.append(el('h3','Settle with @'+payee.handle));
@@ -38,6 +39,7 @@ export function createSettlementControls({doc,client,body,status,active,button,e
       catch(err){if(!active(m))return;status.textContent=err.message;if(err.status&&err.status<500){submitted=null;input.disabled=false;requestId=uuid();}}
     },true),button('Back to balances',()=>{hideQr();m.payment=false;void load(m);}));
     body.append(el('p','Your balance updates when the recipient confirms receipt.'));
+    return true;
   }
   function reviewReceipt(m,receipt){
     m.payment=true;
@@ -47,7 +49,7 @@ export function createSettlementControls({doc,client,body,status,active,button,e
     body.append(el('p','Received by @'+me.handle));
     const who=el('label','Paid by'),select=el('select');who.className='ledger-field';
     const placeholder=el('option','Choose payer');placeholder.value='';select.append(placeholder);
-    for(const p of m.group.members.filter(p=>p.id!==me.id)){
+    for(const p of m.group.members.filter(p=>p.id!==me.id&&!p.pending)){
       const option=el('option','@'+p.handle);option.value=p.id;select.append(option);
     }
     select.value=sender&&sender.id!==me.id?sender.id:'';
@@ -96,8 +98,9 @@ export function createSettlementControls({doc,client,body,status,active,button,e
   }
   function render(m,transfers){
     m.payment=false;hideQr();const me=m.group.members.find(p=>p.profileId===m.owner)?.id;
-    const handle=id=>'@'+m.group.members.find(p=>p.id===id).handle;
+    const handle=id=>{const p=m.group.members.find(p=>p.id===id);return '@'+p.handle+(p.pending?' (provisional)':'');};
     for(const t of transfers){const line=el('p',handle(t.fromId)+' owes '+handle(t.toId)+' '+money(t.amount));line.className='ledger-transfer';body.append(line);
+      if(m.group.members.some(p=>p.pending&&(p.id===t.fromId||p.id===t.toId))){body.append(el('p','Payment confirmation becomes available after both people join.'));continue;}
       if(t.fromId===me&&!m.settlements.some(p=>p.status==='pending'&&p.fromId===me&&p.toId===t.toId))body.append(button('Settle '+money(t.amount),()=>pay(m,t),true));}
     for(const r of m.settlements){
       const line=el('p',handle(r.fromId)+' → '+handle(r.toId)+' · '+money(r.amount)+' · '+r.status);line.className='ledger-record '+r.status;body.append(line);

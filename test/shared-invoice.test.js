@@ -16,7 +16,7 @@ test('shared invoice maps profile identities to joined members without losing li
  assert.deepEqual(expenseShares(item,G,ids.slice(0,3)).map(s=>s.amount),[20000,30000]);
  row.amountText='600';assert.throws(()=>itemFromRow(row,group),/amounts|total|invoice|split/i);
 });
-test('shared invoice cannot save altered evidence, a changed scope, or an unaccepted consumer',()=>{
+test('shared invoice cannot save altered evidence, a changed scope, or an invitation without a financial participant ID',()=>{
  for(const change of [item=>item.receipt.items[0].amount++,item=>item.receipt.items[0].people.push(ids[3]),item=>item.receipt.items[0].split.entries[0].basisPoints=9000]){
   const item=invoice();change(item);assert.throws(()=>expenseCommand(command(item)),/invoice/i);
  }
@@ -41,4 +41,13 @@ test('foreign zero-share consumers are rejected against authoritative membership
  const item={description:'Tea',amount:1,date:'2026-12-13',paidById:ids[0],participants:plan.draft.participants,split:plan.draft.split,receipt:plan.draft.receipt};
  let writes=0;const response=await handlePersonalGroups(request(command(item)),options({personalGroups:async(_,c)=>{if(c.action==='ledger')return {group};writes++;}}));
  assert.equal(response.status,400);assert.equal(writes,0);
+});
+test('authoritative provisional participants can share an invoice without client-invented identities',async()=>{
+ const provisional={...group,members:[group.members[0],group.members[2]],guests:[{...group.members[1],pending:true}],invites:[{profileId:profiles[1],handle:group.members[1].handle}]};
+ const item=invoice(),calls=[];
+ const response=await handlePersonalGroups(request(command(item)),options({personalGroups:async(_,body)=>{calls.push(body);return body.action==='ledger'?{group:provisional,expenses:[]}:{groupId:G};}}));
+ assert.equal(response.status,200);assert.equal(calls.length,2);
+ assert.deepEqual(calls[1].items[0].shares,expenseShares(item,G,ids.slice(0,3)));
+ const profile=id=>profiles[ids.indexOf(id)];
+ assert.deepEqual(itemFromRow({description:item.description,date:item.date,amountText:'500',payer:profile(item.paidById),participants:item.participants.map(profile),split:mapSplit(item.split,profile),receipt:mapReceipt(item.receipt,profile)},provisional),item);
 });

@@ -902,12 +902,12 @@ function showReceiptLines(expense,group){
 const receiptScanner=createReceiptScanner({getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
 let sharedInvoiceContext=null;
 function openSharedInvoice(group,initial=null){
-  if(!account?.signedIn||!group.members.some(p=>p.profileId===profile?.id))return;
+  if(!account?.signedIn||!group.members.some(p=>p.profileId===profile?.id&&!p.pending))return;
   const owner=profile.id,resuming=!initial&&sharedInvoiceContext?.owner===owner&&sharedInvoiceContext.group.id===group.id&&receiptReview.model?.groupId===group.id;
   if(resuming)group=sharedInvoiceContext.group;else receiptReview.clear();
   // One active editor; account/group drafts restore from this tab on reopening.
   sharedInvoiceContext={group:structuredClone(group),owner};
-  const view={...group,members:group.members.map(p=>({id:p.id,name:p.displayName||'@'+p.handle,aliases:[p.handle,'@'+p.handle].filter(Boolean)}))};
+  const view={...group,members:group.members.map(p=>({id:p.id,name:(p.displayName||'@'+p.handle)+(p.pending?' (provisional)':''),aliases:[p.displayName,p.handle,'@'+p.handle].filter(Boolean)}))};
   voiceTrace.record('invoice_opened',{groupId:group.id});receiptReview.open(view,undefined,openDialog,{initial,strictParticipants:true});
 }
 const receiptReview=createReceiptReview({money,today,memberName,storage:{getItem:k=>sessionStorage.getItem(k),setItem:(k,v)=>sessionStorage.setItem(k,v),removeItem:k=>sessionStorage.removeItem(k)},getOwner:()=>profile?.id,scanner:receiptScanner,shrinkImage,readPdf:pdfPageImage,saved:group=>preferencesFor(state,group),actorFor:group=>sharedInvoiceContext?.group.id===group.id?sharedInvoiceContext.group.members.find(p=>p.profileId===profile?.id)?.id||null:actors.get(group.id)||null,prepare:text=>prepareWords(text,{spoken:true,fallback:'en'}).text,onReview(value,event){
