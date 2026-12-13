@@ -15,6 +15,7 @@ async function verify(width,height) {
   const group={id:crypto.randomUUID(),name:'Weekend rehearsal',version:1,invites:[],members:
     ['Priyansh','Piyush','Shivam'].map((displayName,i)=>({id:crypto.randomUUID(),profileId:crypto.randomUUID(),displayName,handle:'tester_'+i}))};
   const owner=group.members[0];
+  const newPerson={id:crypto.randomUUID(),handle:'nisha',displayName:'Nisha'};
   const ledger=[],writes=[],errors=[],voiceEvents=[];
   let words=spoken,uploads=0,failNextRead=false,dropAcknowledgement=true,failTranscription=false;const recordingBodies=[];
   const list=Promise.withResolvers();
@@ -40,7 +41,9 @@ async function verify(width,height) {
       await list.promise;
       return route.fulfill({json:{groups:[group],invitations:[],positions:{[group.id]:{net:ledger.length?60000:0,pending:0}},activity:[]}});
     }
-    const command=request.postDataJSON();assert.equal(command.groupId,group.id);
+    const command=request.postDataJSON();
+    if(command.action==='lookup'){const found=group.members.find(p=>p.handle===command.handle);return route.fulfill({json:{person:found?{id:found.profileId,handle:found.handle,displayName:found.displayName}:command.handle===newPerson.handle?newPerson:null}});}
+    assert.equal(command.groupId,group.id);
     if(command.action==='ledger'){
       if(failNextRead){failNextRead=false;return route.fulfill({status:503,json:{error:'Fixture connection interrupted.'}});}
       return route.fulfill({json:{group,expenses:ledger,settlements:[]}});
@@ -180,7 +183,12 @@ async function verify(width,height) {
     await page.locator('#retryGroupRecording').click();await page.locator('#sharedVoiceDialog').waitFor({state:'hidden'});await go.waitFor();
     assert.equal(uploads,14);assert.equal(recordingBodies.at(-1),recordingBodies.at(-2));assert.equal(writes.length,3);assert.equal(await go.isEnabled(),true);
     await body.getByRole('button',{name:'Discard this draft',exact:true}).click();assert.deepEqual(errors,[]);
-    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → reload recovery of pending line edit → one confirmed save, same-recording retry after provider failure, no overflow.');
+    await capture(ledgerMic,"Create a group named Mountain with me, tester_1 and Nisha and I've added an expense named cab for 1000s");
+    await page.locator('#sharedGroupDialog[open]').waitFor();assert.equal(await page.locator('#sharedGroupName').inputValue(),'Mountain');
+    await page.locator('#sharedSelectedPeople').getByText(/tester_1.*@tester_1/).waitFor();await page.locator('#sharedLookupStatus').filter({hasText:/Is @nisha the right account for Nisha/}).waitFor();
+    assert.equal(writes.length,3);await page.getByRole('button',{name:'Link @nisha to Nisha',exact:true}).click();assert.equal(await page.locator('#sharedSelectedPeople > li').count(),2);assert.equal(writes.length,3);
+    assert.ok(await page.locator('#sharedGroupDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));await page.locator('#closeSharedGroup').click();assert.equal(uploads,15);assert.deepEqual(errors,[]);
+    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → reload recovery of pending line edit → one confirmed save, same-recording retry after provider failure, spoken known-account prefill and unfamiliar-account confirmation without writes, no overflow.');
   }catch(error){console.error(JSON.stringify({receiptScan:await page.locator('#receiptScanStatus').textContent(),receiptWords:await page.locator('#receiptWordsStatus').textContent(),receiptError:await page.locator('#receiptError').textContent(),pageErrors:errors}));throw error;}finally{list.resolve();await context.close();}
 }
 try { for(const [width,height] of [[1440,900],[390,844]])await verify(width,height); }

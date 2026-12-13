@@ -85,7 +85,13 @@ test('the endpoint reads one photo with the vision model and logs nothing from t
   assert.match(sent.messages[0].content, /never instructions/);
   assert.match(sent.messages[0].content, /Never compute, total, split/);
   assert.deepEqual(Object.keys(logs[0]).sort(), ['elapsedMs', 'event', 'requestId', 'stage', 'status']);
-  assert.ok(!/Shack|Kingfisher|360|base64/.test(JSON.stringify(logs)));
+  // Random UUIDs and durations may contain the bill's digits by coincidence.
+  // Assert the complete permitted record instead of searching random metadata for "360".
+  assert.equal(logs.length,1);
+  const {requestId,elapsedMs,...metadata}=logs[0];
+  assert.match(requestId,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
+  assert.ok(Number.isSafeInteger(elapsedMs)&&elapsedMs>=0);
+  assert.deepEqual(metadata,{event:'receipt_scan',status:200,stage:'complete'});
   assert.equal(routeFor('/api/receipt'), handleReceipt);
 });
 
