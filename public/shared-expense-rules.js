@@ -1,3 +1,4 @@
+import {receiptMatches} from './receipt-split.js';
 import { validateDraft } from './domain.js';
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(value);
 const positive = value => Number.isSafeInteger(value) && value > 0;
@@ -10,7 +11,7 @@ export function expenseCommand(body) {
     throw Error('Review one to ten expenses.');
   const edits = new Set();
   for (const item of body.items) {
-    if (!allowed(item,['amount','description','date','participants','paidById','editId','baseVersion','split']) ||
+    if (!allowed(item,['amount','description','date','participants','paidById','editId','baseVersion','split','receipt']) ||
         !uuid(item.paidById) || !Array.isArray(item.participants) || item.participants.length > 20 || !item.participants.every(uuid))
       throw Error('Review the payer and participants.');
     if ('editId' in item || 'baseVersion' in item) {
@@ -22,7 +23,10 @@ export function expenseCommand(body) {
   return body;
 }
 // Database membership is checked inside the locked write. Both interfaces use the same paise arithmetic.
-export function expenseShares(item, groupId) {
+export function expenseShares(item, groupId,memberIds=null) {
   const members = [...new Set([item.paidById,...item.participants])].map(id => ({id}));
-  return validateDraft({...item,groupId}, [{id:groupId,members}]);
+  const shares=validateDraft({...item,groupId}, [{id:groupId,members}]);
+  if(item.receipt){const ids=memberIds??[...new Set([...item.participants,item.paidById,...(item.receipt.items||[]).flatMap(line=>line.people||[])])];
+    if(!receiptMatches({...item,shares},ids))throw Error('The invoice lines, total and shares no longer match. Reopen the invoice review.');}
+  return shares;
 }

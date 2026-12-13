@@ -1,11 +1,12 @@
 import {createSettlementControls,settlementMovements} from './shared-settlement-ui.js';
+import {receiptTotal} from './receipt-split.js';
 import {parseMoney} from './numbers.js';
 import {balances,money,simplifyBalances,splitEqual,today} from './domain.js';
 import {sharedFinanceIntent} from './shared-finance-intent.js';
 import {outgoingPayment,receivedPayment,receiptSender} from './shared-receipt-voice.js';
 import {addressedGroups,reviewPeople,sharedExpenseRows,stripGroupIntro} from './shared-expense-voice.js';
 
-import {editedSharedWords, sharedWords, expenseSubmission, itemFromRow, mapSplit, mergeReviewedRows, personLabel as accountLabel, positionText, reviewCorrection, reviewImpact} from './shared-expense-review.js';
+import {editedSharedWords, sharedWords, expenseSubmission, itemFromRow, mapSplit, mapReceipt, mergeReviewedRows, personLabel as accountLabel, positionText, reviewCorrection, reviewImpact} from './shared-expense-review.js';
 export {itemFromRow} from './shared-expense-review.js';
 
 function rememberEdit(row,...fields){
@@ -14,7 +15,7 @@ function rememberEdit(row,...fields){
 const explicitGroupAddress=words=>/^(?:in|for)\s+(?:the\s+)?group\s+|\s+in\s+(?:the\s+)?group\s+.+$/iu.test(words);
 const blank=()=>({description:'',amountText:'',payer:'',participants:[],split:null,date:today(),issue:''});
 
-export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid,startVoice,onSaved,storage,onInvite,trace=()=>{}}){
+export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid,startVoice,onSaved,storage,onInvite,onInvoice,trace=()=>{}}){
   const $=id=>doc.getElementById(id), dialog=$('sharedLedgerDialog'), body=$('sharedLedgerBody'), status=$('sharedLedgerStatus');
   let model=null,loading=0;
   function label(person){
@@ -159,6 +160,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
   function edit(m){
     body.replaceChildren();sectionTitle('Review expenses · '+m.group.name);status.textContent='';
     const people=reviewPeople(m.group),review=m.review;
+    if(onInvoice&&review.rows.length===1&&review.rows[0].receipt){body.append(button('Edit invoice by voice',()=>{try{const row=review.rows[0],member=id=>m.group.members.find(p=>p.profileId===id)?.id;const receipt=mapReceipt(row.receipt,member);close();onInvoice(m.group,{receipt,amount:receiptTotal(receipt),paidById:member(row.payer),description:row.description,date:row.date});}catch(err){status.textContent=err.message;}}));}
     if(m.offerMic){
       sectionTitle('Add expense · '+m.group.name);
       m.micButton=button('Speak an expense',()=>{close();startVoice(m.group.id,m.group.name);},true);
@@ -357,6 +359,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     }
     const protect=fn=>()=>{if(read(m)){status.textContent='Resume or discard the existing draft first.';return;}fn();};
     body.append(button('Speak an expense or payment',protect(()=>{close();startVoice(m.group.id,m.group.name);}),true),button('Enter expense',protect(()=>start(m,[blank()]))));
+    if(onInvoice)body.append(button('Scan or read an invoice',protect(()=>{close();onInvoice(m.group);})));
     const state={groups:[m.group],expenses:[...m.expenses.map(e=>({...e,groupId:m.group.id})),...settlementMovements(m.settlements,m.group.id)]};
     body.append(el('h3','Balances'));
     for(const p of balances(state,m.group.id))body.append(el('p','@'+p.handle+' · '+(p.net>0?'is owed '+money(p.net):p.net<0?'owes '+money(-p.net):'settled up')));
@@ -378,9 +381,10 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
       }else status.textContent='Choose the person and amount to settle below.';
     }
     body.append(el('h3','Expenses'));
-    for(const entry of m.expenses){const profile=id=>m.group.members.find(p=>p.id===id)?.profileId;
+    for(const entry of m.expenses){if(entry.receipt){const evidence=el('details');evidence.append(el('summary','Invoice · '+entry.receipt.items.length+' items'));if(entry.receipt.allocation)evidence.append(el('p','Whole bill allocation · '+entry.receipt.allocation.method));for(const line of [...entry.receipt.items,...entry.receipt.charges])evidence.append(el('p',line.name+' · '+money(line.amount)));body.append(evidence);}
+      const profile=id=>m.group.members.find(p=>p.id===id)?.profileId;
       body.append(button(entry.description+' · '+money(entry.amount)+' · Edit',protect(()=>start(m,[{description:entry.description,amountText:String(entry.amount/100),date:entry.date,
-        payer:profile(entry.paidById),participants:entry.participants.map(profile),split:mapSplit(entry.split,profile),editId:entry.id,baseVersion:entry.revision}]))));}
+        payer:profile(entry.paidById),participants:entry.participants.map(profile),split:mapSplit(entry.split,profile),...(entry.receipt?{receipt:mapReceipt(entry.receipt,profile)}:{}),editId:entry.id,baseVersion:entry.revision}]))));}
   }
   function open(group,words='',intent='ledger',notice=''){
     const m={owner:getProfile()?.id,group,expenses:[],settlements:[],review:null};show(m);
@@ -449,5 +453,10 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     else {const m={owner:getProfile().id,group:{name:'Choose a shared group'}};show(m);for(const g of options)body.append(button(g.name,()=>open(g,words,kind)));}
     return true;
   }
-  return {open,route,reset(){payments.hideQr();model=null;dialog.close();},refresh(){if(model&&!model.review&&!model.payment&&!model.saving&&model.group.id&&dialog.open)void load(model);}};
+  function reviewInvoice(group,value){
+    const profile=id=>{const person=group.members.find(p=>p.id===id);if(!person)throw Error('An invoice member is no longer in this group.');return person.profileId;};
+    const row={description:value.description,amountText:String(value.amount/100),date:value.date,payer:profile(value.paidById),participants:value.participants.map(profile),split:mapSplit(value.split,profile),receipt:mapReceipt(value.receipt,profile)};
+    const m={owner:getProfile()?.id,group,expenses:[],settlements:[],review:null};show(m);start(m,[row]);void load(m,false).then(ok=>{if(ok&&active(m)&&m.review)m.refreshImpact();});
+  }
+  return {open,route,reviewInvoice,reset(){payments.hideQr();model=null;dialog.close();},refresh(){if(model&&!model.review&&!model.payment&&!model.saving&&model.group.id&&dialog.open)void load(model);}};
 }

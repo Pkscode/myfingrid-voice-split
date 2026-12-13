@@ -3,7 +3,7 @@
 // subtotals within its scope; any agreed adjustment (round-off, discount, a gap the person accepted) is spread in
 // proportion to running totals. The result always adds up to the bill total to the paisa and is saved as an ordinary
 // `exact` split, with a compact `receipt` summary that lets every load recompute and check the same shares.
-import { allocate } from './split-engine.js';
+import { allocate,computeSplit,normalizeSplit } from './split-engine.js';
 
 export const ITEM_TAGS = ['ALCOHOL', 'NON_VEG', 'VEG'];
 export const CHARGE_TAG = 'SHARED_TAX_CHARGE';
@@ -56,6 +56,15 @@ export function autoPeople(tag, people, preferences = {}) {
   return [...people];
 }
 
+export function invoiceChargeAmount(items,charge){
+  if(charge.basisPoints===undefined)return charge.amount;
+  if(!Number.isSafeInteger(charge.basisPoints)||charge.basisPoints<1||charge.basisPoints>10000||!SCOPES.includes(charge.scope))fail('charge','Review the charge percentage and scope.');
+  const base=items.filter(item=>inScope(item.tag,charge.scope)).reduce((sum,item)=>sum+item.amount,0);
+  const amount=Math.floor((base*charge.basisPoints+5000)/10000);
+  if(!Number.isSafeInteger(amount)||amount<1||amount>MAX_TOTAL)fail('charge','The charge needs a positive base and a valid amount.');
+  return amount;
+}
+
 function spread(amount, weights, ids, payerId) {
   if (!amount) return ids.map(() => 0);
   const parts = allocate(Math.abs(amount), weights, ids, payerId);
@@ -64,21 +73,24 @@ function spread(amount, weights, ids, payerId) {
 
 // Core arithmetic on a fully decided bill. `items[].people` are member ids; `charges[].scope` is one of SCOPES.
 // Returns per-member totals in `order`, keeping members with nothing at 0.
-export function shareReceipt({ items, charges = [], adjustment = 0 }, order, payerId) {
+export function shareReceipt({ items, charges = [], adjustment = 0,allocation }, order, payerId) {
+  if(allocation){const parts=computeSplit(receiptTotal({items,charges,adjustment}),allocation,payerId);if(parts.some(p=>!order.includes(p.memberId)))fail('people','The bill split names someone outside this bill.');return order.map(memberId=>({memberId,amount:parts.find(p=>p.memberId===memberId)?.amount||0}));}
   const totals = new Map(order.map(id => [id, 0]));
   const subtotals = { ALCOHOL: new Map(), FOOD: new Map(), ALL: new Map() };
   const add = (map, id, value) => map.set(id, (map.get(id) ?? 0) + value);
   for (const item of items) {
     const people = order.filter(id => item.people.includes(id));
     if (!people.length || people.length !== item.people.length) fail('people', `Choose who had ${item.name}.`, { item: item.name });
-    spread(item.amount, people.map(() => 1), people, payerId).forEach((value, i) => {
-      add(totals, people[i], value);
-      for (const scope of SCOPES) if (inScope(item.tag, scope)) add(subtotals[scope], people[i], value);
+    const values=item.split?computeSplit(item.amount,item.split,payerId).map(part=>{if(!people.includes(part.memberId))fail('people','The item split names someone outside this item.');return part;}):spread(item.amount,people.map(()=>1),people,payerId).map((amount,i)=>({memberId:people[i],amount}));
+    if(values.length!==people.length||new Set(values.map(part=>part.memberId)).size!==people.length)fail('people','The item split must name each consumer once.');
+    values.forEach(({memberId:id,amount:value}) => {
+      add(totals, id, value);
+      for (const scope of SCOPES) if (inScope(item.tag, scope)) add(subtotals[scope], id, value);
     });
   }
   for (const charge of charges) {
-    // A scope with no matching items (VAT on a bill with no drinks) falls back to everyone's subtotal.
-    const basis = [...subtotals[charge.scope].values()].some(Boolean) ? subtotals[charge.scope] : subtotals.ALL;
+    const basis=subtotals[charge.scope];
+    if(!basis||![...basis.values()].some(Boolean))fail('charge-scope','No matching items for '+charge.name+'. Review its scope.');
     const ids = order.filter(id => basis.get(id) > 0);
     if (!ids.length) fail('no-items', 'Add at least one item before taxes or charges.');
     spread(charge.amount, ids.map(id => basis.get(id)), ids, payerId).forEach((value, i) => add(totals, ids[i], value));
@@ -102,13 +114,17 @@ export function normalizeReceipt(receipt, memberIds) {
   if (!Array.isArray(charges) || charges.length > 20) fail('invalid', 'This itemized bill is invalid.');
   const items = receipt.items.map(item => {
     if (!item || !textOk(item.name) || !amountOk(item.amount) || !ITEM_TAGS.includes(item.tag) || !Array.isArray(item.people) || !item.people.length || new Set(item.people).size !== item.people.length || !item.people.every(id => members.has(id))) fail('invalid', 'This itemized bill is invalid.');
-    return { name: item.name.trim(), amount: item.amount, tag: item.tag, people: [...item.people] };
+    const split=item.split===undefined?null:normalizeSplit(item.split);
+    if(split&&(split.entries.length!==item.people.length||split.entries.some(e=>!item.people.includes(e.memberId))))fail('people','The item split must name each consumer once.');
+    if(split)computeSplit(item.amount,split,null);
+    return { name: item.name.trim(), amount: item.amount, tag: item.tag, people: [...item.people],...(split?{split}:{}) };
   });
   const value = {
     items,
     charges: charges.map(charge => {
       if (!charge || !textOk(charge.name) || !amountOk(charge.amount) || !SCOPES.includes(charge.scope)) fail('invalid', 'This itemized bill is invalid.');
-      return { name: charge.name.trim(), amount: charge.amount, scope: charge.scope };
+      if(charge.basisPoints!==undefined&&invoiceChargeAmount(items,charge)!==charge.amount)fail('charge','The charge percentage does not match the invoice items.');
+      return { name: charge.name.trim(), amount: charge.amount, scope: charge.scope,...(charge.basisPoints===undefined?{}:{basisPoints:charge.basisPoints}) };
     }),
   };
   if (receipt.adjustment !== undefined) {
@@ -119,6 +135,7 @@ export function normalizeReceipt(receipt, memberIds) {
     if (!textOk(receipt.merchant)) fail('invalid', 'This itemized bill is invalid.');
     value.merchant = receipt.merchant.trim();
   }
+  if(receipt.allocation!==undefined){value.allocation=normalizeSplit(receipt.allocation);if(value.allocation.entries.some(e=>!members.has(e.memberId)))fail('people','The bill split names someone outside this bill.');computeSplit(receiptTotal(value),value.allocation,null);}
   return value;
 }
 export const receiptTotal = receipt => receipt.items.reduce((sum, item) => sum + item.amount, 0) + (receipt.charges ?? []).reduce((sum, charge) => sum + charge.amount, 0) + (receipt.adjustment ?? 0);
@@ -127,16 +144,18 @@ export const receiptTotal = receipt => receipt.items.reduce((sum, item) => sum +
 // the tag rule. Returns everything the review shows, and `draft` only when the bill can be saved as it stands:
 //   questions: items nobody is matched to (a drink with no drinkers), each asking "Who had this?"
 //   gap:       printed total − computed total; non-zero blocks saving until fixed or accepted as an adjustment.
-export function planReceipt({ items = [], charges = [], people = [], preferences = {}, printedTotal = null, acceptGap = false, payerId = null, merchant }) {
+export function planReceipt({ items = [], charges = [], people = [], preferences = {}, printedTotal = null, acceptGap = false, payerId = null, merchant,allocation=null }) {
   if (items.length > MAX_ITEMS) fail('too-many', `A bill can have at most ${MAX_ITEMS} items.`);
-  const decided = items.map(item => ({ ...item, people: item.people?.length ? people.filter(id => item.people.includes(id)) : autoPeople(item.tag, people, preferences), auto: !item.people?.length }));
+  charges=charges.map(charge=>({...charge,amount:invoiceChargeAmount(items,charge)}));
+  const decided = items.map(item => ({ ...item, people: item.people !== undefined ? people.filter(id => item.people.includes(id)) : autoPeople(item.tag, people, preferences), auto: item.people === undefined }));
   const questions = decided.filter(item => !item.people.length).map(item => ({ id: item.id, name: item.name, tag: item.tag }));
+  questions.push(...[...items,...charges].filter(line=>line.check).map(line=>({id:line.id,name:line.name,tag:line.tag,code:'amount'})));
   const itemsTotal = items.reduce((sum, item) => sum + item.amount, 0), chargesTotal = charges.reduce((sum, charge) => sum + charge.amount, 0);
   const computed = itemsTotal + chargesTotal, total = printedTotal ?? computed, gap = total - computed;
   const result = { items: decided, questions, itemsTotal, chargesTotal, computed, total, gap, shares: null, draft: null };
   if (!items.length || questions.length) return result;
   const adjustment = gap && acceptGap ? gap : 0;
-  const receipt = { items: decided.map(({ name, amount, tag, people: who }) => ({ name, amount, tag, people: who })), charges: charges.map(({ name, amount, scope }) => ({ name, amount, scope })), ...(adjustment ? { adjustment } : {}), ...(merchant ? { merchant } : {}) };
+  const receipt = { items: decided.map(({ name, amount, tag, people: who,split }) => ({ name, amount, tag, people: who,...(split?{split}:{}) })), charges: charges.map(({ name, amount, scope,basisPoints }) => ({ name, amount, scope,...(basisPoints===undefined?{}:{basisPoints}) })), ...(adjustment ? { adjustment } : {}), ...(merchant ? { merchant } : {}),...(allocation?{allocation}:{}) };
   result.shares = shareReceipt(receipt, people, payerId);
   if (gap && !acceptGap) return result;
   if (total <= 0 || total > MAX_TOTAL) fail('total', 'The bill total must be from ₹0.01 to ₹1,00,00,000.');
@@ -154,6 +173,7 @@ export function receiptMatches(expense, memberIds) {
     const receipt = normalizeReceipt(expense.receipt, memberIds);
     if (canonical(receipt) !== canonical(expense.receipt) || receiptTotal(receipt) !== expense.amount) return false;
     const shares = shareReceipt(receipt, memberIds, expense.paidById).filter(share => share.amount > 0);
-    return canonical(shares) === canonical(expense.shares.map(({ memberId, amount }) => ({ memberId, amount })));
+    const byId=values=>[...values].sort((a,b)=>a.memberId.localeCompare(b.memberId));
+    return canonical(byId(shares)) === canonical(byId(expense.shares.map(({ memberId, amount }) => ({ memberId, amount }))));
   } catch { return false; }
 }

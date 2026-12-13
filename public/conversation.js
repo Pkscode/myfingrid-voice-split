@@ -608,3 +608,23 @@ export class VoiceFlow {
 function amountInSafely(text){try{return amountIn(text);}catch{return null;}}
 // Answering “how much?”, one plain number among other words is the amount (“Shivam ne 1200 diye”).
 function soleNumber(text){const found=text.match(/(?<![\p{L}\p{N}.,])\d[\d,]*(?:\.\d{1,2})?(?![\p{L}\p{N}])/gu);return found?.length===1?parseMoney(found[0]):null;}
+
+
+// Item totals come from the invoice. Reuse the expense grammar without inferring a bill payer.
+export function invoiceAllocation(text,{group,actorId,amount,payerId=null}){
+  text=text.replace(/\b(?:ka|ke|ki)\s+(?=baaki\b|baki\b|rest\b)/giu,'');
+  const draft=parseFields(text,{groupId:group.id,actorId,amount,paidById:payerId,description:'Invoice item',sharedReview:true},group,true);
+  if(draft.clarification)throw Error(draft.clarification);
+  if(draft.amount!==amount||draft._tip)throw Error('Keep the item total unchanged. Add or correct a bill line separately.');
+  if(draft._payer)throw Error('Say who paid the whole bill separately from an item allocation.');
+  if(!draft._names?.length)throw Error('Who shared this item? Say the people or everyone explicitly.');
+  if(draft._split){
+    const resolved=resolveSplitPeople(draft,group,'en');if(resolved.question)throw Error(resolved.question.detail||resolved.question.prompt);
+    const built=buildSplit(resolved.draft,group,'en');if(built.question)throw Error(built.question.detail||built.question.prompt);
+    return {people:built.draft.participants,split:built.draft.split||null};
+  }
+  const ids=draft._names.flatMap(name=>{if(everyone(name))return group.members.map(p=>p.id);const matches=matchMember(name,group,actorId);if(matches.length!==1)throw Error('Which member is “'+name+'”?');return [matches[0].id];});
+  if(new Set(ids).size!==ids.length)throw Error('A participant was repeated.');
+  if(draft.method!=='equal')throw Error('Should this item be equal, exact amounts, percentages or a ratio?');
+  return {people:ids,split:null};
+}

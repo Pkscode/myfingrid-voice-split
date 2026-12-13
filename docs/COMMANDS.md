@@ -311,3 +311,14 @@ This opens a new **scaler** group review, including when an existing group has t
 - “For the 1000 hotel bill, I paid 700 and Dev paid 300, split equally between everyone” shows two contribution entries, reconciled to one bill's total shares.
 - “Maine Piyush ko 350 rupaye wapas diye” opens repayment review. “Mujhe Shivam se 350 rupaye mile” reviews an existing incoming payment report.
 - “Ek group Pondicherry naam ka jisme meine 1000 rupay khrcha kia and ye Hemang, Priyansh, Shivam and Piyush m divide hoga equally” opens new-group review. Resolve the exact invited accounts and supply the missing expense purpose. An unseparated name list asks for clarification.
+
+
+## Shared Personal invoice conversation
+
+Inside an accepted shared group, choose **Scan or read an invoice**. Scan a photo/PDF or read each printed line's charged total. With fictional joined members Asha, Kabir and Meera:
+
+> Add paneer 500 split between Asha and Kabir in ratio 2:1; add rice 200 split equally between everyone; GST 5% on food; total 735; paid by Asha.
+
+Follow-ups: “Paneer 600”, “Rice split equally between Kabir and Meera”, or “split the whole bill Asha pays 50% and Kabir pays 25% and Meera pays 25%”. A whole-bill allocation requires “split by items” before changing individual shares. A changed printed total must reconcile before confirmation. Duplicate named items need first/second or an explicit “add another”. Voice and typing change the open draft only. **Check the split** opens the editable shared review; **Good to go** saves it once.
+
+The parser asks about unsupported words rather than promising arbitrary conversation. Read the line's charged total, not a unit-price multiplication. Multiple payers on a single invoice require clarification. PDF scanning reads page 1 only. Close/reopen can retain one editor draft in the same tab; reload before the shared review handoff can lose it.

@@ -2,8 +2,8 @@
 // veg, add or correct lines, and see each person's total and whether it matches the printed bill. Nothing is saved
 // here: "Check the split" hands an ordinary exact-split draft, with its item summary, to the usual preview, where
 // Good to go saves it. Built with DOM nodes only, so names and item text never become markup.
-import { planReceipt, toPaise, guessTag, chargeScope, CHARGE_TAG, MAX_ITEMS, ReceiptError } from './receipt-split.js';
-import { readReceiptWords, applyReceiptWords } from './receipt-words.js';
+import { planReceipt, toPaise, guessTag, chargeScope, CHARGE_TAG, MAX_ITEMS, ReceiptError,invoiceChargeAmount } from './receipt-split.js';
+import {invoiceTurn} from './invoice-conversation.js';
 import { DEFAULT_PREFERENCE } from './meal-preferences.js';
 import { isPdf } from './receipt-pdf.js';
 
@@ -25,11 +25,14 @@ export function createReceiptReview({ doc = document, money, today, memberName =
   }
   const nameOf = id => memberName(model.group.members.find(member => member.id === id) ?? { name: id });
   function plan() {
-    const items = model.lines.filter(line => line.tag !== CHARGE_TAG).map(({ id, name, amount, tag, people }) => ({ id, name, amount, tag, ...(people ? { people } : {}) }));
-    const charges = model.lines.filter(line => line.tag === CHARGE_TAG).map(({ id, name, amount, scope }) => ({ id, name, amount, scope }));
-    const printed = $('receiptTotal').value.trim() ? toPaise($('receiptTotal').value) : null;
+    const food=model.lines.filter(line=>line.tag!==CHARGE_TAG);
+    for(const line of model.lines)if(line.tag===CHARGE_TAG&&line.basisPoints!==undefined)line.amount=invoiceChargeAmount(food,line);
+    const items = model.lines.filter(line => line.tag !== CHARGE_TAG).map(({ id, name, amount, tag, people,split,check }) => ({ id, name, amount, tag,...(check?{check}:{}), ...(people ? { people } : {}),...(split?{split}:{}) }));
+    const charges = model.lines.filter(line => line.tag === CHARGE_TAG).map(({ id, name, amount, scope,basisPoints,check }) => ({ id, name, amount, scope,...(check?{check}:{}),...(basisPoints===undefined?{}:{basisPoints}) }));
+    const printedText=$('receiptTotal').value.trim(),printed=printedText?toPaise(printedText):null;
+    if(printedText&&printed===null)throw new ReceiptError('total','Enter a valid bill total, for example 1702.50.');
     // An accepted difference holds only for the exact amount that was accepted: any later change re-opens it.
-    const input = { items, charges, people: model.group.members.map(m => m.id).filter(id => model.people.includes(id)), preferences: model.preferences, printedTotal: printed, payerId: $('receiptPayer').value || null };
+    const input = { items, charges, people: model.group.members.map(m => m.id).filter(id => model.people.includes(id)), preferences: model.preferences, printedTotal: printed, payerId: $('receiptPayer').value || null,allocation:model.allocation };
     const result = planReceipt(input);
     return result.gap && result.gap === model.acceptedGap ? planReceipt({ ...input, acceptGap: true }) : result;
   }
@@ -59,7 +62,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     el.value = value; el.onchange = () => onChange(el.value); return el;
   }
   function renderLines(result) {
-    const decided = new Map(result.items.map(item => [item.id, item])), asking = new Set(result.questions.map(q => q.id));
+    const decided = new Map(result.items.map(item => [item.id, item])), asking = new Set(result.questions.filter(q=>q.code!=='amount').map(q => q.id));
     $('receiptItems').replaceChildren(...model.lines.map(line => {
       const li = node('li', '', 'receipt-line' + (asking.has(line.id) ? ' asking' : '')), head = node('div', '', 'receipt-line-head');
       const remove = node('button', '×', 'icon-button small'); remove.type = 'button'; remove.setAttribute('aria-label', `Remove ${line.name}`);
@@ -67,6 +70,8 @@ export function createReceiptReview({ doc = document, money, today, memberName =
       // Edit moves the line back into the add form, so a misread name or amount is fixed the same way it is typed.
       const edit = node('button', 'Edit', 'text-button'); edit.type = 'button'; edit.setAttribute('aria-label', `Edit ${line.name}`);
       edit.onclick = () => {
+        if(model.pendingLine){$('receiptError').textContent='Finish or cancel the current line edit first.';return;}
+        model.pendingLine={line:structuredClone(line),index:model.lines.indexOf(line)};$('cancelReceiptLineEdit').hidden=false;
         $('receiptItemName').value = line.name; $('receiptItemAmount').value = (line.amount / 100).toFixed(2); $('receiptItemTag').value = line.tag;
         model.lines = model.lines.filter(other => other !== line); model.open.delete(line.id); update(); $('receiptItemAmount').focus();
       };
@@ -81,6 +86,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
         return li;
       }
       const item = decided.get(line.id), who = item?.people ?? [];
+      if(line.split)li.append(node('small','Unequal item split · '+line.split.method,'field-hint'));
       const pick = node('button', asking.has(line.id) ? 'Who had this?' : `For ${who.map(nameOf).join(', ')}${item?.auto ? ' · auto' : ''}`, 'text-button');
       pick.type = 'button'; pick.setAttribute('aria-expanded', String(model.open.has(line.id) || asking.has(line.id)));
       pick.onclick = () => { model.open.has(line.id) ? model.open.delete(line.id) : model.open.add(line.id); update(); };
@@ -89,10 +95,10 @@ export function createReceiptReview({ doc = document, money, today, memberName =
         const box = node('fieldset', '', 'receipt-who'); box.append(node('legend', `Who had ${line.name}?`));
         for (const id of model.people) {
           const label = node('label'), check = node('input'); check.type = 'checkbox'; check.checked = who.includes(id);
-          check.onchange = () => { const now = new Set(line.people ?? who); check.checked ? now.add(id) : now.delete(id); line.people = model.people.filter(other => now.has(other)); if (!line.people.length) line.people = undefined; update(); };
+          check.onchange = () => { const now = new Set(line.people ?? who); check.checked ? now.add(id) : now.delete(id); line.people = model.people.filter(other => now.has(other)); delete line.split;update(); };
           label.append(check, node('span', nameOf(id))); box.append(label);
         }
-        if (line.people) { const reset = node('button', 'Use the drinks and veg settings', 'text-button'); reset.type = 'button'; reset.onclick = () => { delete line.people; update(); }; box.append(reset); }
+        if (line.people) { const reset = node('button', 'Use the drinks and veg settings', 'text-button'); reset.type = 'button'; reset.onclick = () => { delete line.people;delete line.split;update(); }; box.append(reset); }
         li.append(box);
       }
       return li;
@@ -101,6 +107,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
   }
   function renderSummary(result) {
     const lines = [];
+    if(model.allocation){const note=node('p','Whole bill allocation · '+model.allocation.method+'. Item consumers are retained; this rule determines the final shares.','field-hint');const reset=node('button','Use item allocations','text-button');reset.type='button';reset.onclick=()=>{delete model.allocation;update();};lines.push(note,reset);}
     if (result.shares) {
       const list = node('div', '', 'receipt-totals');
       for (const share of result.shares) if (share.amount) { const row = node('div', '', 'share-row'); row.append(node('span', nameOf(share.memberId)), node('strong', money(share.amount))); list.append(row); }
@@ -122,7 +129,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
       $('receiptGap').hidden = false; $('receiptAcceptGap').checked = accepted;
       $('receiptGapLabel').textContent = `Spread ${money(Math.abs(result.gap))} as ${kind === 'round-off' ? 'a round-off' : 'a discount'}, by what each person had`;
     }
-    if (result.questions.length) lines.push(node('p', `Choose who had ${result.questions.map(q => q.name).join(', ')}.`, 'receipt-off'));
+    if (result.questions.length) lines.push(node('p', result.questions.map(q=>q.code==='amount'?'Check the amount for '+q.name:'Choose who had '+q.name).join('. '), 'receipt-off'));
     $('receiptSummary').replaceChildren(...lines);
   }
   function update() {
@@ -134,8 +141,8 @@ export function createReceiptReview({ doc = document, money, today, memberName =
       $('receiptError').textContent = error.message; renderLines({ items: [], questions: [] }); $('receiptReview').disabled = true; return null;
     }
     renderLines(result); renderSummary(result);
-    $('receiptReview').disabled = !result.draft || !$('receiptPayer').value;
-    $('receiptReviewHint').textContent = !model.lines.length ? 'Add the bill’s lines to see each person’s share.' : !$('receiptPayer').value ? 'Choose who paid the bill.' : result.questions.length ? 'Answer “Who had this?” first.' : result.gap && result.gap !== model.acceptedGap ? 'The lines must match the bill total.' : '';
+    $('receiptReview').disabled = !result.draft || !$('receiptPayer').value || Boolean(model.pendingLine);
+    $('receiptReviewHint').textContent = model.pendingLine?'Finish or cancel the line edit before reviewing.':!model.lines.length ? 'Add the bill’s lines to see each person’s share.' : !$('receiptPayer').value ? 'Choose who paid the bill.' : result.questions.length ? 'Answer “Who had this?” first.' : result.gap && result.gap !== model.acceptedGap ? 'The lines must match the bill total.' : '';
     return result;
   }
 
@@ -150,17 +157,22 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     const name = $('receiptItemName').value.trim().replace(/\s+/g, ' '), amount = toPaise($('receiptItemAmount').value);
     if (!name || name.length > 60) { $('receiptError').textContent = 'Name the line in 1–60 characters.'; $('receiptItemName').focus(); return; }
     if (!amount || amount <= 0) { $('receiptError').textContent = 'Enter the line’s amount, like 450 or 99.50.'; $('receiptItemAmount').focus(); return; }
-    try { addLine(name, amount, $('receiptItemTag').value || guessTag(name)); } catch (error) { $('receiptError').textContent = error.message; return; }
+    try {
+      const tag=$('receiptItemTag').value||guessTag(name);
+      if(model.pendingLine){const {line,index}=model.pendingLine,fixed={...line,name,amount,tag,check:false};delete fixed.basisPoints;if(tag===CHARGE_TAG){fixed.scope=chargeScope(name);delete fixed.people;delete fixed.split;}else delete fixed.scope;model.lines.splice(index,0,fixed);delete model.pendingLine;$('cancelReceiptLineEdit').hidden=true;}
+      else addLine(name,amount,tag);
+    } catch (error) { $('receiptError').textContent = error.message; return; }
     $('receiptItemName').value = ''; $('receiptItemAmount').value = ''; $('receiptItemTag').value = '';
     update(); $('receiptItemName').focus();
   };
+  $('cancelReceiptLineEdit').onclick=()=>{if(!model?.pendingLine)return;const {line,index}=model.pendingLine;model.lines.splice(index,0,line);delete model.pendingLine;$('cancelReceiptLineEdit').hidden=true;$('receiptItemName').value='';$('receiptItemAmount').value='';$('receiptItemTag').value='';update();};
   $('receiptTotal').oninput = () => { model.acceptedGap = null; update(); };
   $('receiptPayer').onchange = () => { model.payerId = $('receiptPayer').value || null; update(); };
   $('receiptAcceptGap').onchange = () => { model.acceptedGap = $('receiptAcceptGap').checked ? plan().gap : null; update(); };
   $('receiptForm').onsubmit = event => {
     event.preventDefault();
     const result = update(), description = $('receiptName').value.trim() || 'Bill', date = $('receiptDate').value || today();
-    if (!result?.draft || !$('receiptPayer').value) return;
+    if (!result?.draft || !$('receiptPayer').value || model.pendingLine) return;
     $('receiptDialog').close();
     onReview({ groupId: model.groupId, description, date, paidById: $('receiptPayer').value, method: 'exact', ...result.draft, ...($('receiptRemember').checked ? { preferences: structuredClone(model.preferences) } : {}) }, event);
   };
@@ -168,10 +180,13 @@ export function createReceiptReview({ doc = document, money, today, memberName =
 
   // Words (typed, dictated or from 🎤) change only this review. A question changes nothing.
   function useWords(text) {
-    const read = readReceiptWords(prepare(text), { group: model.group, people: model.group.members.map(m => m.id).filter(id => model.people.includes(id)), lines: model.lines, actorId: actorFor(model.group) });
-    if (read.question) { $('receiptWordsStatus').textContent = read.question; return false; }
-    $('receiptWordsStatus').textContent = applyReceiptWords(model, read.actions, nameOf);
-    update(); return true;
+    if(model.pendingLine){$('receiptWordsStatus').textContent='Finish or cancel the line edit before applying a voice correction.';return false;}
+    if($('receiptTotal').value.trim()&&toPaise($('receiptTotal').value)===null){$('receiptWordsStatus').textContent='Correct the invalid bill total first.';return false;}
+    const current={...model,printedTotal:$('receiptTotal').value.trim()?toPaise($('receiptTotal').value):null,payerId:$('receiptPayer').value||null};
+    const read=invoiceTurn(text,current,{actorId:actorFor(model.group)});
+    if(read.question){$('receiptWordsStatus').textContent=read.question;return false;}
+    model=read.model;$('receiptTotal').value=model.printedTotal==null?'':(model.printedTotal/100).toFixed(2);$('receiptPayer').value=model.payerId||'';
+    $('receiptWordsStatus').textContent=read.message;update();return true;
   }
   $('receiptWordsForm').onsubmit = event => { event.preventDefault(); if (model && $('receiptWords').value.trim() && useWords($('receiptWords').value)) $('receiptWords').value = ''; };
 
@@ -196,6 +211,7 @@ export function createReceiptReview({ doc = document, money, today, memberName =
     $('receiptPhoto').onchange = async () => {
       const file = $('receiptPhoto').files?.[0]; $('receiptPhoto').value = '';
       if (!file || !model || scanning) return;
+      if(model.pendingLine){$('receiptScanStatus').textContent='Finish or cancel the line edit before scanning another invoice.';return;}
       const controller = new AbortController(); scanning = controller;
       const pdf = isPdf(file);
       $('receiptScanStatus').textContent = pdf ? 'Opening your PDF…' : 'Reading your bill…'; $('receiptScan').disabled = true; $('receiptReview').disabled = true;
@@ -217,20 +233,24 @@ export function createReceiptReview({ doc = document, money, today, memberName =
 
   return {
     // The bill stays in memory while this page is open, so closing the preview and coming back keeps it.
-    open(group, event, show, { scan = false } = {}) {
+    open(group, event, show, { scan = false,initial=null,strictParticipants=false } = {}) {
       if (!model || model.groupId !== group.id) { model = fresh(group); $('receiptName').value = ''; $('receiptTotal').value = ''; $('receiptDate').value = today(); $('receiptScanStatus').textContent = ''; }
       else model.group = group;
+      if(strictParticipants&&!model.lines.length)model.people=[];
+      if(initial){model=fresh(group);model.lines=[...initial.receipt.items.map(item=>({...structuredClone(item),id:'line-'+ ++lineCount})),...initial.receipt.charges.map(item=>({...structuredClone(item),id:'line-'+ ++lineCount,tag:CHARGE_TAG}))];model.people=group.members.map(m=>m.id).filter(id=>initial.receipt.items.some(item=>item.people.includes(id)));model.allocation=structuredClone(initial.receipt.allocation);model.payerId=initial.paidById;model.acceptedGap=initial.receipt.adjustment??null;$('receiptName').value=initial.description;$('receiptDate').value=initial.date;$('receiptTotal').value=(initial.amount/100).toFixed(2);}
+      $('cancelReceiptLineEdit').hidden=!model.pendingLine;
       $('receiptPayer').replaceChildren(Object.assign(node('option', 'Choose who paid'), { value: '' }), ...group.members.map(member => Object.assign(node('option', memberName(member)), { value: member.id })));
       $('receiptPayer').value = model.payerId ?? '';
       $('receiptGroup').textContent = group.name;
-      $('receiptRememberLabel').textContent = `Remember drinks and veg settings for ${group.name}`;
+      $('receiptRemember').disabled=strictParticipants;$('receiptRemember').checked=!strictParticipants;
+      $('receiptRememberLabel').textContent = strictParticipants?'Drinks and diet settings apply to this invoice only':`Remember drinks and veg settings for ${group.name}`;
       update(); show($('receiptDialog'), event); $(model.lines.length ? 'receiptReview' : 'receiptItemName').focus();
       // Opened from Scan a bill: the file picker needs the same tap, so it opens straight away.
       if (scan && scanner) $('receiptPhoto').click();
     },
     clear() { model = null; },
     // Words heard by 🎤: shown in the field as heard, then read like typed words.
-    hear(text) { if (!model || !$('receiptDialog').open) return; $('receiptWords').value = text; if (useWords(text)) $('receiptWords').value = ''; },
+    hear(text) { if (!model || !$('receiptDialog').open) return false; $('receiptWords').value = text;const changed=useWords(text);if(changed)$('receiptWords').value='';return changed; },
     say(message) { $('receiptWordsStatus').textContent = message; },
     get model() { return model; },
   };

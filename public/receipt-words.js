@@ -28,7 +28,7 @@ const phrase = list => list.join(' ');
 
 // Line names a clause mentions: the whole name, or one distinctive word of it (4+ letters, not a common dish word).
 const COMMON = new Set(['curry', 'masala', 'fried', 'fry', 'tikka', 'special', 'plate', 'half', 'full', 'with', 'large', 'small', 'regular', 'bottle', 'glass', 'pint']);
-function linesIn(text, lines) {
+export function linesIn(text, lines) {
   const said = ` ${phrase(words(text))} `;
   const whole = lines.filter(line => said.includes(` ${phrase(words(line.name))} `));
   if (whole.length) return { found: whole, used: whole.flatMap(line => words(line.name)) };

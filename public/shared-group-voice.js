@@ -1,4 +1,7 @@
-import {namedGroupConversation} from './personal-group-words.js';
+import {expenseClauses} from './shared-expense-clauses.js';
+import {sharedExpenseFields} from './conversation.js';
+import {personalExpenseWords} from './personal-expense-words.js';
+import {namedGroupConversation,declaredGroupConversation} from './personal-group-words.js';
 import {hindiGroupIntro,hindiExpenseNotes} from './hindi-group-draft.js';
 import {exactHandle,sharedGroupName} from './shared-group-rules.js';
 const fold=s=>String(s??'').normalize('NFKC').toLowerCase().trim().replace(/[।.!?]+$/gu,'').replace(/\s+/gu,' ');
@@ -20,7 +23,7 @@ function handlesOf(text){
 }
 // Routing is conservative: anything resembling a shared account command stays out of the local ledger parser.
 export function sharedVoiceCommand(text,{groups=[],invitations=[],selectedGroupId=null}={}){
-  const words=String(text??'').trim(),norm=fold(words),named=namedGroupConversation(words),create=Boolean(named)||CREATE.test(words)||/(?:\bgroup\s+ka\s+naam\s+(?:hoga|rahega)\s+|ग्रुप\s+का\s+नाम\s+(?:होगा|रहेगा)\s+)/iu.test(words),invite=INVITE.test(words);
+  const words=String(text??'').trim(),norm=fold(words),declared=declaredGroupConversation(words),named=namedGroupConversation(words),create=Boolean(named||declared)||CREATE.test(words)||/(?:\bgroup\s+ka\s+naam\s+(?:hoga|rahega)\s+|ग्रुप\s+का\s+नाम\s+(?:होगा|रहेगा)\s+)/iu.test(words),invite=INVITE.test(words);
   const response=/\b(?:accept|join|decline|reject)\b|स्वीकार|अस्वीकार|मंजूर/iu.test(words)&&/\binvit(?:e|ation)\b|निमंत्रण|आमंत्रण/iu.test(words);
   const matches=groups.filter(g=>norm.includes(fold(g.name)));
   if(/\b(?:private|device|local)\s+group\b|निजी\s+ग्रुप/iu.test(words))return null;
@@ -30,6 +33,29 @@ export function sharedVoiceCommand(text,{groups=[],invitations=[],selectedGroupI
   const result={kind:response?'respond':create?'create':'invite',handles:[],name:'',groupId:null,inviteId:null,decision:null,issue:'',blocked:false,needsPeople:false};
   if(/\b(?:do not|don['’]t|never|mat|nahi|nahin|if|agar|maybe)\b|मत|नहीं|अगर|शायद/iu.test(words)){
     result.blocked=true;result.issue='This command does not authorize a membership change. State the action you want to review.';return result;
+  }
+  if(declared){
+    try{result.name=sharedGroupName(declared.name);}catch{result.blocked=true;result.issue='What should the group be called?';return result;}
+    result.spokenPeople=declared.names;result.needsPeople=Boolean(declared.names.length);result.needsIntent=declared.needsIntent;
+    try{result.handles=handlesOf(declared.names.join(' '));if(new Set(result.handles).size!==result.handles.length)throw Error('A username was repeated.');}catch(error){result.blocked=true;result.issue=error.message;return result;}
+    if(declared.names.some(name=>name.split(/\s+/u).length>3)||!declared.names.length){result.blocked=true;result.issue='Who should be invited? Separate full names with “and” or a comma.';}
+    if(declared.tail){
+      const memberNames=[...declared.names,'@me'],group={id:'spoken-group',name:declared.name,members:memberNames.map(id=>({id,name:id}))};
+      const clauses=expenseClauses(personalExpenseWords(declared.tail),'spokenmember');
+      if(clauses.length>10){result.blocked=true;result.issue='Review up to ten expenses at a time.';return result;}
+      result.expenseNotes=clauses.map(clause=>{
+      const parsed=sharedExpenseFields(clause,group,'@me'),d=parsed.draft;
+      const all=/\b(?:everyone|all|sab|sabhi)\b|(?<![\p{L}\p{M}])(?:सब|सभी)(?![\p{L}\p{M}])/iu.test(clause);
+      const count=clause.match(/\ball\s+(two|three|four|five|\d+)\s+of\s+us\b/iu),head=count&&({two:2,three:3,four:4,five:5}[count[1].toLowerCase()]||Number(count[1]));
+      const mismatch=Boolean(head&&head!==memberNames.length);
+      const participants=d.participants?.length?d.participants:all?memberNames:declared.participants||[];
+      const unsupported=/[%]|\b(?:ratio|unequal|percent|alag|repay|settle|except|excluding|without|chhodkar)\b|अलग|वापस/iu.test(clause)||Boolean(d.clarification);
+      return {description:d.description||'',amountText:d.amount==null||d.clarification?'':String(d.amount/100),payer:d.paidById||'',participants:unsupported||mismatch?[]:participants,sourceText:clause,
+        issue:mismatch?'The spoken head count differs from the named members. Choose who shared this expense.':unsupported?'Restate the expense split before saving.':declared.participants&&!d.method?'Should this expense be split equally or unequally?':!d.amount?'What exact amount was spent?':!d.paidById?'Who paid for this expense?':!participants.length?'Who shared this expense?':''};
+      });
+    }
+    if(result.needsIntent)result.issue='Did you mean to create a new group? The group introduction was unclear. Your words and expense are kept.';
+    return result;
   }
   if(named){
     try{result.name=sharedGroupName(named.name);}catch{result.blocked=true;result.issue='Enter the shared group name.';return result;}

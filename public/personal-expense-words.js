@@ -9,6 +9,8 @@ export function personalExpenseWords(source) {
     .replace(/सब में|सभी में/gu,'sab mein').replace(/बाँट दो|बांट दो|बाँटो|बांटो/gu,'baanto')
     .replace(/ऊपर से/gu,'upar se')
     .replace(/[\p{L}\p{M}]+/gu,word=>markers[word]??word);
+  text=text.replace(/\b(?:has|have)\s+(?:made|incurred)\s+(?:an?\s+)?expense\s+of\s+/giu,'paid ')
+    .replace(/\b(paid\s+[^.!;]+?\s+rupees?)\s+on\s+/giu,'$1 for ');
   // An explicit replacement total preserves the affirmative amount and removes only its rejected predecessor.
   text=text.replace(/(\d+(?:\.\d+)?)\s+nahi\s*[,،]?\s*(\d+(?:\.\d+)?)(?=\s+(?:rupaye|रुपये|रुपए|diye|diya))/giu,'$2');
   text=text.replace(/\bdono\s+(?=sab\b)/giu,'');

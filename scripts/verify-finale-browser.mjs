@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {server} from '../server.mjs';
 import {voiceEvents as validateVoiceEvents} from '../lib/voice-events-endpoint.js';
 import {expenseShares} from '../public/shared-expense-rules.js';
+import {transcriptionPrompt} from '../public/speech-vocabulary.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -27,10 +28,11 @@ async function verify(width,height) {
   await page.route('**/api/**',async route=>{
     const request=route.request(),path=new URL(request.url()).pathname;
     if(path==='/api/voice-events'){validateVoiceEvents(request.postDataJSON());voiceEvents.push(...request.postDataJSON());return route.fulfill({json:{stored:true}});}
+    if(path==='/api/receipt'){if(request.method()==='GET')return route.fulfill({json:{enabled:true}});assert.match(request.postDataJSON().image,/^data:image\/jpeg;base64,/);return route.fulfill({json:{receipt:{merchant:'Fictional cafe',date:'2026-12-13',printedTotal:73500,roundOff:null,skipped:0,lines:[{name:'Paneer',amount:50000,tag:'VEG'},{name:'Rice',amount:20000,tag:'VEG'},{name:'GST',amount:3500,tag:'SHARED_TAX_CHARGE'}]}}});}
     if(path==='/api/profile')return route.fulfill({json:{profile:{id:owner.profileId,displayName:owner.displayName,handle:owner.handle}}});
     if(path==='/api/transcribe'){
       if(request.method()==='GET')return route.fulfill({json:{enabled:true}});
-      assert.ok(request.postDataJSON().audio.length>0);uploads++;
+      assert.ok(request.postDataJSON().audio.length>0);if(request.postDataJSON().terms)transcriptionPrompt(request.postDataJSON().terms);uploads++;
       return route.fulfill({json:{text:words}});
     }
     if(path!=='/api/personal-groups')return route.fulfill({json:{enabled:false}});
@@ -45,7 +47,7 @@ async function verify(width,height) {
     }
     assert.equal(command.action,'saveExpenses');
     writes.push(command);
-    if(writes.length===1){
+    if(writes.length===1||command.requestId!==writes[0].requestId){
       for(const item of command.items)ledger.push({...item,id:crypto.randomUUID(),revision:1,shares:expenseShares(item,group.id)});
       group.version++;
     }else assert.deepEqual(command,writes[0]);
@@ -128,6 +130,7 @@ async function verify(width,height) {
       await body.getByRole('button',{name:'Discard this draft'}).click();
     }
     await page.evaluate(()=>{
+      window.__fixtureMicrophone=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
       navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied by fixture','NotAllowedError');};
     });
     await ledgerMic.click();await page.locator('#groupVoiceStatus').filter({hasText:/permission was denied/}).waitFor();
@@ -136,13 +139,33 @@ async function verify(width,height) {
     await go.waitFor();assert.ok(await go.isDisabled());
     await go.evaluate(node=>node.onclick());
     assert.equal(writes.length,2);assert.equal(uploads,10);assert.deepEqual(errors,[]);
-    await page.waitForFunction(()=>document.getElementById('voiceTraceStatus').textContent.includes('diagnostics stored'));
+    await page.locator('#voiceTraceStatus').filter({hasText:'diagnostics stored'}).waitFor({state:'attached'});
     assert.ok(voiceEvents.some(e=>e.stage==='transcript_received'&&e.transcript===spoken));
     assert.ok(voiceEvents.some(e=>e.stage==='expense_review'));
     assert.ok(voiceEvents.some(e=>e.stage==='action_failed'&&e.details.operation==='saveExpenses'));
     assert.ok(voiceEvents.some(e=>e.stage==='action_succeeded'&&e.details.operation==='saveExpenses'));
-    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, no overflow.');
-  }finally{list.resolve();await context.close();}
+    await body.getByRole('button',{name:'Discard this draft',exact:true}).click();
+    await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=window.__fixtureMicrophone;delete window.__fixtureMicrophone;});
+    await body.getByRole('button',{name:'Scan or read an invoice',exact:true}).click();
+    await page.locator('#receiptDialog[open]').waitFor();
+    await page.locator('#receiptPhoto').setInputFiles({name:'fictional-bill.png',mimeType:'image/png',buffer:Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=8;c.height=8;c.getContext('2d').fillRect(0,0,8,8);return c.toDataURL('image/png').split(',')[1];}),'base64')});
+    await page.locator('#receiptScanStatus').filter({hasText:/Read 3 lines/}).waitFor();
+    assert.equal(await page.locator('#receiptReview').isDisabled(),true,'missing consumers and payer cannot be assumed');
+    words='Paneer Priyansh pays 60% and Piyush pays 40%; Rice split equally between everyone; paid by Priyansh';
+    await page.locator('#receiptVoice').click();await page.locator('#receiptVoice[aria-pressed=true]').waitFor();
+    await page.waitForTimeout(500);await page.locator('#receiptVoice').click();
+    await page.locator('#receiptReview:enabled').waitFor();assert.equal(writes.length,2);
+    await page.getByRole('button',{name:'Edit Paneer',exact:true}).click();assert.equal(await page.locator('#receiptReview').isDisabled(),true);
+    await page.locator('#cancelReceiptLineEdit').click();assert.equal(await page.locator('#receiptReview').isEnabled(),true);
+    await page.locator('#receiptReview').click();await go.waitFor();assert.equal(writes.length,2);
+    assert.equal(await go.isEnabled(),true);await go.click();
+    await page.locator('#sharedLedgerStatus').filter({hasText:/Expenses saved/}).waitFor();
+    assert.equal(writes.length,3);const invoice=writes[2].items[0];assert.equal(invoice.amount,73500);
+    assert.deepEqual(invoice.split.entries.map(e=>e.amount),[38501,28000,6999]);
+    assert.equal(invoice.receipt.items[0].split.method,'percent');assert.equal(uploads,11);
+    assert.deepEqual(errors,[]);
+    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → one confirmed save, no overflow.');
+  }catch(error){console.error(JSON.stringify({receiptScan:await page.locator('#receiptScanStatus').textContent(),receiptWords:await page.locator('#receiptWordsStatus').textContent(),receiptError:await page.locator('#receiptError').textContent(),pageErrors:errors}));throw error;}finally{list.resolve();await context.close();}
 }
 try { for(const [width,height] of [[1440,900],[390,844]])await verify(width,height); }
 finally{await browser.close();server.closeAllConnections();server.close();}

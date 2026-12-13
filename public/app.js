@@ -318,7 +318,7 @@ const speech=createVoiceSpeech(window,{
     $('transcript').readOnly=active||status==='processing';$('useTranscript').disabled=active||status==='processing'||saving;
   },
   onError(message){voiceTrace.record('capture_error',{message});if(groupVoice.error(message))return;if(pageCapture.receive({error:message}))return;if(khata.isOpen)khata.error(message);else speechError(message);}
-}, {traceHeaders:()=>voiceTrace.headers(),onDiagnostic:(stage,data)=>voiceTrace.record(stage,data),getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
+}, {getVocabulary:()=>appMode==='personal'?hearingNames():[],traceHeaders:()=>voiceTrace.headers(),onDiagnostic:(stage,data)=>voiceTrace.record(stage,data),getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
 function prepareTranscript(text,spoken=false){
   const words=prepareWords(text,{spoken,fallback:language});
   // Presentation language must not clear an uncertain transcript or invalidate its listening ticket.
@@ -422,7 +422,8 @@ function startEntry(event, expense=null,showDialog=true) {
   if(!privateContext&&!sharedGroups.listed){
     if(!profile?.handle){void openAccount(event);return false;}
     $('pageVoiceStatus').hidden=false;
-    $('pageVoiceStatus').textContent='Checking your shared groups. When they load, tap again to start.';
+    voiceTrace.begin();voiceTrace.record('capture_blocked',{kind:'groups_loading'});voiceTrace.state('idle');
+    $('pageVoiceStatus').textContent='Checking your shared groups. The microphone has not started. Tap again when they are ready.';
     void sharedGroups.refresh().then(()=>{
       if(account?.signedIn)$('pageVoiceStatus').textContent=sharedGroups.listed?'Shared groups ready. Tap to speak or type your command.':'Shared groups could not load. Tap Refresh and try again.';
     });
@@ -894,26 +895,37 @@ function showReceiptLines(expense,group){
 }
 // Bill photos use the same guest token and AI allowance as voice interpretation (one scan = one use).
 const receiptScanner=createReceiptScanner({getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
-const receiptReview=createReceiptReview({money,today,memberName,scanner:receiptScanner,shrinkImage,readPdf:pdfPageImage,saved:group=>preferencesFor(state,group),actorFor:group=>actors.get(group.id)||null,prepare:text=>prepareWords(text,{spoken:true,fallback:'en'}).text,onReview(value,event){
+let sharedInvoiceContext=null;
+function openSharedInvoice(group,initial=null){
+  if(!account?.signedIn||!group.members.some(p=>p.profileId===profile?.id))return;
+  const owner=profile.id,resuming=!initial&&sharedInvoiceContext?.owner===owner&&sharedInvoiceContext.group.id===group.id&&receiptReview.model?.groupId===group.id;
+  if(resuming)group=sharedInvoiceContext.group;else receiptReview.clear();
+  // shortcut: one editor draft in memory; add per-group recovery before editing several invoices concurrently.
+  sharedInvoiceContext={group:structuredClone(group),owner};
+  const view={...group,members:group.members.map(p=>({id:p.id,name:p.displayName||'@'+p.handle,aliases:[p.handle,'@'+p.handle].filter(Boolean)}))};
+  voiceTrace.record('invoice_opened',{groupId:group.id});receiptReview.open(view,undefined,openDialog,{initial,strictParticipants:true});
+}
+const receiptReview=createReceiptReview({money,today,memberName,scanner:receiptScanner,shrinkImage,readPdf:pdfPageImage,saved:group=>preferencesFor(state,group),actorFor:group=>sharedInvoiceContext?.group.id===group.id?sharedInvoiceContext.group.members.find(p=>p.profileId===profile?.id)?.id||null:actors.get(group.id)||null,prepare:text=>prepareWords(text,{spoken:true,fallback:'en'}).text,onReview(value,event){
+  if(sharedInvoiceContext){const context=sharedInvoiceContext;sharedInvoiceContext=null;if(!account?.signedIn||profile?.id!==context.owner)return;voiceTrace.record('invoice_review',{groupId:context.group.id,rows:value.receipt});sharedGroups.reviewInvoice(context.group,value);return;}
   startEntry(event);flow.mode='expense';
   try{handle(flow.manual({...value,requestId:flow.requestId}));}catch(error){flow.message=error.message;showFlow();}
 }});
-$('splitBill').onclick=event=>{if(!saving)receiptReview.open(activeGroup,event,openDialog);};
-$('scanBill').onclick=event=>{if(!saving)receiptReview.open(activeGroup,event,openDialog,{scan:true});};
+$('splitBill').onclick=event=>{if(!saving){sharedInvoiceContext=null;receiptReview.open(activeGroup,event,openDialog);}};
+$('scanBill').onclick=event=>{if(!saving){sharedInvoiceContext=null;receiptReview.open(activeGroup,event,openDialog,{scan:true});}};
 // 🎤 in the bill review: its own recognizer, tap to start and tap to stop like every other mic; the words only change the
 // open review (receipt-words.js), never save anything, and are never read aloud.
 let receiptVoiceState='idle';
 const receiptSpeech=createVoiceSpeech(window,{
   choose:candidates=>bestHearing(candidates,hearingNames()),
-  onText(text){receiptReview.hear(text);},
+  onText(text){voiceTrace.record('transcript_received',{transcript:text});const changed=receiptReview.hear(text);voiceTrace.record(changed?'invoice_updated':'invoice_clarification',{rows:receiptReview.model?.lines||[]});},
   onState(status){
-    receiptVoiceState=status;const on=RECORDING.includes(status);
+    voiceTrace.state(status);receiptVoiceState=status;const on=RECORDING.includes(status);
     $('receiptVoice').setAttribute('aria-pressed',String(on));$('receiptVoice').textContent=on?'■':'🎤';$('receiptVoice').setAttribute('aria-label',on?'Stop and use these words':'Speak who had what');
     if(on)receiptReview.say(['listening','speech'].includes(status)?'Speak now. Tap ■ when finished.':'Starting… Allow access if asked.');
     else if(status==='processing')receiptReview.say('Reading your words…');
   },
-  onError(message){receiptReview.say(message);},
-}, {getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
+  onError(message){voiceTrace.record('capture_error',{message});receiptReview.say(message);},
+}, {getVocabulary:()=>[...(receiptReview.model?.group.members.flatMap(m=>[m.name,...(m.aliases||[])])||[]),...(receiptReview.model?.lines.map(l=>l.name)||[])],traceHeaders:()=>voiceTrace.headers(),onDiagnostic:(stage,data)=>voiceTrace.record(stage,data),getToken:async()=>{if(cloudReady)await cloudReady;return cloud?.getAccessToken?.()||null;}});
 bindTapToSpeak($('receiptVoice'),{
   recording:()=>RECORDING.includes(receiptVoiceState),
   begin(){if(!receiptSpeech.supported){receiptReview.say('Browser speech is unavailable here. Type who had what instead.');return false;}receiptSpeech.start(language,null,{hold:true});return true;},
@@ -1337,10 +1349,10 @@ const paymentQr=createPaymentQr({doc:document,getAccount:()=>account,getProfile:
 $('receivePayment').onclick=event=>void paymentQr.open(event);
 const sharedGroups=createSharedGroups({doc:document,getAccount:()=>account,getProfile:()=>profile,openDialog,
   startVoice:(id,name,callbacks)=>groupVoice.open(id,name,callbacks),storage:{getItem:k=>sessionStorage.getItem(k),setItem:(k,v)=>sessionStorage.setItem(k,v),removeItem:k=>sessionStorage.removeItem(k)},
-  allowUnqualified:()=>!flow?.expense&&!flow?.contextGroup,trace:(stage,data)=>voiceTrace.record(stage,data)});
+  allowUnqualified:()=>!flow?.expense&&!flow?.contextGroup,onInvoice:openSharedInvoice,trace:(stage,data)=>voiceTrace.record(stage,data)});
 $('createGroupButton').onclick=event=>{if(!profile?.handle){void openAccount(event);return;}sharedGroups.openCreate(event);};
 function closeAccountWorkspace(){
-  voiceTrace.reset();
+  voiceTrace.reset();sharedInvoiceContext=null;receiptReview.clear();
   groupVoice.close();aiRunner.cancel();pageCapture.cancel();speech.dispose();receiptSpeech.stop();flow?.close();flow=null;khata.invalidate();paymentQr.close();
   for(const dialog of document.querySelectorAll('dialog[open]'))if(dialog.id!=='signInDialog')dialog.close();
 }

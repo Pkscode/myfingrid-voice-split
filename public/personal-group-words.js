@@ -16,3 +16,25 @@ export function namedGroupConversation(source) {
     issue:ambiguous?'Separate each person’s name with “and” or a comma, then update the review.':''
   };
 }
+
+// Naming + a declared member list identify a group story even when ASR damages the group noun.
+// A missing action/trip cue stays a focused intent question rather than selecting an existing ledger.
+export function declaredGroupConversation(source){
+  const compound=source.match(/\b(?:create|make|start)\s+(?:a\s+)?group\s+(?:named|called)\s+(.+?)\s+and\s+(?:(?:create|add|record)\s+)?(?:a\s+)?(?:shared\s+)?expense\s+(?:between|among)\s+(.+?)[.!।]\s*([\s\S]+)$/iu);
+  if(compound){
+    const all=compound[2].split(/\s*(?:,|\band\b)\s*/iu).map(n=>n.trim()).filter(Boolean);
+    const names=all.filter(n=>!/^(?:I|me|myself)$/iu.test(n));
+    return {name:compound[1].trim(),names,tail:compound[3],includesSelf:names.length!==all.length,participants:[...names,...(names.length!==all.length?['@me']:[])],needsIntent:false};
+  }
+  const naming=source.match(/(?:name\s+(?:will be|is)|naam\s+(?:hoga|rahega)|नाम\s+(?:होगा|रहेगा))\s+(.+?)(?=[।.!]|\s+(?:उस|इस|us|is)\s|\s+(?:members|people|लोग)\s)/iu);
+  if(!naming)return null;
+  const rest=source.slice(naming.index+naming[0].length).replace(/^[।.!\s]+/u,'');
+  const people=rest.match(/(?:members\s+(?:will be|are)|people\s+(?:will be|are)|log\s+(?:honge|rahenge)|लोग\s+(?:होंगे|रहेंगे))\s+([\s\S]+)$/iu);
+  if(!people)return null;
+  const parts=people[1].split(/\s+(?:and|aur|और)\s+(?=(?:I\s+(?:paid|spent)|maine\b|meine\b|मैंने\s|[@\p{L}][\p{L}\p{M}\d_]*(?:\s+[@\p{L}][\p{L}\p{M}\d_]*){0,2}\s+(?:paid|spent|covered|ne|ने)\s))/iu);
+  const allNames=parts[0].replace(/[।.!]+$/u,'').split(/\s*(?:,|\band\b|\baur\b|और)\s*/iu).map(n=>n.trim()).filter(Boolean);
+  const names=allNames.filter(n=>!/^(?:I|me|main|mai|मैं|मुझे)$/iu.test(n));
+  const tail=parts.slice(1).join(' और ');
+  return {name:naming[1].trim(),names,tail,includesSelf:allNames.length!==names.length,
+    needsIntent:/\b(?:existing|already)\b|पहले से|मौजूदा/iu.test(source)||!/(?:\b(?:trip|group|create|make|start|naya|new)\b|ट्रिप|ग्रुप|यात्रा|बनाओ|बनाना)/iu.test(source.slice(0,naming.index))};
+}
