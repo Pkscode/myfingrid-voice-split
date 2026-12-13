@@ -1382,6 +1382,22 @@ Business navigation is removed, its historical panels/dialogs are inert and unav
 
 Checks: 1,094 Node tests passed, including the unchanged Personal audit and Business domain regressions; syntax checks passed. Actual Chrome with controlled provider/account responses passed the complete approval → Good to go → rejected group save → same-request retry flow at 1440×900 and 390×844, plus existing English/Hindi/Hinglish synthetic microphone, receipt, recovery and financial checks. These are synthetic microphone checks, not physical iPhone speech validation. Static build and the expanded browser checks (including blocked Business voice navigation, zero shop API requests, and focus on the unresolved Hindi name) also passed. GitHub CI is recorded with the release PR; Docker remains unavailable locally and the existing CI startup check is required before merge.
 
+## 13 December 2026 · Interface refresh (UI only)
+
+The owner supplied a Stitch design and asked for a UI/UX-only change with no feature or logic touched, or a better design with approval first. The supplied screens were not used as they were (see [DESIGN_NOTES.md](DESIGN_NOTES.md)). A prototype of the “hisaab notebook” direction was shown beside the supplied design and the current app, and the owner approved it.
+
+Changed: `public/styles.css` is rewritten; `public/index.html` regroups the landing example and the speak panel, moves invitations above the group cards and keeps every id; `shared-groups.js`, `shared-ledger-ui.js` and `shared-settlement-ui.js` only gain class names and split existing sentences into styled parts with the same text. `server.mjs` gains one file type (`.woff2`) for local and Docker use. Three Anek font files are self-hosted with their licence. Landing copy: “A little less ‘who owes what?’” and the symbols are removed, and “Less typing. More living.” moves to the footer. Business/Khata is paused and hidden (PR #60). Its scripts and markers are untouched; its restyled rules stay in the stylesheet for if it returns.
+
+PRs #57, #58 and #60 landed meanwhile and are included; their retry, account-choice and next-step buttons are laid out in the new design.
+
+Checks actually run: on a clean LF checkout, 1095/1095 Node tests (one is new: the stylesheet’s fonts are served), syntax check and static build. The project’s own server served the fonts with the real content security policy and no console errors.
+
+Behaviour comparison: main at `e268f59` and this branch were driven through the same 33 steps in headless Chrome against a fictional stand-in server: sign-in, groups, typed Hinglish expense, review, save, settle, confirm receipt, join, private expense, bill line, microphone start, creating a group with an invitation, and the tour. Both sent the same 92 API requests and the same 71 voice-log events in the same order with the same contents (ids and times aside). Visible words and controls were identical in 23 steps; the other 10 differ only by the landing copy, the microphone symbol and the example sentence. One early run counted one extra differing step; it was not captured and did not recur in any later run.
+
+Screens were viewed at 320, 390, 820 and 1360 px. Scripted audits covered overflow, text contrast (WCAG AA), control names and tap size at 320, 390 and 1360 px, and keyboard order, visible focus and reduced motion on the landing and home pages. The comparison caught one regression, now fixed: the private review’s “Good to go” had slipped below the fold at 390×844.
+
+Not checked: physical phones, Safari and Firefox, a real microphone or speech service, real Clerk sign-in, live Supabase data, and the deployed site.
+
 
 ## 13 December 2026 · Post-speech delay and cab share recovery
 
@@ -1401,3 +1417,10 @@ Production advisor review precedes the new migration. Existing service-only tabl
 
 
 Production verification caught a missing historical `personal_account_overview` function before merge. The first group-visibility migration applied, but its read-only list verification failed; the existing deployed client remained on its original directory fallback. Added a separate compatibility migration (keeping the applied migration immutable) that uses the original group RPC when the optional summary is absent. A rolled-back SQL fixture renames that summary to reproduce the exact production dependency gap, then verifies both group lists and visibility controls still work. The fix changes no group data or role boundary and is part of the same owner-approved release. It must pass the database and release checks before merge.
+
+### 13 December — notebook UI integration and retained membership review
+
+- Integrated PR #59 with main through PR #61, preserving both build-log histories and all Personal-only, transcription, split and group-removal fixes. Kept the notebook design, local licensed fonts and accessible control identities.
+- Fixed retained expense reviews that still referenced pre-acceptance membership. Refresh members reloads the roster and balances, preserves edited fields, rechecks versions and corrections, and never submits. A legacy pending participant shows its exact blocker rather than an inert Good to go. Stale versions cannot silently submit; late/account-switched refreshes cannot authorize a save.
+- Validation: full Node suite, syntax, build, isolated Postgres permissions/rollback/concurrency; controlled Chrome multilingual microphone and invoice flow at desktop and phone widths. These are synthetic audio/provider fixtures, not a physical iPhone microphone check.
+- Owner subsequently requested expense recording before invitation acceptance. That requires a separate reviewed database capability for provisional participants; this UI integration does not auto-accept invitations or change account access.

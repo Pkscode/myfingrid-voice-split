@@ -97,10 +97,10 @@ export function createSettlementControls({doc,client,body,status,active,button,e
   function render(m,transfers){
     m.payment=false;hideQr();const me=m.group.members.find(p=>p.profileId===m.owner)?.id;
     const handle=id=>'@'+m.group.members.find(p=>p.id===id).handle;
-    for(const t of transfers){body.append(el('p',handle(t.fromId)+' owes '+handle(t.toId)+' '+money(t.amount)));
+    for(const t of transfers){const line=el('p',handle(t.fromId)+' owes '+handle(t.toId)+' '+money(t.amount));line.className='ledger-transfer';body.append(line);
       if(t.fromId===me&&!m.settlements.some(p=>p.status==='pending'&&p.fromId===me&&p.toId===t.toId))body.append(button('Settle '+money(t.amount),()=>pay(m,t),true));}
     for(const r of m.settlements){
-      body.append(el('p',handle(r.fromId)+' → '+handle(r.toId)+' · '+money(r.amount)+' · '+r.status));
+      const line=el('p',handle(r.fromId)+' → '+handle(r.toId)+' · '+money(r.amount)+' · '+r.status);line.className='ledger-record '+r.status;body.append(line);
       if(r.status!=='pending')continue;
       for(const [decision,title] of (r.toId===me?[['confirm','Confirm received'],['decline','Not received']]:r.fromId===me?[['cancel','Cancel report']]:[])){
         const cmd={action:'answerPayment',groupId:m.group.id,version:m.group.version,paymentId:r.id,decision,requestId:uuid()};
@@ -108,7 +108,7 @@ export function createSettlementControls({doc,client,body,status,active,button,e
       }
     }
     const cmd={action:'shareQr',groupId:m.group.id,version:m.group.version,enabled:!m.shareQr,requestId:uuid()};
-    body.append(button(m.shareQr?'Stop sharing my payment QR':'Allow people who owe me to see my UPI ID and QR',()=>write(m,cmd).catch(err=>{if(active(m))status.textContent=err.message;})));
+    const share=button(m.shareQr?'Stop sharing my payment QR':'Allow people who owe me to see my UPI ID and QR',()=>write(m,cmd).catch(err=>{if(active(m))status.textContent=err.message;}));share.className='button ledger-quiet';body.append(share);
   }
   return {render,pay,reviewReceipt,hideQr};
 }

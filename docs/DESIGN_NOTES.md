@@ -1,5 +1,19 @@
 # Voice Split interface
 
+## Current direction: the hisaab notebook (13 December 2026)
+
+The owner asked for a UI/UX refresh from a supplied Stitch design, and for a new proposal if that design was not good enough. Its near-black, neon-lime and Playfair look was generic, carried another product’s name and euros, and had no landing, sign-in, desktop or Business screens. This direction was prototyped, shown next to the supplied design and today’s app, and approved before any code changed. It replaces the moss and champagne look described in the earlier sections below, which are kept as history.
+
+**Idea.** The sentence you speak is written on ruled paper with highlighter over the amount and the people. On the landing page and in a review each person’s share is a highlighted row, so the words and the result read as one thing. Ruled paper appears only where words are: the landing example, the speak panel and “What I heard”. Business is paused; its screens carry the double red margin of a bahi-khata for if they return.
+
+**Colour.** Ink #171A3D, muted #53587C, pen blue #2A3FE0 for actions, desk #EEF1FA and white paper. Yellow #FFE04A marks an amount or the microphone; pink #FFC4DC, mint #B2F0D0 and sky #C5D9FF mark people. Owed to you is green #08704D, you owe is red #BB1F3B, and listening is red #C8203A.
+
+**Type.** Anek by Ek Type, an Indian type foundry, for both Latin and Devanagari: wide and heavy for headings, slightly condensed tabular figures for money. The files are self-hosted because the content security policy allows nothing else. The Devanagari file loads only when Hindi is on screen, and the rupee sign has its own 2 KB file.
+
+**Layout.** On phones one bottom bar holds the navigation and “Tap to speak”; the button widens across the bar while listening. On wide screens navigation and groups sit in the left column, the speak panel is on top, and invitations and recent activity sit beside the groups. Dialogs are bottom sheets on phones. In a phone review “Good to go” stays at the end of the shares rather than pinned, so nobody can save before passing them.
+
+**Kept from the supplied design.** Voice as the main action, showing what was heard, coloured names, and clear owe/owed colours.
+
 The owner requested the existing myFinGrid visual language, glass surfaces and a simpler Splitwise-like flow on 27 November 2026.
 
 ## Direction

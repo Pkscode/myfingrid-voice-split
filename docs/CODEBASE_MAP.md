@@ -138,7 +138,7 @@ Tests generally mirror feature names: `ledger`, `settlements`, `split-engine`, `
 
 For a UI change, start in `app.js` or `khata-screen.js` and the HTML/CSS. For money or saved-state changes, start in the relevant domain/split engine and its tests. For AI failures, inspect the mode schema, `ai-runner.js`, handler and provider module; keep source evidence validation. For storage conflicts, inspect the store/cloud adapter and matching SQL constraints before changing retries.
 
-Original brand assets and provenance are under [public/assets/brand/](../public/assets/brand/). `dist/` is generated output. Local `output/`, `.local/`, environment files and pitch artifacts are not authoritative application source.
+Original brand assets and provenance are under [public/assets/brand/](../public/assets/brand/); the self-hosted Anek fonts, their licence and source are under [public/assets/fonts/](../public/assets/fonts/). `dist/` is generated output. Local `output/`, `.local/`, environment files and pitch artifacts are not authoritative application source.
 
 Update this map when adding/removing an entry point, API, state schema, major feature module or operational command. Verify links against the checkout, record the new source baseline/date, and distinguish implementation from deployment evidence.
 
@@ -255,3 +255,5 @@ The unchanged independent suite is under test/fixtures/personal-audit. personal-
 - `shared-groups.js` offers Hide in group details, Restore under Hidden groups, and owner-only Delete empty group with exact typed-name confirmation. A rejected or interrupted operation keeps the review/request. No voice command deletes a group. `group_visibility.sql` and the isolated Postgres script test permissions, hiding, restoring, financial-history refusal, tombstone/audit retention, idempotency and deletion versus first-save concurrency.
 
 `20261213072822_personal_group_visibility_compatibility.sql` preserves that management contract on databases missing the optional `personal_account_overview` RPC, using the original membership directory. The rolled-back SQL suite renames the summary to test this staggered deployment state explicitly.
+
+Retained shared expense reviews: `public/shared-ledger-ui.js` validates the reviewed group version before enabling confirmation. Its Refresh members action reloads the ledger, preserves edits and rebases only an unchanged unsaved review; pending legacy selections show the missing account. `test/shared-expense-review.test.js` covers acceptance, retained edits and failed refresh without writes.

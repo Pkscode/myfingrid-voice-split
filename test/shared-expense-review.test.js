@@ -42,7 +42,7 @@ function fixture(g=group,storageMap=new Map(),others=[],history=[],interpret){
   const button=text=>find('button',text);
   const input=(label,index=0)=>get('sharedLedgerBody').all().filter(n=>n.tagName==='label'&&n.textContent===label)[index]?.children[0];
   const words=text=>{button('Edit words').onclick();const field=input('Words or correction');field.value=text;field.oninput();button('Update review').onclick();};
-  return {ledger,button,input,find,words,writes,storageMap, get,doc,switchOwner:id=>{owner=id;},failRead:()=>{failRead=true;},record:text=>{button('Speak again').onclick();callbacks.onReview({text});}};
+  return {ledger,button,input,find,words,writes,storageMap, get,doc,setGroup(next){g=next;},switchOwner:id=>{owner=id;},failRead:()=>{failRead=true;},record:text=>{button('Speak again').onclick();callbacks.onReview({text});}};
 }
 test('two-expense review displays names, exact account handles, shares and signed net impact; only confirmation writes',async()=>{
   const f=fixture();f.ledger.route(spoken,group.id,true);await tick();
@@ -400,4 +400,23 @@ for(const words of ['aath sau cab ka hua usme se paanch sau Piyush ka baaki mera
 test('an overallocated colloquial bill cannot silently reduce a share or choose participants',()=>{
  const [row]=sharedExpenseRows('800 cab ka hua usme se 900 Piyush ka baaki mera',group,actor);
  assert.equal(row.amountText,'800');assert.throws(()=>itemFromRow({...row,payer:actor},group));
+});
+
+
+test('a pending invitation names the blocker and refresh unlocks the same edited draft after acceptance',async()=>{
+ const pending={...group,version:2,members:[group.members[0]],invites:[{profileId:group.members[1].profileId,handle:group.members[1].handle}]};
+ const f=fixture(pending);f.ledger.open(pending,'I paid 1000 for cab split equally between me and @blue_train','expense');await tick();
+ assert.equal(f.button('Good to go'),undefined);assert.ok(f.button('Waiting for @blue_train to join').disabled);
+ const purpose=f.input('Purpose');purpose.value='Edited cab';purpose.oninput();
+ f.setGroup({...group,version:3,members:group.members.slice(0,2),invites:[]});
+ await f.button('Refresh members').onclick();assert.equal(f.input('Purpose').value,'Edited cab');assert.equal(f.input('Amount (₹)').value,'1000');
+ assert.equal(f.button('Good to go').disabled,false);assert.equal(f.writes.length,0);await f.button('Good to go').onclick();
+ assert.equal(f.writes[0].version,3);assert.equal(f.writes[0].items[0].participants.length,2);
+});
+test('failed member refresh keeps the edited draft blocked without submitting',async()=>{
+ const pending={...group,version:2,members:[group.members[0]],invites:[{profileId:group.members[1].profileId,handle:group.members[1].handle}]};
+ const f=fixture(pending);f.ledger.open(pending,'I paid 1000 for cab split equally between me and @blue_train','expense');await tick();
+ const purpose=f.input('Purpose');purpose.value='Airport cab';purpose.oninput();f.failRead();
+ await f.button('Refresh members').onclick();assert.equal(f.input('Purpose').value,'Airport cab');assert.equal(f.input('Amount (₹)').value,'1000');
+ assert.ok(f.button('Waiting for @blue_train to join').disabled);assert.equal(f.writes.length,0);
 });
