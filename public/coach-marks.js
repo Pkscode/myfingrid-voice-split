@@ -3,11 +3,10 @@
 // layout, Business mode) is skipped. The tour is a modal dialog, so focus stays in it; Escape or Skip ends it.
 export const COACH_KEY='myfingrid-voice-split:coach';
 export const COACH_STEPS=[
-  {target:'.mode-switch',title:'Personal or Business',text:'Personal splits shared expenses with friends. Business keeps a khata for a shop: dues, payments and payouts.'},
-  {target:'#groupCards > :first-child',title:'Your groups',text:'Sample groups with fictional people are ready to try. Open one to see its expenses and who owes whom.'},
+  {target:'#sharedGroupsPanel',title:'Your groups',text:'Create a shared group and invite friends by username. They join after accepting. Open a group to add expenses and see balances.'},
   {target:'#addExpenseButton',title:'Tap to speak',text:'Tap once and say it, like “Maine 150 rupaye chai ke liye diye, Rahul Sharma aur me ke beech barabar”. Tap again when you’re done.'},
   {target:'#typeCommand',title:'Or type it',text:'Prefer typing? The same sentence works here, in English, Hindi or Hinglish.'},
-  {target:null,title:'Nothing saves on its own',text:'Every entry opens a review first. Only Good to go saves it, on this device.'}
+  {target:null,title:'Nothing saves on its own',text:'Every entry opens a review first. Only Good to go saves the reviewed change.'}
 ];
 // Storage that can't be read (blocked or private mode) shows the tour; there is nothing to remember it with.
 export function coachDone(storage){try{return storage?.getItem(COACH_KEY)==='done';}catch{return false;}}

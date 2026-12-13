@@ -1,6 +1,6 @@
 # Codebase map
 
-Updated: 13 December 2026. Source baseline: PR #57 (`76c3ea5`) on `origin/main`, plus `fix/spoken-member-resolution`.
+Updated: 13 December 2026. Source baseline: PR #58 (`b61fca8`) on `origin/main`, plus `fix/personal-review-confirmation`.
 This maps the checked-out implementation, not the configuration or verification status of the live deployment.
 
 ## Start here
@@ -14,7 +14,7 @@ This maps the checked-out implementation, not the configuration or verification 
 
 ## Runtime and entry points
 
-The client is plain browser JavaScript with ES modules, HTML and CSS. There is no React framework or frontend application server. Personal and Business share speech capture and optional AI interpretation, but have separate ledger models and save paths.
+The client is plain browser JavaScript with ES modules, HTML and CSS. There is no React framework or frontend application server. The presented app is Personal-only. Business/Khata source and stored data are frozen; its switch, screens and tour copy are unavailable. Startup ignores remembered Business mode and voice cannot enter it. The historical modes have separate ledger models and save paths.
 
 | Entry | Responsibility |
 | --- | --- |
@@ -237,3 +237,10 @@ The unchanged independent suite is under test/fixtures/personal-audit. personal-
 `shared-groups.js` starts exact account checks for spoken group members without requiring a retyped username. A known, unique exact handle is verified and added to the editable invitation review. A bare unfamiliar valid username is looked up literally and shown as **Link @username to name**, with **Use a different username**. Exact known display-name aliases may offer multiple account choices. Missing/invalid names, repeated labels, stale handles and failures remain unresolved; no person is dropped. Manual input, new words, dismissal and account changes invalidate older replies. Verified automatic lookups may be reused only in the same command’s AI rereview to avoid duplicate directory requests; manual Find always checks again.
 
 `personal-group-words.js` separates an unpunctuated “and I’ve added an expense…” clause from a new group’s members. Damaged amount text such as a suffix remains in expense evidence and requires repair. Account discovery runs after interpretation succeeds/fails, so a rejected financial proposal does not prevent resolving the group’s people. **Good to go** still sends invitations; acceptance is still required before shared access or financial allocation.
+
+
+## Personal-only presentation and actionable group confirmation (13 December 2026)
+
+`app.js` starts in Personal irrespective of the legacy mode key and refuses non-Personal mode commands. `index.html` removes mode buttons and marks historical Business panels/dialogs hidden/inert (`data-paused-business`); CSS and the shared dialog opener keep them unavailable. `access-gate.js` never reveals the empty mode switch, including after sign-in. `coach-marks.js` describes shared Personal groups only. No Business ledger, module or endpoint is deleted or migrated.
+
+`shared-groups.js` uses one `confirmationIssue` decision for the CTA label, its adjacent live hint and submit guard. Missing/unfinished accounts, changed words and unclear intent lead to the required field or review; they never perform a membership write. Account approval clears the lookup input before refreshing readiness. Only complete reviews display **Good to go**; saves show **Saving…** and preserve existing payload/request IDs on failure. The browser rehearsal covers a real DOM button click after known-account prefill and unfamiliar-account approval, rejected save and same-request retry, at desktop and phone sizes with fictional API responses. Unit tests also cover the unresolved-account next step and invalidated word approvals.

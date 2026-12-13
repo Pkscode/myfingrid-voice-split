@@ -14,7 +14,8 @@
   <a id="skipLink" class="skip" href="#sessionStartup">Skip to content</a>
   <header id="appHeader" class="topbar" hidden>
     <a class="brand" href="/" aria-label="myFinGrid Voice Split home"><img class="brand-logo" src="/assets/brand/myfingrid-mark.svg" width="56" height="56" alt=""><span id="brandWordmark"><span class="brand-prefix">my</span>FinGrid<span class="brand-subtitle">VOICE SPLIT</span></span></a>
-    <div id="modeSwitch" class="mode-switch" role="group" aria-label="App mode" hidden><button type="button" data-mode-option="personal" aria-pressed="true">Personal</button><button type="button" data-mode-option="khata" aria-pressed="false">Business</button></div>
+    <!-- Business is paused for the Personal-only release. Its stored data is retained. -->
+    <div id="modeSwitch" class="mode-switch" hidden inert></div>
     <button id="accountButton" class="account-button" type="button">Sign in</button>
   </header>
   <main id="sessionStartup" class="session-startup" tabindex="-1">
@@ -57,7 +58,7 @@
       <p id="ledgerStatus" class="composer-notice" role="status"></p>
       <button id="reloadLedger" class="text-button" hidden>Load latest saved data</button>
       <nav class="bottom-nav" aria-label="Main navigation"><button id="groupsTab" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M19 20v-2a6 6 0 0 0-2-4"/></svg>Groups</button><button id="activityTab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="m6 13 4-4 3 6 3-4h2"/></svg>Activity</button><button id="aboutTab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg>About</button></nav>
-      <div class="page-heading"><div class="personal-heading"><p class="eyebrow">SHARED EXPENSES, SIMPLY</p><h1 id="pageTitle">Your groups</h1></div><div class="khata-heading"><p class="eyebrow">BUSINESS खाता</p><h1>खाता</h1></div><div class="page-actions"><button id="createGroupButton" class="button">Create group</button><button id="addExpenseButton" class="button primary" aria-describedby="pageVoicePrivacy pageVoiceStatus" aria-pressed="false"><span aria-hidden="true">◉</span> <span id="pageVoiceLabel">Tap to speak</span></button></div></div>
+      <div class="page-heading"><div class="personal-heading"><p class="eyebrow">SHARED EXPENSES, SIMPLY</p><h1 id="pageTitle">Your groups</h1></div><div class="khata-heading" data-paused-business hidden inert><p class="eyebrow">BUSINESS खाता</p><h1>खाता</h1></div><div class="page-actions"><button id="createGroupButton" class="button">Create group</button><button id="addExpenseButton" class="button primary" aria-describedby="pageVoicePrivacy pageVoiceStatus" aria-pressed="false"><span aria-hidden="true">◉</span> <span id="pageVoiceLabel">Tap to speak</span></button></div></div>
       <p id="voiceTraceStatus" class="field-hint" role="status"></p>
       <p id="pageVoicePrivacy" class="field-hint">Speak English, Hindi or Hinglish. Speech uses external services; review before saving. Personal voice diagnostics keep transcribed words and review actions in a private seven-day window. <button id="typeCommand" class="text-button" type="button">Type instead</button></p>
       <details class="voice-privacy"><summary>Voice &amp; privacy</summary><p class="field-hint">Groq voice transcription sends your completed recording to Groq. The app does not store audio. Browser dictation is used when Groq is not configured and may use an external speech service. Groq interpretation also receives your words and relevant group/member names; processing may occur outside India. On first use, allow microphone access, then tap again if the prompt interrupts.</p></details>
@@ -77,7 +78,7 @@
       <button id="backToGroups" class="back-button">← All groups</button>
       <section id="activityPanel" class="activity-panel" aria-label="Recent expenses" hidden><h2>Shared activity</h2><div id="sharedActivity"></div>
         <details class="local-groups"><summary>Expenses on this device</summary><div id="activityList"></div></details></section>
-      <section id="khataPanel" class="khata-panel" aria-label="Business खाता">
+      <section id="khataPanel" data-paused-business hidden inert class="khata-panel" aria-label="Business खाता">
         <p id="khataMerchant" class="khata-merchant"></p>
         <section id="shopCard" class="khata-inbox shop-card" aria-labelledby="shopHeading" hidden>
           <div class="section-heading"><h3 id="shopHeading">Your shop on this account</h3></div>
@@ -163,7 +164,8 @@
       <button id="confirmSharedIntent" type="button" class="button" hidden>Create a new group with these words</button>
     <p id="sharedGroupError" class="field-hint" role="alert"></p>
       <button id="sharedReloadReview" class="text-button" type="button" hidden>Refresh review</button>
-      <button id="confirmSharedGroup" class="button primary full" type="submit">Good to go</button>
+      <p id="sharedConfirmHint" class="field-hint" role="status" aria-live="polite"></p>
+      <button id="confirmSharedGroup" aria-describedby="sharedConfirmHint sharedGroupError" class="button primary full" type="submit">Good to go</button>
     </form>
   </dialog>
   <dialog id="sharedDetailDialog" aria-labelledby="sharedDetailTitle">
@@ -357,7 +359,7 @@
       <button id="startVoice" type="button" class="button primary" aria-describedby="voiceHint voiceStatus" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="holdVoiceLabel">Tap to speak</span></button>
     </div>
   </dialog>
-  <dialog id="khataDialog" aria-labelledby="khataDialogHeading" aria-describedby="khataSafety">
+  <dialog data-paused-business inert id="khataDialog" aria-labelledby="khataDialogHeading" aria-describedby="khataSafety">
     <div class="voice-dialog-body">
     <div class="dialog-heading"><div><p class="eyebrow">BUSINESS · खाता</p><h2 id="khataDialogHeading">खाता entry</h2></div><button id="closeKhataButton" class="icon-button" aria-label="Close खाता entry">×</button></div>
     <p id="khataSafety" class="field-hint">Fictional demo shop · Saved only on this device. Voice can queue a payout, never approve or send money.</p>
@@ -386,14 +388,14 @@
       <button id="khataVoice" type="button" class="button primary" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="khataVoiceLabel">Tap to speak</span></button>
     </div>
   </dialog>
-  <dialog id="khataLedgerDialog" aria-labelledby="khataLedgerHeading">
+  <dialog data-paused-business inert id="khataLedgerDialog" aria-labelledby="khataLedgerHeading">
     <div class="dialog-heading"><div><p class="eyebrow" id="khataLedgerKind">LEDGER</p><h2 id="khataLedgerHeading"></h2></div><button id="closeKhataLedger" class="icon-button" aria-label="Close ledger">×</button></div>
     <p id="khataLedgerBalance" class="dialog-intro"></p>
     <button id="ledgerCollect" class="button primary full" type="button" hidden>Collect</button>
     <ol id="khataLedgerRows" class="khata-ledger"></ol>
     <p class="field-hint">Newest first. Settled उधार shows the date it was cleared.</p>
   </dialog>
-  <dialog id="khataCollectDialog" aria-labelledby="collectHeading">
+  <dialog data-paused-business inert id="khataCollectDialog" aria-labelledby="collectHeading">
     <div class="dialog-heading"><div><p class="eyebrow">COLLECT · <span class="sim-badge">SIMULATED</span></p><h2 id="collectHeading"></h2></div><button id="closeCollect" class="icon-button" aria-label="Close collect">×</button></div>
     <p class="khata-preview-amount"><strong id="collectAmount"></strong> <span id="collectWords"></span></p>
     <p id="collectStatus" class="composer-notice" role="status" aria-live="polite"></p>
@@ -431,7 +433,7 @@
     </section>
     <p class="field-hint staff-note">Only the shop owner sets up or changes AutoPay.</p>
   </dialog>
-  <dialog id="khataPayoutsDialog" aria-labelledby="payoutsHeading">
+  <dialog data-paused-business inert id="khataPayoutsDialog" aria-labelledby="payoutsHeading">
     <div class="dialog-heading"><div><p class="eyebrow">PAYOUTS · <span class="sim-badge">SIMULATED</span></p><h2 id="payoutsHeading">Payouts</h2></div><button id="closePayouts" class="icon-button" aria-label="Close payouts">×</button></div>
     <p class="field-hint">Voice can only queue a payout. Approving needs your app PIN on this screen, and money goes only to the vendor’s saved details below. No real money moves in this demo.</p>
     <p id="payoutsStatus" class="composer-notice" role="status" aria-live="polite" hidden></p>
@@ -470,7 +472,7 @@
       <p class="field-hint">After approval the simulated bank answers in about a second. A paid payout records “Paid against dues” on the vendor’s ledger; a failed one changes nothing.</p>
     </section>
   </dialog>
-  <dialog id="khataGstDialog" aria-labelledby="gstHeading">
+  <dialog data-paused-business inert id="khataGstDialog" aria-labelledby="gstHeading">
     <div class="dialog-heading"><div><p class="eyebrow">GST · RECORDS ONLY</p><h2 id="gstHeading">GST</h2></div><button id="closeGst" class="icon-button" aria-label="Close GST">×</button></div>
     <p class="field-hint">GST details are for your own records. This app does not make GST tax invoices or e-invoices, and checks a GSTIN offline only (format, state code and check character).</p>
     <p id="gstStatus" class="composer-notice" role="status" aria-live="polite" hidden></p>
@@ -485,7 +487,7 @@
     <dl id="gstSummary" class="khata-facts"></dl>
     <p class="field-hint">Rates: 0, 5, 18 and 40% from 22 Sep 2025; 12% and 28% only for older entries. CGST + SGST within your state, IGST across states; if the other side’s state is not said, CGST + SGST is assumed and shown. HSN codes are checked for length only.</p>
   </dialog>
-  <p id="khataToast" class="khata-toast" role="status" aria-live="polite" popover="manual" hidden></p>
+  <p data-paused-business inert id="khataToast" class="khata-toast" role="status" aria-live="polite" popover="manual" hidden></p>
   <dialog id="detailDialog" aria-labelledby="detailHeading"><div class="dialog-heading"><div><p class="eyebrow">EXPENSE</p><h2 id="detailHeading"></h2></div><button id="closeDetailButton" class="icon-button" aria-label="Close expense details">×</button></div><p id="detailMeta" class="dialog-intro"></p><strong id="detailAmount" class="detail-amount"></strong><h3 id="detailSplitHeading">Split equally</h3><div id="detailShares"></div><details id="detailReceipt" class="detail-receipt" hidden><summary>Bill lines</summary><ol id="detailReceiptLines"></ol></details><p class="field-hint">Any remainder paise go to the payer if participating, otherwise the first participant.</p><button id="editExpense" class="button primary full">Correct expense</button></dialog>
   <dialog id="aboutDialog" aria-labelledby="aboutHeading"><div class="dialog-heading"><h2 id="aboutHeading">About this preview</h2><button id="closeAboutButton" class="icon-button" aria-label="Close about">×</button></div><p>Sign in with your Voice Split account to join shared groups. Accepted members can see group expenses and balances on their devices. Groups under On this device use a separate private ledger.</p><p>Language follows your words without a selector. Spoken Hindi and Hinglish use Latin letters and numeric amounts; typed Hindi keeps Devanagari. Review the words before accepting. Browser speech recognition may use external services and require internet access; real recognition quality varies. Typing and external dictation remain available. Groq transcription temporarily records and sends audio without storing it in this app. Selected demo members are unverified identities, not authenticated accounts.</p><p>In shared groups, the debtor can report a payment and the recipient confirms receipt. If the recipient enables payment QR sharing, an eligible debtor can request their UPI ID and amount-specific QR. You authorize any transfer in your payment app.</p><p>Optional private backup stores confirmed device-ledger snapshots in Supabase Mumbai. Clearing browser data can lose access to that backup. Shared expenses use your signed-in account. Draft reviews in shared groups can be kept in this tab.</p><p id="aiAvailability" role="status">Checking optional AI interpretation…</p><p id="cloudStatus" role="status"></p><button id="retryCloud" class="button" hidden>Retry cloud backup</button><button id="restoreCloud" class="text-button" hidden>Review cloud restore</button><div id="cloudRestoreReview" hidden><p>Replace this browser’s ledger with the cloud copy? Export your local JSON first to keep both versions. An open draft will need to be reopened.</p><button id="confirmCloudRestore" class="button">Replace local with cloud</button><button id="cancelCloudRestore" class="text-button">Cancel restore</button></div><section class="history-check" aria-labelledby="historyHeading"><h3 id="historyHeading">Change history</h3><p class="field-hint">Every confirmed change adds a block that is hash-linked to the one before and signed with a key kept in this browser, so changes made outside the app can be spotted. It is tamper-evident history, not a cryptocurrency, and it never blocks saving. History before its first block is not covered.</p><p id="historyStatus" role="status">Not checked yet.</p><button id="checkHistory" class="button" type="button">Check history</button><button id="restartHistory" class="text-button" type="button" hidden>Accept the current data as a new starting point</button></section><p>Local storage has limited capacity and is not a transactional multi-user database. Export a backup before reset. Another tab’s changes are checked before saving.</p><button id="exportLedger" class="button">Export local JSON</button><p id="exportStatus" role="status"></p><button id="resetLedger" class="text-button">Reset this app’s ledger</button><div id="resetReview" hidden><p>This replaces Voice Split data on this device and, if connected, its private cloud backup with fictional samples. The change history is kept and records the reset. Export unreadable data for recovery first.</p><button id="confirmReset" class="button">Confirm reset</button><button id="cancelReset" class="text-button">Cancel reset</button><p id="resetStatus" role="status"></p></div><p><button id="replayTour" class="text-button" type="button">Show the quick tour again</button></p><p>MIT licensed. <a href="https://github.com/priyanshty19/myfingrid-voice-split" target="_blank" rel="noopener noreferrer">View source on GitHub</a></p></dialog>
 </body>

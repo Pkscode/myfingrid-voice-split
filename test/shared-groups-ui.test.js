@@ -7,7 +7,7 @@ const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222
 const event={preventDefault(){}};const tick=()=>new Promise(resolve=>setImmediate(resolve));
 class Element{
   constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.value='';this.textContent='';this.hidden=false;this.disabled=false;this.open=false;this.events={};}
-  append(...children){this.children.push(...children);}replaceChildren(...children){this.children=children;}focus(){}setAttribute(){}
+  append(...children){this.children.push(...children);}replaceChildren(...children){this.children=children;}focus(){this.focused=true;}setAttribute(){}
   addEventListener(name,fn){(this.events[name]??=[]).push(fn);}close(){this.open=false;for(const fn of this.events.close??[])fn();}querySelectorAll(){return [];}
 }
 function descendants(node){return [node,...node.children.flatMap(descendants)];}
@@ -311,7 +311,7 @@ test('mixed trip narration opens a new group instead of an existing group choose
   assert.equal(f.$('sharedGroupDialog').open,true);
   assert.equal(f.$('sharedGroupName').value,'scaler');
   assert.equal(f.$('sharedLedgerDialog').open,false);
-  assert.equal(f.$('confirmSharedGroup').disabled,true);
+  assert.match(f.$('confirmSharedGroup').textContent,/Choose account for/);
   assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/4 friends.*3 people.*₹1000/);
   await f.submit();assert.equal(f.writes.length,0);
   f.screen.dispose();
@@ -328,7 +328,7 @@ test('adding a new spoken person retains the expense and opens a scoped invitati
   assert.equal(f.$('sharedGroupDialog').open,true);
   assert.equal(f.$('sharedTarget').value,G);
   assert.match(f.$('sharedReviewStatus').textContent,/Shaurya/);
-  assert.equal(f.$('confirmSharedGroup').disabled,true);
+  assert.match(f.$('confirmSharedGroup').textContent,/Choose account for/);
   assert.ok(cache.get('voicesplit:shared-review:'+A+':'+G));
   await f.submit();assert.deepEqual(f.writes,[]);
   f.screen.dispose();
@@ -443,4 +443,36 @@ test('a model cannot add a purpose word as an extra member to an explicitly pars
  const text='Create a group named Bay with me and kabir. I paid 300 for cab split equally between me and kabir.';
  const value={kind:'create_group',groupName:'Bay',memberNames:['me','kabir','cab'],speakerText:null,expenses:[{sourceText:text,amountText:'300',description:'cab',payerText:'me',participantTexts:['me','kabir'],splitMethod:'equal',shares:null,dateText:null}]};
  const f=await fixture(()=>{},undefined,async()=>({result:value}));f.screen.offerVoice(text);await tick();await tick();assert.deepEqual(f.calls.filter(c=>c.action==='lookup').map(c=>c.handle),['kabir']);assert.doesNotMatch(f.$('sharedReviewStatus').textContent,/cab/);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+
+
+test('an unresolved spoken account has an actionable next step, then approval enables one group save with retry',async()=>{
+ const f=await fixture();f.screen.offerVoice('Create a group named Hills with Kabir');await tick();
+ assert.equal(f.$('confirmSharedGroup').textContent,'Choose account for Kabir');
+ assert.equal(f.$('confirmSharedGroup').disabled,false);
+ assert.match(f.$('sharedConfirmHint').textContent,/exact.*username.*Kabir/i);
+ await f.submit();assert.equal(f.writes.length,0);assert.match(f.$('sharedGroupError').textContent,/exact.*username.*Kabir/i);assert.equal(f.$('sharedUsername').focused,true);
+ descendants(f.$('sharedLookupResult')).find(e=>e.textContent==='Link @kabir to Kabir').onclick();await tick();
+ assert.equal(f.$('confirmSharedGroup').textContent,'Good to go');assert.equal(f.$('confirmSharedGroup').disabled,false);
+ assert.equal(f.$('sharedConfirmHint').textContent,'');
+ f.failSave(true);await f.submit();assert.equal(f.writes.length,1);assert.match(f.$('sharedGroupError').textContent,/offline/);
+ assert.equal(f.$('confirmSharedGroup').disabled,false);
+ f.failSave(false);await Promise.all([f.submit(),f.submit()]);assert.equal(f.writes.length,2);assert.deepEqual(f.writes[0],f.writes[1]);assert.equal(f.$('sharedGroupDialog').open,false);f.screen.dispose();
+});
+
+
+test('changed words lead to Update review and never keep an obsolete approval ready',async()=>{
+ const f=await fixture();f.screen.offerVoice('Create a group named Hills with Kabir');await tick();
+ descendants(f.$('sharedLookupResult')).find(e=>e.textContent==='Link @kabir to Kabir').onclick();
+ assert.equal(f.$('confirmSharedGroup').textContent,'Good to go');
+ f.$('sharedVoiceWords').value='Create a group named Hills with Nisha';f.$('sharedVoiceWords').oninput();
+ assert.equal(f.$('confirmSharedGroup').textContent,'Update review');await f.submit();
+ assert.equal(f.writes.length,0);assert.equal(f.$('sharedVoiceDetails').open,true);assert.equal(f.$('sharedVoiceWords').focused,true);f.screen.dispose();
+});
+
+
+test('a parsed group name refreshes readiness after the initially empty form is filled',async()=>{
+ const f=await fixture();f.screen.offerVoice('Create group Hills');await tick();
+ assert.equal(f.$('sharedGroupName').value,'Hills');assert.equal(f.$('confirmSharedGroup').textContent,'Good to go');
+ assert.equal(f.writes.length,0);await f.submit();assert.equal(f.writes[0].name,'Hills');f.screen.dispose();
 });

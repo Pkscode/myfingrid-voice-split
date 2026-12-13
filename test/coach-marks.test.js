@@ -24,4 +24,5 @@ test('every step points at a control that exists on the page, and the tour can b
   }
   assert.match(html,/id="replayTour"/u);
   assert.ok(COACH_STEPS.length<=5,'a short tour');
+  assert.doesNotMatch(JSON.stringify(COACH_STEPS),/business|khata/iu,'the Personal pitch does not advertise the paused mode');
 });
