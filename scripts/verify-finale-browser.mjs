@@ -70,6 +70,12 @@ async function verify(width,height) {
     assert.match(await page.locator('#sharedExpenseNotes').textContent(),/₹500.*Choose who paid.*₹100.*Paid by you/u);
     assert.equal(await page.locator('#confirmSharedGroup').isDisabled(),true);
     await page.locator('#closeSharedGroup').click();
+    await capture(page.locator('#speakSharedDetail'),'Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।');
+    await page.locator('#sharedGroupDialog[open]').waitFor();
+    assert.equal(await page.locator('#sharedGroupName').inputValue(),'scaler');
+    assert.match(await page.locator('#sharedExpenseNotes').textContent(),/4 friends.*3 people.*₹1000/u);
+    assert.equal(await page.locator('#confirmSharedGroup').isDisabled(),true);
+    await page.locator('#closeSharedGroup').click();
     await capture(page.locator('#speakSharedDetail'),spoken);
     const body=page.locator('#sharedLedgerBody'),summary=body.locator('.ledger-summary');
     await summary.getByText(/2 expenses · ₹1,400/).waitFor();
@@ -106,7 +112,7 @@ async function verify(width,height) {
     await page.locator('#groupVoiceForm button[type=submit]').click();
     await go.waitFor();assert.ok(await go.isDisabled());
     await go.evaluate(node=>node.onclick());
-    assert.equal(writes.length,2);assert.equal(uploads,5);assert.deepEqual(errors,[]);
+    assert.equal(writes.length,2);assert.equal(uploads,6);assert.deepEqual(errors,[]);
     console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, no overflow.');
   }finally{list.resolve();await context.close();}
 }

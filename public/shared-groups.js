@@ -29,7 +29,8 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       const notes=$('sharedExpenseNotes'); notes.replaceChildren();
       for(const expense of draft.expenseNotes||[]){
         const display=name=>name==='@me'?'you':name;
-        notes.append(node('p',expense.description+' · ₹'+expense.amountText+' · '+(expense.payer?'Paid by '+display(expense.payer):'Choose who paid')+' · Split between '+expense.participants.map(display).join(', ')));
+        if(expense.issue)notes.append(node('p',expense.issue));
+        notes.append(node('p',expense.description+' · ₹'+expense.amountText+' · '+(expense.payer?'Paid by '+display(expense.payer):'Choose who paid')+' · '+(expense.participants.length?'Split between '+expense.participants.map(display).join(', '):'Choose participants')));
       }
       if(draft.expenseNotes?.length)notes.append(node('p','Good to go creates the group and sends the invitations. Review these expense drafts here after the members join.'));
       $('confirmSharedGroup').disabled=Boolean(next)||draft.blocked;
@@ -217,7 +218,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       if(review.expenseNotes?.length){
         const ids=new Map(review.people.map(p=>[p.spokenName,p.id]));
         ids.set('@me',accountId);
-        const rows=review.expenseNotes.map(e=>({description:e.description,amountText:e.amountText,payer:ids.get(e.payer)||'',participants:e.participants.map(n=>ids.get(n)),split:null,date:review.date}));
+        const rows=review.expenseNotes.map(e=>({description:e.description,amountText:e.amountText,payer:ids.get(e.payer)||'',participants:e.participants.map(n=>ids.get(n)),split:null,date:review.date,...(e.issue?{issue:e.issue}:{})}));
         // Membership changes before acceptance. The ledger validates the current version on review.
         const key='voicesplit:shared-review:'+accountId+':'+result.groupId;
         try{

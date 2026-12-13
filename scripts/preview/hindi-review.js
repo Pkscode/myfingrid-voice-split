@@ -3,8 +3,8 @@ import {createSharedGroups} from './shared-groups.js';
 import {createSpeech} from './speech.js';
 
 const byId=id=>document.getElementById(id);
-const accounts=['tester','shaurya','piyush'].map((handle,i)=>({
-  id:crypto.randomUUID(),handle,displayName:['Tester','शौरया','पियूश'][i]
+const accounts=['tester','shaurya','piyush','hemang','priyansh'].map((handle,i)=>({
+  id:crypto.randomUUID(),handle,displayName:['Tester','शौरया','पियूश','हेमंग','प्रियांज'][i]
 }));
 const [owner]=accounts, groups=[], drafts=new Map();
 const account={signedIn:true,sessionToken:async()=>'preview-fixture'};
@@ -36,6 +36,11 @@ function review(){
   if(!words.value.trim()){words.focus();return;}
   status.textContent=screen.offerVoice(words.value)?'':'Include the group name and the people you want to invite.';
 }
+byId('tripExample').onclick=()=>{
+  speech.stop();
+  words.value='Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।';
+  review();
+};
 form.onsubmit=event=>{event.preventDefault();speech.stop();review();};
 let recording=false;
 const speech=createSpeech(window,{

@@ -301,3 +301,18 @@ test('Hindi group with two named friends retains both bills and needs two exact 
   ]);
   f.screen.dispose();
 });
+
+test('mixed trip narration opens a new group instead of an existing group chooser, with zero writes',async()=>{
+  const f=await fixture(()=>{});
+  f.setRead({groups:[{id:G,name:'scaler',version:1,members:[{id:A,profileId:A,handle:'asha'}],invites:[]}],invitations:[]});
+  await f.screen.refresh();
+  const text='Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।';
+  f.screen.offerVoice(text);await tick();
+  assert.equal(f.$('sharedGroupDialog').open,true);
+  assert.equal(f.$('sharedGroupName').value,'scaler');
+  assert.equal(f.$('sharedLedgerDialog').open,false);
+  assert.equal(f.$('confirmSharedGroup').disabled,true);
+  assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/4 friends.*3 people.*₹1000/);
+  await f.submit();assert.equal(f.writes.length,0);
+  f.screen.dispose();
+});

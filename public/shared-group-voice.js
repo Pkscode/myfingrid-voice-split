@@ -19,7 +19,7 @@ function handlesOf(text){
 }
 // Routing is conservative: anything resembling a shared account command stays out of the local ledger parser.
 export function sharedVoiceCommand(text,{groups=[],invitations=[],selectedGroupId=null}={}){
-  const words=String(text??'').trim(),norm=fold(words),create=CREATE.test(words),invite=INVITE.test(words);
+  const words=String(text??'').trim(),norm=fold(words),create=CREATE.test(words)||/(?:\bgroup\s+ka\s+naam\s+(?:hoga|rahega)\s+|ग्रुप\s+का\s+नाम\s+(?:होगा|रहेगा)\s+)/iu.test(words),invite=INVITE.test(words);
   const response=/\b(?:accept|join|decline|reject)\b|स्वीकार|अस्वीकार|मंजूर/iu.test(words)&&/\binvit(?:e|ation)\b|निमंत्रण|आमंत्रण/iu.test(words);
   const matches=groups.filter(g=>norm.includes(fold(g.name)));
   if(/\b(?:private|device|local)\s+group\b|निजी\s+ग्रुप/iu.test(words))return null;
@@ -33,7 +33,7 @@ export function sharedVoiceCommand(text,{groups=[],invitations=[],selectedGroupI
     result.spokenPeople=intro.names;
     result.needsPeople=intro.names.length>0;
     result.expenseNotes=hindiExpenseNotes(intro.tail,intro.names);
-    if(/नहीं|नही|मत\s|शायद|अगर|[?]/u.test(words) || (intro.tail&&!result.expenseNotes) || new Set(intro.names).size!==intro.names.length || intro.names.some(name=>!/^([\p{L}\p{M}]+)(?: [\p{L}\p{M}]+)*$/u.test(name))){
+    if(/नहीं|नही|मत\s|शायद|अगर|[?]|\b(?:nahi|nahin|mat|if|maybe|not)\b|don['’]t/iu.test(words) || (intro.tail&&!result.expenseNotes) || new Set(intro.names).size!==intro.names.length || intro.names.some(name=>!/^([\p{L}\p{M}]+)(?: [\p{L}\p{M}]+)*$/u.test(name))){
       result.blocked=true;
       result.issue='Review the people and expense details in your words before continuing.';
     }

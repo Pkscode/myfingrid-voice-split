@@ -1,11 +1,20 @@
+import {parseMoney} from './numbers.js';
+
 // Preserve the order of a Hindi group introduction, even when the name follows the invitees.
 export function hindiGroupIntro(words) {
-  const naming = /ग्रुप\s+का\s+नाम\s+(?:(?:रहेगा|होगा|है)\s+)?(.+?)(?=\s+और\s+|[।,;]|$)/u.exec(words);
+  const naming = /(?:ग्रुप\s+का\s+नाम\s+(?:(?:रहेगा|होगा|है)\s+)?|\bgroup\s+ka\s+naam\s+(?:hoga|rahega)\s+)(.+?)(?=\s+(?:और|and|aur)\s+|[।,;]|$)/iu.exec(words);
   if (!naming) return null;
   const before = words.slice(0, naming.index);
   const members = before.match(/ग्रुप\s+बनाना\s+है\s+(.+?)\s*$/u)?.[1];
-  const names = members?.split(/\s+और\s+|\s*,\s*/u).map(s=>s.trim()).filter(Boolean) || [];
-  const tail = words.slice(naming.index + naming[0].length).replace(/^[\s।,;]*(?:और\s+)?(?:उसमें\s+)?(?:अभी\s+के\s+लिए\s+)?/u,'').trim();
+  let names = members?.split(/\s+और\s+|\s*,\s*/u).map(s=>s.trim()).filter(Boolean) || [];
+  let tail = words.slice(naming.index + naming[0].length).replace(/^[\s।,;]*(?:(?:और|and|aur)\s+)?(?:उसमें\s+)?(?:अभी\s+के\s+लिए\s+)?/iu,'').trim();
+  if(!names.length){
+    const after=tail.match(/^(?:मैं|main|mein|mei)\s+(.+?)[,।]\s*((?:अम|हम|hum)\s+.+)$/iu);
+    if(after){
+      names=after[1].split(/\s*(?:,|और|\band\b|\baur\b)\s*/iu).map(n=>n.trim()).filter(Boolean);
+      tail=after[2];
+    }
+  }
   return {name:naming[1].trim(), names, tail};
 }
 
@@ -13,6 +22,17 @@ export function hindiGroupIntro(words) {
 export function hindiExpenseNotes(text, names) {
   if (/(?:नहीं|नही|मत\s|शायद|अगर|वापस|उधार|के बजाय|की जगह|[?%])/u.test(text)) return null;
   if (!text || !names.length || new Set(names).size !== names.length) return null;
+  const cab=/^(?:अम|हम|hum) (तीनों|दोनों|तीन|दो|सभी|सब|teeno|teenon|all) कैब करके (.+?) (?:रुपे|रुपए|रुपये|rupees?) में आते हैं,? (?:हमारा स्प्लिट एक़ुअल है|हमारा स्प्लिट इक्वल है|hamara split equal hai)[।.!]*$/iu.exec(text);
+  if(cab){
+    let amount;
+    try{amount=parseMoney(cab[2]);}catch{return null;}
+    if(!Number.isSafeInteger(amount)||amount<=0)return null;
+    const count={तीनों:3,तीन:3,दोनों:2,दो:2,teeno:3,teenon:3}[cab[1].toLowerCase()];
+    const conflict=Boolean(count&&count!==names.length+1);
+    return [{description:'कैब',amountText:String(amount/100),payer:null,
+      participants:conflict?[]:['@me',...names],
+      issue:conflict?'You named '+names.length+' friends plus yourself, but said '+count+' people. Choose who shared the cab.':''}];
+  }
   const clauses = text.split(/\s+और\s+(?=मैंने\s|[\p{L}\p{M}]+\s+ने\s+(?:सिर्फ\s+)?[\d०-९])/u);
   const notes = [];
   for (const clause of clauses) {

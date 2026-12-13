@@ -296,3 +296,9 @@ These route before the private ledger parser and keep editable Review + Good to 
 - Incoming invitation: “Accept invitation for Goa Trip” / “Decline invitation for Goa Trip.” The invitation review still requires Good to go.
 
 A name alone does not select a real account. Type/find the exact username if speech loses its spelling. Shared membership and financial changes have separate reviews. Confirm the invitations and open the joined group for expenses. Pending invitations do not become active members or balances. The microphone remains tap-to-start/tap-to-stop; simulated transcripts do not prove actual microphone accuracy.
+
+### A trip introduction that names a new group
+
+“Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।”
+
+This opens a new **scaler** group review, including when an existing group has that name. Match the four captured names to their exact accounts. The cab draft retains ₹1,000 and leaves the payer open. The phrase “तीनों” conflicts with four friends plus the speaker, so the participants need an explicit selection. Invitation acceptance and expense confirmation still apply.

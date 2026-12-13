@@ -1301,3 +1301,7 @@ See the [before-and-after evidence and rollback](SHARED_GROUPS_VERIFICATION.md),
 ## 13 December 2026 · Hindi group and expense review
 
 Replayed the iPhone transcript for गोआ. Verified two explicit username links, zero writes before confirmation, one group creation, and two separate unsaved expense drafts. The meal needs a payer. The taxi uses the creator as payer. All 679 tests, syntax checks, and the static build passed. Chrome replayed the supplied words at desktop and phone widths with controlled transcription. A fresh physical iPhone recording and production username lookup remain unverified.
+
+## 13 December 2026 · Mixed trip introduction
+
+Reproduced a Home voice command falling through to the existing ledger chooser because “group ka naam hoga scaler” was unknown to the creation router. Future-tense Hindi and Hinglish group naming now selects new-group review ahead of expense routing. The exact transcript retains all four names, the ₹1,000 cab, an unknown payer and the three-person count conflict. The preview includes the Bangalore example with fictional usernames. The regression exercises the same-name existing-group case and verifies zero financial writes before review.
