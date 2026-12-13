@@ -361,9 +361,9 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
     }
   }
   async function offer(text,originGroupId=null,provided=null,checkedAccounts=null,retained=null){
-    const ticket=epoch,turn=++voiceTurn;
+    const ticket=epoch,turn=++voiceTurn,retainedRequest=retained?.requestId;
     if(!/\b(?:create|make|start|naya)\b|बनाओ|बना दो/iu.test(text)&&sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId})?.kind!=='unsupported')await refresh();
-    if(ticket!==epoch||turn!==voiceTurn||!ready())return false;
+    if(ticket!==epoch||turn!==voiceTurn||!ready()||retained&&(draft!==retained||retained.requestId!==retainedRequest))return false;
     if(originGroupId&&!data.groups.some(group=>group.id===originGroupId)){
       $('sharedGroupDialog').close();unavailable();return false;
     }

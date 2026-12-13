@@ -13,18 +13,18 @@ class Element{
 function descendants(node){return [node,...node.children.flatMap(descendants)];}
 async function fixture(startVoice,storage,interpret){
   const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
-  let profile={id:A,handle:'asha'},signedIn=true,failSave=false,read={groups:[],invitations:[]},gate=null,uuid=0;
+  let profile={id:A,handle:'asha'},signedIn=true,failSave=false,read={groups:[],invitations:[]},gate=null,readGate=null,uuid=0;
   const calls=[],writes=[],doc={getElementById:$,createElement:tag=>new Element(tag),createTextNode:text=>Object.assign(new Element(),{textContent:text}),hidden:false,addEventListener(){}};
   const screen=createSharedGroups({doc,getAccount:()=>({signedIn,sessionToken:async()=> 'fictional'}),getProfile:()=>profile,openDialog:el=>{el.open=true;},startVoice,storage,interpret,every:()=>1,stopEvery(){},uuid:()=>`00000000-0000-4000-8000-${String(++uuid).padStart(12,'0')}`,
     allowUnqualified:()=>true, fetcher:async(url,options)=>{
       const body=options.body?JSON.parse(options.body):{action:'list'};calls.push(body);
-      if(body.action==='list')return Response.json(read);
+      if(body.action==='list'){if(readGate)await readGate();return Response.json(read);}
       if(body.action==='ledger')return Response.json({group:read.groups.find(g=>g.id===body.groupId),expenses:[],settlements:[]});
       if(body.action==='lookup'){if(gate)return gate();return Response.json({person:body.handle==='kabir'?{id:B,handle:'kabir',displayName:'Kabir Das'}:null});}
       writes.push(body);if(failSave)return Response.json({error:'offline'},{status:502});return Response.json({groupId:G});
     }});
   screen.sync();await tick();
-  return {$,screen,calls,writes,setRead(value){read=value;},setProfile(value){profile=value;screen.sync();},signOut(){signedIn=false;profile=null;screen.sync();},failSave(value){failSave=value;},lookupGate(fn){gate=fn;},submit:()=>screen&&$('sharedGroupForm').onsubmit(event)};
+  return {$,screen,calls,writes,setRead(value){read=value;},setProfile(value){profile=value;screen.sync();},signOut(){signedIn=false;profile=null;screen.sync();},failSave(value){failSave=value;},lookupGate(fn){gate=fn;},readGate(fn){readGate=fn;},submit:()=>screen&&$('sharedGroupForm').onsubmit(event)};
 }
 test('manual account lookup requires selection and final review; failed writes reuse the original request',async()=>{
   const f=await fixture();f.screen.openCreate();f.$('sharedGroupName').value='Goa';f.$('sharedGroupName').oninput();
@@ -572,4 +572,12 @@ test('model augmentation cannot turn collective payment wording into the signed-
  const result={kind:'create_group',groupName:'Outing',memberNames:['Kabir'],speakerText:null,expenses:[{sourceText:text,amountText:'100',description:'cab',payerText:'me',participantTexts:['me','Kabir'],splitMethod:'shares',shares:[{nameText:'me',kind:'shares',valueText:'70'},{nameText:'Kabir',kind:'shares',valueText:'30'}],dateText:null}]};
  const f=await fixture(()=>{},undefined,async()=>({result}));f.screen.offerVoice(text);await tick();await tick();
  const notes=f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' ');assert.match(notes,/Choose who paid/);assert.doesNotMatch(notes,/Paid by you/);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+test('a delayed word update cannot overwrite newer edits while refreshing the directory',async()=>{
+ const f=await fixture(()=>{}),text='नया ग्रुप का नाम यात्रा उसमें कबीर ऐड होगा और हमने 100 रुपए खर्च किए कैब के लिए';
+ f.screen.offerVoice(text);await tick();
+ let release;f.readGate(()=>new Promise(resolve=>{release=resolve;}));
+ f.$('sharedVoiceWords').value=text.replace('100','150');f.$('sharedVoiceWords').oninput();f.$('sharedVoiceForm').onsubmit(event);await tick();assert.ok(release);
+ f.$('sharedVoiceWords').value=text.replace('100','175');f.$('sharedVoiceWords').oninput();release();await tick();await tick();
+ assert.match(f.$('sharedVoiceWords').value,/175/);assert.equal(f.writes.length,0);f.screen.dispose();
 });
