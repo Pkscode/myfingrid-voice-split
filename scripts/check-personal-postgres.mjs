@@ -10,6 +10,7 @@ await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/pe
 await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/shared_finance.sql'],{maxBuffer:1_000_000});
 await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/voice_attempts.sql'],{maxBuffer:1_000_000});
 await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/shared_invoices.sql'],{maxBuffer:1_000_000});
+await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/group_visibility.sql'],{maxBuffer:1_000_000});
 // Distinct transactions deliberately overlap. A lost response/retry must create one group and one membership.
 await sql("select id from public.profile_update('user_ConcurrentShared',null,'concurrent_shared');");
 const command=JSON.stringify({action:'create',name:'Concurrent fixture',invitees:[],requestId:'55555555-5555-4555-8555-555555555555'});
@@ -26,6 +27,19 @@ try{
   await Promise.all([sql(save),sql(save)]);
   const result=JSON.parse(await sql(`select public.personal_ledger_request('user_ConcurrentShared','${JSON.stringify({action:'ledger',groupId:fixture.groupId})}'::jsonb);`));
   if(result.expenses.some(e=>!e.receipt)||result.expenses.length!==2||result.group.version!==fixture.version+1)throw Error('Concurrent retries changed the batch more than once.');
+  // Deletion and a first expense serialize on the same group row: exactly one may win.
+  const race=JSON.parse(await sql("select public.personal_groups_request('user_ConcurrentShared','{\"action\":\"create\",\"name\":\"Empty deletion race\",\"invitees\":[],\"requestId\":\""+crypto.randomUUID()+"\"}'::jsonb);"));
+  const rg=JSON.parse(await sql("select json_build_object('version',g.version,'memberId',m.id) from public.personal_groups g join public.personal_group_members m on m.group_id=g.id where g.id='"+race.groupId+"';"));
+  const first={...item,paidById:rg.memberId,participants:[rg.memberId],shares:[{memberId:rg.memberId,amount:500}]};delete first.receipt;delete first.split;
+  const deletion={action:'deleteGroup',groupId:race.groupId,version:rg.version,requestId:crypto.randomUUID()};
+  const firstSave={action:'saveExpenses',groupId:race.groupId,version:rg.version,requestId:crypto.randomUUID(),items:[first]};
+  const outcomes=await Promise.allSettled([
+    sql(`begin; set local role service_role; select public.personal_group_manage('user_ConcurrentShared','${JSON.stringify(deletion)}'::jsonb); select pg_sleep(0.15); commit;`),
+    sql(`begin; set local role service_role; select public.personal_ledger_request('user_ConcurrentShared','${JSON.stringify(firstSave)}'::jsonb); select pg_sleep(0.15); commit;`)
+  ]);
+  if(outcomes.filter(o=>o.status==='fulfilled').length!==1)throw Error('Deletion raced with a first financial save.');
+  const after=JSON.parse(await sql(`select json_build_object('deleted',deleted_at is not null,'expenses',(select count(*) from private.personal_expense_revisions where group_id=g.id)) from public.personal_groups g where id='${race.groupId}';`));
+  if(after.expenses!==(after.deleted?0:1))throw Error('Deletion lost financial history.');
 }finally{
   // Fixture-only account in the isolated test DB. Production URLs are refused above.
   await sql("delete from private.personal_expense_revisions where author in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from public.personal_group_events where actor_profile_id in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from private.personal_group_requests where actor in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from private.personal_group_limits where actor in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from public.personal_group_members where profile_id in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from public.personal_groups where owner_profile_id in (select id from public.profiles where clerk_user_id='user_ConcurrentShared'); delete from public.profiles where clerk_user_id='user_ConcurrentShared';");

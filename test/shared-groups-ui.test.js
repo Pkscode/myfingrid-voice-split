@@ -476,3 +476,36 @@ test('a parsed group name refreshes readiness after the initially empty form is 
  assert.equal(f.$('sharedGroupName').value,'Hills');assert.equal(f.$('confirmSharedGroup').textContent,'Good to go');
  assert.equal(f.writes.length,0);await f.submit();assert.equal(f.writes[0].name,'Hills');f.screen.dispose();
 });
+
+
+test('group understanding hides the fallback form and explicit manual continuation freezes its retained fields',async()=>{
+ let reply;const f=await fixture(()=>{},undefined,()=>new Promise(resolve=>{reply=resolve;}));
+ f.screen.offerVoice('Create a group named Bay with Nisha');await tick();
+ assert.equal(f.$('sharedGroupPending').hidden,false);assert.equal(f.$('sharedGroupForm').hidden,true);assert.equal(f.$('sharedVoiceDetails').hidden,true);
+ f.$('continueSharedGroup').onclick();assert.equal(f.$('sharedGroupPending').hidden,true);assert.equal(f.$('sharedGroupForm').hidden,false);assert.equal(f.$('sharedGroupName').value,'Bay');
+ f.$('sharedGroupName').value='Manual Bay';f.$('sharedGroupName').oninput();reply({result:{kind:'unknown'}});await tick();
+ assert.equal(f.$('sharedGroupName').value,'Manual Bay');assert.equal(f.writes.length,0);f.screen.dispose();
+});
+
+
+test('hide and restore are explicit actor-scoped reviews; owner deletion needs the typed group name',async()=>{
+ const f=await fixture();const group={id:G,name:'Quiet trip',ownerId:A,version:2,members:[{id:A,profileId:A,handle:'asha'}],invites:[]};
+ f.setRead({groupManagement:true,groups:[group],hiddenGroups:[],invitations:[]});await f.screen.refresh();f.screen.openDetail(G);
+ assert.equal(f.$('sharedManageActions').hidden,false);assert.equal(f.$('deleteSharedGroup').hidden,false);
+ f.$('hideSharedGroup').onclick();assert.equal(f.writes.length,0);await f.submit();
+ assert.equal(f.writes[0].action,'hideGroup');assert.equal(f.writes[0].hidden,true);
+ f.setRead({groupManagement:true,groups:[],hiddenGroups:[group],invitations:[]});await f.screen.refresh();assert.equal(f.$('hiddenSharedGroups').hidden,false);
+ descendants(f.$('hiddenSharedGroupCards')).find(e=>e.textContent==='Restore Quiet trip').onclick();await f.submit();assert.equal(f.writes[1].hidden,false);
+ f.setRead({groupManagement:true,groups:[group],invitations:[]});await f.screen.refresh();f.screen.openDetail(G);f.$('deleteSharedGroup').onclick();
+ await f.submit();assert.equal(f.writes.length,2);assert.match(f.$('sharedConfirmHint').textContent,/exact group name/);
+ f.$('sharedDeleteName').value='Quiet trip';f.$('sharedDeleteName').oninput();assert.equal(f.$('confirmSharedGroup').textContent,'Good to go');
+ await f.submit();assert.equal(f.writes[2].action,'deleteGroup');f.screen.dispose();
+});
+
+
+test('nonowners can hide but cannot open deletion, and group controls wait for server capability',async()=>{
+ const f=await fixture();const group={id:G,name:'Joined trip',ownerId:B,version:1,members:[{id:A,profileId:A,handle:'asha'}],invites:[]};
+ f.setRead({groups:[group],invitations:[]});await f.screen.refresh();f.screen.openDetail(G);assert.equal(f.$('sharedManageActions').hidden,true);
+ f.setRead({groupManagement:true,groups:[group],invitations:[]});await f.screen.refresh();assert.equal(f.$('sharedManageActions').hidden,false);assert.equal(f.$('deleteSharedGroup').hidden,true);
+ f.$('deleteSharedGroup').onclick();assert.equal(f.$('sharedGroupDialog').open,false);assert.equal(f.writes.length,0);f.screen.dispose();
+});

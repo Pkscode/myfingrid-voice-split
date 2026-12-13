@@ -408,10 +408,12 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
   }
   async function understand(m,words,provided=null){
     if(!active(m)||!m.review||m.review.payload||!words||(!interpret&&!provided))return;
-    if(!provided&&m.review.rows.every(row=>{try{itemFromRow(row,m.group);return true;}catch{return false;}}))return;
+    // A complete split missing only its payer needs a focused member choice, not a model guess.
+    if(!provided&&m.review.rows.every(row=>{try{itemFromRow(row.payer?row:{...row,payer:m.owner},m.group);return true;}catch{return false;}}))return;
     const review=m.review,ticket=review.requestId,controller=new AbortController();cancelAI(m);m.aiController=controller;m.interpreting=true;
     const freshReply=()=>active(m)&&m.review===review&&review.requestId===ticket&&!controller.signal.aborted;
-    status.textContent='Understanding your words… You can edit details at any time.';m.refreshImpact?.();
+    body.replaceChildren(el('p','Preparing your expense review…'));
+    status.textContent='Understanding your words… Nothing is saved.';
     const manual=button('Continue with editable details',()=>{if(!active(m))return;cancelAI(m);edit(m);status.textContent='Your details are kept. Complete the highlighted fields and review the split.';});body.append(manual);
     const timer=setTimeout(()=>controller.abort(),17000);
     trace('shared_interpretation_started',{groupId:m.group.id});
@@ -432,12 +434,20 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     finally{clearTimeout(timer);if(m.aiController===controller){cancelAI(m);m.refreshImpact?.();}}
   }
   function waiting(words,onCancel){
-    const m={owner:getProfile()?.id,group:{name:'Review your words'}};show(m);status.textContent='Understanding your words…';
-    const text=el('textarea');text.value=words;text.maxLength=800;text.oninput=()=>{onCancel();status.textContent='Your edited words are kept. Choose a group or create a new one below.';};field(body,'Your words',text);
+    const m={owner:getProfile()?.id,group:{name:'Review your words'}};show(m);status.textContent='Understanding your words… Nothing is saved.';
+    const text=el('textarea');text.value=words;text.maxLength=800;
     const manual=()=>{onCancel();return text.value;};
-    for(const g of groups())body.append(button('Add an expense in '+g.name,()=>open(g,manual(),'expense')));
-    if(onCreate)body.append(button('Create a new group',()=>{const words=manual();close();onCreate(words);}));
-    return {current:()=>active(m)&&dialog.open,fail(){if(active(m))status.textContent='Your words are kept. Choose a group below or create a new one; you can edit all the details.';},close(){if(active(m))close();}};
+    let offered=false;
+    function recovery(){
+      if(!active(m)||offered)return;offered=true;
+      status.textContent='Your words are kept. Choose a group below or create a new one; you can edit all the details.';
+      continueButton.hidden=true;
+      for(const g of groups())body.append(button('Add an expense in '+g.name,()=>open(g,manual(),'expense')));
+      if(onCreate)body.append(button('Create a new group',()=>{const words=manual();close();onCreate(words);}));
+    }
+    text.oninput=()=>{onCancel();recovery();};field(body,'Your words',text);
+    const continueButton=button('Continue with editable details',()=>{onCancel();recovery();});body.append(continueButton);
+    return {current:()=>active(m)&&dialog.open,fail:recovery,close(){if(active(m))close();}};
   }
   function interpreted(words,value){
     const available=groups(),addressed=addressedGroups(words,available);

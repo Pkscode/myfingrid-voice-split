@@ -87,3 +87,10 @@ test('retained recordings expire, are cleared on cancellation and cannot retry i
  await f.voice.start();f.voice.finish();await settle();for(let i=0;i<2;i++){assert.equal(f.voice.retry(),true);await settle();}assert.equal(f.voice.retry(),false);assert.equal(f.streams,3);
  const bad=fixture({post:()=>Response.json({error:'Invalid audio'},{status:400})});await bad.voice.start();bad.voice.finish();await settle();assert.equal(bad.voice.canRetry,false);
 });
+
+
+test('a quality-rejected transcription can retry the same recording explicitly without delivering guessed words',async()=>{
+ let tries=0;const f=fixture({post:()=>++tries===1?Response.json({error:'Unclear recognition',retryRecording:true},{status:422}):Response.json({text:'I paid 800 for cab'})});
+ await f.voice.start();f.voice.finish();await settle();assert.equal(f.texts.length,0);assert.equal(f.voice.canRetry,true);
+ assert.equal(f.voice.retry(),true);await settle();assert.equal(f.streams,1);assert.equal(f.texts.length,1);assert.equal(f.voice.canRetry,false);
+});

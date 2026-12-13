@@ -45,6 +45,7 @@ export function createVoiceSpeech(host, callbacks, { fetcher = (...args) => host
       if (response.status === 401) throw Error('The voice session expired. Reconnect and retry the recording while available, or type instead.');
       const body = await response.json().catch(() => ({}));
       if (active !== turn) return;
+      if(response.status===422&&body.retryRecording===true)turn.retryable=true;
       if (!response.ok) throw Error(body.error || 'Voice transcription failed. Retry or type instead.');
       if (typeof body.text !== 'string' || !body.text.trim() || body.text.length > 800) throw Error('No usable words returned. Retry or type instead.');
       const text = body.text; stop();
