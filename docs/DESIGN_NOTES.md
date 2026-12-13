@@ -4,7 +4,7 @@
 
 The owner asked for a UI/UX refresh from a supplied Stitch design, and for a new proposal if that design was not good enough. Its near-black, neon-lime and Playfair look was generic, carried another product’s name and euros, and had no landing, sign-in, desktop or Business screens. This direction was prototyped, shown next to the supplied design and today’s app, and approved before any code changed. It replaces the moss and champagne look described in the earlier sections below, which are kept as history.
 
-**Idea.** The sentence you speak is written on ruled paper with highlighter over the amount and the people. On the landing page and in a review each person’s share is a highlighted row, so the words and the result read as one thing. Ruled paper appears only where words are: the landing example, the speak panel and “What I heard”. Business uses the double red margin of a bahi-khata.
+**Idea.** The sentence you speak is written on ruled paper with highlighter over the amount and the people. On the landing page and in a review each person’s share is a highlighted row, so the words and the result read as one thing. Ruled paper appears only where words are: the landing example, the speak panel and “What I heard”. Business is paused; its screens carry the double red margin of a bahi-khata for if they return.
 
 **Colour.** Ink #171A3D, muted #53587C, pen blue #2A3FE0 for actions, desk #EEF1FA and white paper. Yellow #FFE04A marks an amount or the microphone; pink #FFC4DC, mint #B2F0D0 and sky #C5D9FF mark people. Owed to you is green #08704D, you owe is red #BB1F3B, and listening is red #C8203A.
 

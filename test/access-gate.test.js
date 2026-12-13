@@ -39,9 +39,9 @@ test('all signed-out interactive actions prompt sign-in before their target hand
   assert.equal(f.act('keydown',{key:'Tab'}).prevented,false,'keyboard navigation is not hijacked');
   assert.equal(f.act('click',{interactive:false}).prevented,false,'reading and selecting noninteractive text is not an action');
 });
-test('sign-in reveals modes and a mark-only header; sign-out locks once and blocks further interactions',()=>{
+test('sign-in keeps Business unavailable and reveals a mark-only header; sign-out locks once and blocks further interactions',()=>{
   const f=fixture();f.signin();assert.equal(f.node('landing').hidden,true);assert.equal(f.node('workspace').hidden,false);assert.equal(f.node('workspace').inert,false);
-  assert.equal(f.node('modeSwitch').hidden,false);assert.equal(f.node('brandWordmark').hidden,true);assert.equal(f.node('skipLink').href,'#main');assert.equal(f.act('click').prevented,false);
+  assert.equal(f.node('modeSwitch').hidden,true);assert.equal(f.node('brandWordmark').hidden,true);assert.equal(f.node('skipLink').href,'#main');assert.equal(f.act('click').prevented,false);
   f.signout();f.signout();assert.deepEqual(f.calls,['lock']);assert.equal(f.node('workspace').hidden,true);assert.equal(f.act('submit').prevented,true);
 });
 

@@ -14,7 +14,7 @@ export function createAccessGate({ doc, sessionState, requestSignIn, onLock = ()
     $('appHeader').hidden = checking;
     $('landing').hidden = !signedOut;
     $('workspace').hidden = !ready; $('workspace').inert = !ready;
-    $('modeSwitch').hidden = !ready; $('brandWordmark').hidden = ready;
+    $('modeSwitch').hidden = true; $('brandWordmark').hidden = ready;
     $('skipLink').href = checking ? '#sessionStartup' : ready ? '#main' : '#landing';
     if (wasSignedIn && !ready) onLock();
     wasSignedIn = ready;

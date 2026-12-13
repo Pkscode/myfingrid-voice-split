@@ -35,7 +35,7 @@ import { mountSplitEditor, editorState } from './split-editor.js';
 import { wordRoles, WORD_ROLES } from './word-roles.js';
 import { addMemberNames } from './member-entry.js';
 import { load, persist as persistLedger, reset as resetLedger, STORAGE_KEY } from './storage.js';
-import { MODES, loadMode, saveMode, modeCommand } from './mode.js';
+import { MODES } from './mode.js';
 import { LocalKhataStore, CloudKhataStore, KHATA_KEY, KHATA_CLOUD_KEY } from './khata/khata-store.js';
 import { createShopClient } from './khata/shop-client.js';
 import { createKhataScreen } from './khata/khata-screen.js';
@@ -43,7 +43,8 @@ import { startCoachTour } from './coach-marks.js';
 
 const $ = id => document.getElementById(id);
 const storage = { removeItem: key => window.localStorage.removeItem(key), getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) };
-let appMode = loadMode(storage);
+// Business is paused. Ignore a remembered Business mode without touching its ledger.
+let appMode = 'personal';
 let snapshot = load(storage);
 let state = snapshot.state;
 // This browser's history-signing key, warmed up at start so sealing inside a save lock is quick.
@@ -58,6 +59,7 @@ function element(tag, text, className) {
   return node;
 }
 function openDialog(dialog, event) {
+  if(dialog.hasAttribute('data-paused-business'))return;
   if(!account?.signedIn&&dialog.id!=='signInDialog'){void openAccount(event);return;}
   dialog.showModal();
   if (event?.detail && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) dialog.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'cubic-bezier(.22,1,.36,1)'});
@@ -94,7 +96,7 @@ function render(group) {
   if(document.body.dataset.view==='groups')$('pageTitle').textContent='Group expenses';
   $('groupInitial').textContent = group.name[0];
   $('groupMeta').textContent = `${group.members.length} members · ${group.id.startsWith('group-')?'Private group':'Fictional group'}`;
-  $('groupType').textContent = group.type === 'business' ? 'Business' : 'Personal';
+  $('groupType').textContent = 'Private group';
   $('simplifyDetails').hidden=Boolean(snapshot.error || ledgerChanged);
   $('simplifyGroup').textContent=`Suggested payments · ${group.name}`;
   const payments=simplifyBalances(state,group.id),me=actors.get(group.id);
@@ -151,7 +153,7 @@ function renderLists() {
   $('groupCards').replaceChildren(); $('activityList').replaceChildren();
   for (const group of state.groups) {
     const card=element('button','','directory-group'); card.type='button';
-    const label=element('span','','directory-info');label.append(element('strong',group.name),element('small',`${group.members.length} members · ${group.type}`));
+    const label=element('span','','directory-info');label.append(element('strong',group.name),element('small',`${group.members.length} members · private`));
     const net=balances(state,group.id).find(m=>m.id===actors.get(group.id))?.net;
     const view=net===undefined?null:balanceView(net);
     const balance=element('span','',`directory-balance ${view?.tone??'settled'}`);
@@ -756,12 +758,14 @@ function applyMode(){
   for(const button of document.querySelectorAll('[data-mode-option]'))button.setAttribute('aria-pressed',String(button.dataset.modeOption===appMode));
   if(appMode==='khata'&&account?.signedIn)showKhata();
 }
-// Mode is remembered per device. It never changes while a draft is open or saving: the entry dialog is modal,
-// and the voice command is refused by WorkspaceFlow until the draft is finished or cancelled.
+// Keep historical Business mode/data intact, but no UI or voice command can enter it in this release.
 function setMode(mode){
   if(!account?.signedIn){void openAccount();return false;}
-  if(saving||pageCapture.active||!Object.hasOwn(MODES,mode))return false;
-  const changed=mode!==appMode;appMode=mode;saveMode(storage,mode);applyMode();
+  if(mode!=='personal'){
+    $('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent='Personal expense splitting is available. Continue with a group or expense.';return false;
+  }
+  if(saving||pageCapture.active)return false;
+  const changed=mode!==appMode;appMode=mode;applyMode();
   $('pageVoiceStatus').hidden=false;$('pageVoiceStatus').textContent=changed?`Switched to ${MODES[mode].label}.`:`Already in ${MODES[mode].label}.`;
   if(changed)window.scrollTo(0,0);
   return true;

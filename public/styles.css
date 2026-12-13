@@ -753,3 +753,6 @@ form .payment-amount button { flex-shrink: 0; }
   .button, .icon-button, .group-nav, .bottom-nav, .balance-banner, #savePreview, textarea, select { border: 1px solid ButtonText; }
   .hl, .preview-words mark { border-bottom: 2px solid; }
 }
+
+/* Frozen Business screens stay unavailable, including remembered mode and dialog styles. */
+[data-paused-business] { display: none !important; }

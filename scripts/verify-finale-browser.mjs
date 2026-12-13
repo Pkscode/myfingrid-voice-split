@@ -16,18 +16,20 @@ async function verify(width,height) {
     ['Priyansh','Piyush','Shivam'].map((displayName,i)=>({id:crypto.randomUUID(),profileId:crypto.randomUUID(),displayName,handle:'tester_'+i}))};
   const owner=group.members[0];
   const newPerson={id:crypto.randomUUID(),handle:'nisha',displayName:'Nisha'};
-  const ledger=[],writes=[],errors=[],voiceEvents=[];
+  const ledger=[],writes=[],groupWrites=[],businessRequests=[],errors=[],voiceEvents=[];let failGroupSave=true;
   let words=spoken,uploads=0,failNextRead=false,dropAcknowledgement=true,failTranscription=false;const recordingBodies=[];
   const list=Promise.withResolvers();
   const page=await context.newPage();
   page.on('pageerror',err=>errors.push(err.message));
   page.on('dialog',dialog=>dialog.accept());
   await context.addInitScript(()=>{
+    localStorage.setItem('myfingrid-voice-split:mode','khata');
     window.Clerk={user:{id:'user_fixture'},session:{getToken:async()=>'fictional'},load:async()=>{},addListener(){}};
   });
   await page.route('**/auth-config.js',route=>route.fulfill({contentType:'text/javascript',body:"export default {publishableKey:'pk_test_"+Buffer.from('fixture.example$').toString('base64')+"'}"}));
   await page.route('**/api/**',async route=>{
     const request=route.request(),path=new URL(request.url()).pathname;
+    if(path==='/api/khata')businessRequests.push(request.url());
     if(path==='/api/voice-events'){validateVoiceEvents(request.postDataJSON());voiceEvents.push(...request.postDataJSON());return route.fulfill({json:{stored:true}});}
     if(path==='/api/receipt'){if(request.method()==='GET')return route.fulfill({json:{enabled:true}});assert.match(request.postDataJSON().image,/^data:image\/jpeg;base64,/);return route.fulfill({json:{receipt:{merchant:'Fictional cafe',date:'2026-12-13',printedTotal:73500,roundOff:null,skipped:0,lines:[{name:'Paneer',amount:50000,tag:'VEG'},{name:'Rice',amount:20000,tag:'VEG'},{name:'GST',amount:3500,tag:'SHARED_TAX_CHARGE'}]}}});}
     if(path==='/api/profile')return route.fulfill({json:{profile:{id:owner.profileId,displayName:owner.displayName,handle:owner.handle}}});
@@ -43,6 +45,7 @@ async function verify(width,height) {
     }
     const command=request.postDataJSON();
     if(command.action==='lookup'){const found=group.members.find(p=>p.handle===command.handle);return route.fulfill({json:{person:found?{id:found.profileId,handle:found.handle,displayName:found.displayName}:command.handle===newPerson.handle?newPerson:null}});}
+    if(command.action==='create'){groupWrites.push(command);if(failGroupSave){failGroupSave=false;return route.fulfill({status:503,json:{error:'Fictional connection interrupted. Try again.'}});}return route.fulfill({json:{groupId:crypto.randomUUID()}});}
     assert.equal(command.groupId,group.id);
     if(command.action==='ledger'){
       if(failNextRead){failNextRead=false;return route.fulfill({status:503,json:{error:'Fixture connection interrupted.'}});}
@@ -61,10 +64,17 @@ async function verify(width,height) {
     await page.goto(origin,{waitUntil:'domcontentloaded'});
     assert.deepEqual(await page.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id).filter((id,i,ids)=>ids.indexOf(id)!==i)),[],'each control has a unique DOM ID');
     await page.locator('#sharedGroupsStatus').filter({hasText:'Loading shared groups'}).waitFor();
+    assert.equal(await page.locator('body').getAttribute('data-mode'),'personal');
+    assert.equal(await page.locator('#modeSwitch').isVisible(),false);
+    assert.equal(await page.locator('#khataPanel').isVisible(),false);
     await page.locator('#addExpenseButton').click();
     assert.equal(uploads,0);assert.equal(await page.locator('#expenseDialog').isVisible(),false);
     await page.locator('#pageVoiceStatus').filter({hasText:'Checking your shared groups'}).waitFor();
-    list.resolve();await page.locator('#sharedGroupCards').getByRole('button',{name:'View group'}).click();
+    list.resolve();await page.locator('#sharedGroupCards').getByRole('button',{name:'View group'}).waitFor();
+    await page.locator('#typeCommand').click();await page.locator('#transcript').fill('switch to business');await page.locator('#transcriptForm button[type=submit]').click();
+    await page.locator('#pageVoiceStatus').filter({hasText:'Personal expense splitting is available'}).waitFor();
+    assert.equal(await page.locator('body').getAttribute('data-mode'),'personal');assert.equal(await page.locator('#khataPanel').isVisible(),false);assert.deepEqual(businessRequests,[]);
+    await page.locator('#sharedGroupCards').getByRole('button',{name:'View group'}).click();
     async function capture(button,transcript){
       words=transcript;await button.click();
       const stop=page.locator('#stopGroupVoice');
@@ -76,13 +86,16 @@ async function verify(width,height) {
     await page.locator('#sharedGroupDialog[open]').waitFor();
     assert.equal(await page.locator('#sharedGroupName').inputValue(),'गोआ');
     assert.match(await page.locator('#sharedExpenseNotes').textContent(),/₹500.*Choose who paid.*₹100.*Paid by you/u);
-    assert.equal(await page.locator('#confirmSharedGroup').isDisabled(),true);
+    assert.match(await page.locator('#confirmSharedGroup').textContent(),/Choose account for/);
+    await page.locator('#confirmSharedGroup').click();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'sharedUsername');
+    assert.equal(groupWrites.length,0);
     await page.locator('#closeSharedGroup').click();
     await capture(page.locator('#speakSharedDetail'),'Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।');
     await page.locator('#sharedGroupDialog[open]').waitFor();
     assert.equal(await page.locator('#sharedGroupName').inputValue(),'scaler');
     assert.match(await page.locator('#sharedExpenseNotes').textContent(),/4 friends.*3 people.*₹1000/u);
-    assert.equal(await page.locator('#confirmSharedGroup').isDisabled(),true);
+    assert.match(await page.locator('#confirmSharedGroup').textContent(),/Choose account for/);
     await page.locator('#closeSharedGroup').click();
     await capture(page.locator('#speakSharedDetail'),'ek group pondicherry naam ka jisme meine 1000 rupay khrcha kia and ye hemang priyansh shivam and piyush m divide hoga equally');
     await page.locator('#sharedGroupDialog[open]').waitFor();
@@ -187,8 +200,13 @@ async function verify(width,height) {
     await page.locator('#sharedGroupDialog[open]').waitFor();assert.equal(await page.locator('#sharedGroupName').inputValue(),'Mountain');
     await page.locator('#sharedSelectedPeople').getByText(/tester_1.*@tester_1/).waitFor();await page.locator('#sharedLookupStatus').filter({hasText:/Is @nisha the right account for Nisha/}).waitFor();
     assert.equal(writes.length,3);await page.getByRole('button',{name:'Link @nisha to Nisha',exact:true}).click();assert.equal(await page.locator('#sharedSelectedPeople > li').count(),2);assert.equal(writes.length,3);
-    assert.ok(await page.locator('#sharedGroupDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));await page.locator('#closeSharedGroup').click();assert.equal(uploads,15);assert.deepEqual(errors,[]);
-    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → reload recovery of pending line edit → one confirmed save, same-recording retry after provider failure, spoken known-account prefill and unfamiliar-account confirmation without writes, no overflow.');
+    assert.ok(await page.locator('#sharedGroupDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+    const confirmGroup=page.locator('#confirmSharedGroup');assert.equal(await confirmGroup.textContent(),'Good to go');assert.equal(await confirmGroup.isEnabled(),true);
+    await confirmGroup.click();await page.locator('#sharedGroupError').filter({hasText:/Fictional connection interrupted/}).waitFor();
+    assert.equal(groupWrites.length,1);assert.equal(await confirmGroup.isEnabled(),true);assert.equal(await confirmGroup.textContent(),'Good to go');
+    await confirmGroup.dblclick();await page.locator('#sharedGroupDialog').waitFor({state:'hidden'});
+    assert.equal(groupWrites.length,2);assert.deepEqual(groupWrites[0],groupWrites[1]);assert.equal(groupWrites[1].invitees.length,2);assert.equal(uploads,15);assert.deepEqual(errors,[]);assert.deepEqual(businessRequests,[]);
+    console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, scanned shared invoice → voice equal/unequal allocations → reload recovery of pending line edit → one confirmed save, same-recording retry after provider failure, Personal-only startup despite remembered Business mode, spoken known-account prefill and unfamiliar-account approval → Good to go → failed group save → same-request retry, no overflow.');
   }catch(error){console.error(JSON.stringify({receiptScan:await page.locator('#receiptScanStatus').textContent(),receiptWords:await page.locator('#receiptWordsStatus').textContent(),receiptError:await page.locator('#receiptError').textContent(),pageErrors:errors}));throw error;}finally{list.resolve();await context.close();}
 }
 try { for(const [width,height] of [[1440,900],[390,844]])await verify(width,height); }
