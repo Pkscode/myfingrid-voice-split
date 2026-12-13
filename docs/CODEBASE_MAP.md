@@ -1,6 +1,6 @@
 # Codebase map
 
-Updated: 13 December 2026. Source baseline: PR #56 (`edec1a2`) on `origin/main`, plus `fix/personal-ai-reliability`.
+Updated: 13 December 2026. Source baseline: PR #57 (`76c3ea5`) on `origin/main`, plus `fix/spoken-member-resolution`.
 This maps the checked-out implementation, not the configuration or verification status of the live deployment.
 
 ## Start here
@@ -160,7 +160,8 @@ This is a separate membership model from the anonymous guest ledger and Business
 | File | Responsibility |
 | --- | --- |
 | [shared-groups.js](../public/shared-groups.js) | Account group cards/inbox, exact account selection, editable create/invite/respond/revoke review, explicit Good to go, polling, failed-write recovery and account/cancellation guards. |
-| [shared-groups-client.js](../public/shared-groups-client.js) | Bounded, no-store Clerk-authorized requests; cancellation and late-account-response checks. |
+| [shared-groups-client.js](../public/shared-groups-client.js) | Bounded, no-store Clerk-authorized requests; the 20-second bound includes session-token lookup. Cancellation/account changes discard late replies. |
+| [spoken-account-options.js](../public/spoken-account-options.js) | Literal spoken username candidates and exact aliases from accepted shared memberships, deduplicated by profile ID. Unique known exact handles may prefill only after verification; new/ambiguous candidates require a choice. No fuzzy global search or invented transliteration. |
 | [shared-group-rules.js](../public/shared-group-rules.js) | Strict command shapes, exact usernames, UUIDs, group names and expected versions. Acting account IDs are not accepted from the browser. |
 | [shared-group-voice.js](../public/shared-group-voice.js) | Conservative English/Hindi/Hinglish group/invitation routing, literal/spelled handles, focused unresolved-name review and compound-expense checks. [hindi-group-draft.js](../public/hindi-group-draft.js) extracts late-spoken Hindi/Hinglish group names, invitees and supported expense drafts, retaining contradictory head counts for review. |
 | [personal-groups-endpoint.js](../lib/personal-groups-endpoint.js), [api/personal-groups.js](../api/personal-groups.js) | `/api/personal-groups`: verified Clerk actor, strict requests, safe errors and private transactional RPC calls. Wired into the local router and Vercel config. |
@@ -229,3 +230,10 @@ The unchanged independent suite is under test/fixtures/personal-audit. personal-
 - `shared-ledger-ui.js` offers **Continue with editable details** while understanding is pending. Manual edits, dismissal, account changes and hiding cancel the old request. Amount/payer/participant/share disagreements preserve the existing rows and ask for review. No model output confirms a save.
 - `voice-speech.js` and the three microphone surfaces offer **Retry this recording** only while a failed Personal recording remains in memory. Provider-wide failure, expired credentials and exhausted quota retain typing/manual entry. No automatic fan-out or raw-audio persistence is added.
 - `scripts/benchmark-groq.mjs`, `scripts/score-groq-benchmark.mjs` and `test/fixtures/groq-benchmark/cases.json` define an explicit opt-in protected-deployment comparison with frozen fictional conversations. The temporary guarded evaluation endpoint is outside this source tree and is not a product API. Results distinguish literal model accuracy, source validation, safety prechecks and controlled browser recovery; they do not measure physical microphone accuracy.
+
+
+## Spoken account resolution · 13 December 2026
+
+`shared-groups.js` starts exact account checks for spoken group members without requiring a retyped username. A known, unique exact handle is verified and added to the editable invitation review. A bare unfamiliar valid username is looked up literally and shown as **Link @username to name**, with **Use a different username**. Exact known display-name aliases may offer multiple account choices. Missing/invalid names, repeated labels, stale handles and failures remain unresolved; no person is dropped. Manual input, new words, dismissal and account changes invalidate older replies. Verified automatic lookups may be reused only in the same command’s AI rereview to avoid duplicate directory requests; manual Find always checks again.
+
+`personal-group-words.js` separates an unpunctuated “and I’ve added an expense…” clause from a new group’s members. Damaged amount text such as a suffix remains in expense evidence and requires repair. Account discovery runs after interpretation succeeds/fails, so a rejected financial proposal does not prevent resolving the group’s people. **Good to go** still sends invitations; acceptance is still required before shared access or financial allocation.
