@@ -8,6 +8,7 @@ if(url.search||url.hash||!['postgres:','postgresql:'].includes(url.protocol)||![
 const sql=async query=>(await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-At','-c',query],{maxBuffer:1_000_000})).stdout.trim();
 await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/personal_groups.sql'],{maxBuffer:1_000_000});
 await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/shared_finance.sql'],{maxBuffer:1_000_000});
+await run('psql',[connection,'-X','-v','ON_ERROR_STOP=1','-f','supabase/tests/voice_attempts.sql'],{maxBuffer:1_000_000});
 // Distinct transactions deliberately overlap. A lost response/retry must create one group and one membership.
 await sql("select id from public.profile_update('user_ConcurrentShared',null,'concurrent_shared');");
 const command=JSON.stringify({action:'create',name:'Concurrent fixture',invitees:[],requestId:'55555555-5555-4555-8555-555555555555'});

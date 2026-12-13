@@ -36,8 +36,9 @@ export const LATER = [
   ['20261212073021_shared_expense_ledger', `not ${proc('personal_ledger_request', 'public')}`],
   ['20261212073728_shared_settlements', `not ${proc('personal_settlement_request', 'public')}`],
   ['20261212090000_personal_account_overview', `not ${proc('personal_account_overview', 'public')}`],
+  ['20261213060000_personal_voice_attempts', `not ${proc('personal_voice_events', 'public')}`],
 ];
-const TESTS = ['khata_rls', 'guest_ledger_history', 'profiles', 'profile_upi', 'merchant_accounts', 'merchant_staff', 'personal_groups', 'shared_finance'];
+const TESTS = ['khata_rls', 'guest_ledger_history', 'profiles', 'profile_upi', 'merchant_accounts', 'merchant_staff', 'personal_groups', 'shared_finance', 'voice_attempts'];
 
 // Each migration body runs through execute only when its missing condition holds, and is listed in a temp table.
 const guarded = (list, table, tag) => list.map(([name, missing], index) => {
@@ -68,7 +69,7 @@ select coalesce(string_agg(migration, ', ' order by step), 'Nothing: every earli
 from pg_temp.catch_up_applied;
 `;
 
-  const apply = `-- Voice Split: apply the account migrations (10–12 December 2026) (PRs #23, #25, #26, #31, #33), in order, as one transaction.
+  const apply = `-- Voice Split: apply the account migrations (10–13 December 2026) (PRs #23, #25, #26, #31, #33), in order, as one transaction.
 -- Each one runs only if what it creates is missing, so running this file again changes nothing. The bodies are the
 -- files in supabase/migrations, unchanged. If anything fails, nothing is applied.
 -- How: Supabase dashboard, SQL Editor, New query, paste this whole file, Run. Run 0-catch-up-migrations.sql first.
@@ -99,7 +100,7 @@ select coalesce(string_agg(migration, ', ' order by step), 'Nothing to do: all a
 from pg_temp.migrations_applied;
 `;
 
-  const check = `-- Voice Split: SQL checks for the server khata and the account migrations (10–12 December 2026). Run after 1-apply-migrations.sql.
+  const check = `-- Voice Split: SQL checks for the server khata and the account migrations (10–13 December 2026). Run after 1-apply-migrations.sql.
 -- Each check uses fictional data and rolls back, so this changes nothing. Success: it finishes without an error.
 -- An error names what failed; stop there and share the message.
 ${TESTS.map((name) => `${rule}\n-- supabase/tests/${name}.sql\n${rule}\n${read(`supabase/tests/${name}.sql`)}`).join('\n\n')}

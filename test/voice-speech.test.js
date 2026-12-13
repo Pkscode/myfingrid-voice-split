@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createVoiceSpeech } from '../public/voice-speech.js';
 const settle = async () => { for(let i=0;i<15;i++)await new Promise(resolve=>setImmediate(resolve)); };
-function fixture({type='audio/webm;codecs=opus',enabled=true,permission,post,check,consent=()=>true}={}){
+function fixture({type='audio/webm;codecs=opus',enabled=true,permission,post,check,consent=()=>true,onText,onDiagnostic,traceHeaders}={}){
   const states=[],texts=[],errors=[],calls=[],recorders=[],timers=new Map();let id=0,stopped=0,streams=0;
   const track={stop(){stopped++;},onended:null};const stream={getTracks:()=>[track]};
   class Recorder{
@@ -12,7 +12,7 @@ function fixture({type='audio/webm;codecs=opus',enabled=true,permission,post,che
     stop(){this.state='inactive';this.ondataavailable?.({data:new Blob(['fictional audio'])});this.onstop?.();}
   }
   const host={MediaRecorder:Recorder,navigator:{mediaDevices:{getUserMedia:async()=>{streams++;return permission?permission():stream;}}},btoa:value=>Buffer.from(value,'binary').toString('base64'),setTimeout(fn,ms){timers.set(++id,{fn,ms});return id;},clearTimeout(key){timers.delete(key);}};
-  const voice=createVoiceSpeech(host,{onText:(...args)=>texts.push(args),onState:state=>states.push(state),onError:error=>errors.push(error)},{consent,getToken:async()=> 'guest.token',fetcher:async(url,options={})=>{calls.push({url,options});return options.method==='POST'?post?post(options):Response.json({text:'Piyush paid 500 for repair split between Piyush and Shivam'}):check?check():Response.json({enabled});}});
+  const voice=createVoiceSpeech(host,{onText:(...args)=>{texts.push(args);onText?.(...args);},onState:state=>states.push(state),onError:error=>errors.push(error)},{consent,onDiagnostic,traceHeaders,getToken:async()=> 'guest.token',fetcher:async(url,options={})=>{calls.push({url,options});return options.method==='POST'?post?post(options):Response.json({text:'Piyush paid 500 for repair split between Piyush and Shivam'}):check?check():Response.json({enabled});}});
   return {voice,states,texts,errors,calls,recorders,timers,track,stream,get stopped(){return stopped;},get streams(){return streams;}};
 }
 for(const type of ['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'])test('record once, stop microphone, transcribe and pass uncertain words to review: '+type,async()=>{
@@ -61,4 +61,16 @@ test('a failed discovery can recover on a later explicit recording without resen
   await f.voice.start();assert.equal(f.recorders.length,1);
   assert.equal(f.calls.filter(c=>c.options.method==='POST').length,0);
   f.voice.finish();await settle();assert.equal(f.texts.length,1);
+});
+
+test('a review delivery exception after successful transcription surfaces instead of disappearing',async()=>{
+  const events=[],f=fixture({onText:()=>{throw Error('review failed');},onDiagnostic:(stage,data)=>events.push({stage,...data})});
+  await f.voice.start();f.voice.finish();await settle();
+  assert.equal(f.texts.length,1);assert.match(f.errors[0],/words were transcribed.*review could not open/);
+  assert.equal(events.find(e=>e.stage==='review_delivery_failed').transcript,f.texts[0][0]);
+  assert.equal(f.stopped,1);assert.equal(f.timers.size,0);
+});
+test('failed optional diagnostic callbacks and trace-token lookup do not prevent transcription',async()=>{
+  const f=fixture({onDiagnostic:()=>{throw Error('diagnostics offline');},traceHeaders:async()=>{throw Error('token unavailable');}});
+  await f.voice.start();f.voice.finish();await settle();assert.equal(f.texts.length,1);assert.equal(f.errors.length,0);
 });

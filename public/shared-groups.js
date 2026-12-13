@@ -7,10 +7,10 @@ import {addressedGroups} from './shared-expense-voice.js';
 import {sharedVoiceCommand} from './shared-group-voice.js';
 const personLabel=person=>`${person.displayName||'Member'} · @${person.handle}`;
 // Account groups never enter the device/anonymous ledger or its persona selection.
-export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher=fetch,uuid=()=>crypto.randomUUID(),every=setInterval,stopEvery=clearInterval,startVoice,allowUnqualified=()=>false,storage}){
-  const $=id=>doc.getElementById(id),client=createSharedGroupsClient({getAccount,getProfile,fetcher});
+export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher=fetch,uuid=()=>crypto.randomUUID(),every=setInterval,stopEvery=clearInterval,startVoice,allowUnqualified=()=>false,storage,trace=()=>{}}){
+  const $=id=>doc.getElementById(id),client=createSharedGroupsClient({getAccount,getProfile,fetcher,trace});
   let listed=false,owner=null,epoch=0,data={groups:[],invitations:[]},refreshing=null,draft=null,lookupTurn=0,voiceTurn=0,detailId=null,timer=null;
-  const ledger=startVoice?createSharedLedger({doc,client,getProfile,groups:()=>data.groups,openDialog,uuid,startVoice,storage,onSaved:refresh,onInvite:(id,name)=>{openInvite(id);draft.spokenPeople=[name];draft.needsPeople=true;paintPeople();}}):null;
+  const ledger=startVoice?createSharedLedger({doc,client,getProfile,groups:()=>data.groups,openDialog,uuid,startVoice,storage,onSaved:refresh,trace,onInvite:(id,name)=>{openInvite(id);draft.spokenPeople=[name];draft.needsPeople=true;paintPeople();}}):null;
   function node(tag,text,css){const el=doc.createElement(tag);el.textContent=text;if(css)el.className=css;return el;}
   function button(text,action,css='button'){const el=node('button',text,css);el.type='button';el.onclick=action;return el;}
   const ready=()=>Boolean(getAccount()?.signedIn&&getProfile()?.id&&getProfile()?.handle);
@@ -255,6 +255,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       $('sharedGroupDialog').close();unavailable();return false;
     }
     const parsed=sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId});if(!parsed)return false;
+    trace('group_review',{transcript:text,kind:parsed.kind,rows:{name:parsed.name,people:parsed.spokenPeople||parsed.handles,issue:parsed.issue,blocked:parsed.blocked}});
     if(parsed.kind==='respond'&&parsed.inviteId){openResponse(data.invitations.find(i=>i.id===parsed.inviteId),parsed.decision);}
     else reset(parsed.kind==='respond'?'invite':parsed.kind);
     const review=draft;review.spokenPeople=parsed.spokenPeople;review.expenseNotes=parsed.expenseNotes;review.date=today();review.wordsRepresentation=sharedWords(text);review.blocked=Boolean(parsed.blocked);review.needsPeople=Boolean(parsed.needsPeople);review.unresolved=new Set(parsed.handles);paintPeople();$('sharedVoiceDetails').hidden=false;$('sharedVoiceWords').value=review.wordsRepresentation.shown;
@@ -292,6 +293,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
   function offerVoice(text,originGroupId=null,notice=''){
     if(!ready())return false;
     const command=sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId});
+    trace('routing',{transcript:text,kind:command?.kind||'finance',groupId:originGroupId||''});
     const exactInvitation=command?.kind==='invite'&&command.handles.length&&/^(?:please )?(?:invite|add|include)\b/iu.test(text.trim());
     if(command?.kind!=='create'&&!exactInvitation&&ledger?.route(text,originGroupId,originGroupId?false:allowUnqualified(text),notice))return true;
     if(!command && !originGroupId && allowUnqualified(text) && text.trim()){
