@@ -649,3 +649,6 @@ body[data-shop-role="staff"] #payeeForm, body[data-shop-role="staff"] #gstForm, 
 #sharedLedgerBody .ledger-summary :is(p,strong) { margin:0; }
 #sharedLedgerBody fieldset[aria-invalid="true"] { border-color:#926822; }
 #sharedLedgerBody textarea { width:100%; min-height:6rem; }
+
+/* Frozen Business screens stay unavailable, including remembered mode and dialog styles. */
+[data-paused-business] { display: none !important; }
