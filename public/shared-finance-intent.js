@@ -1,3 +1,4 @@
+import {personalPaymentParts} from './personal-payment-words.js';
 import {hindiCabNarrative,hindiExpenseNotes} from './hindi-group-draft.js';
 import {parseMoney} from './numbers.js';
 
@@ -20,13 +21,16 @@ function paymentToPerson(text) {
 // An allocation clause can say "owes" inside a new expense. Classify the whole request first.
 export function sharedFinanceIntent(words) {
   const text = words.normalize('NFKC').trim();
-  const balance = /\b(?:balances?|owe[sd]?|outstanding|hisaab|hisab|bakaaya|bakaya)\b|बकाया|हिसाब/iu.test(text);
+  const {sent}=personalPaymentParts(text);
+  if(/\b(?:do not|don['’]?t|suppose|assuming|imagine|hypothetically|perhaps|maybe|shayad|maan lo|man lo)\b|मान लो|शायद|कल्पना/iu.test(text))return 'info';
+  const balance = /\b(?:balances?|owe[sd]?|outstanding|hisaab|hisab|bakaaya|bakaya)\b|बकाया|हिसाब|\bkitn[ae]\b.*\bdena\b|कितन[ेा].*देने/iu.test(text);
   const question = /[?？]|^(?:how|who|what|why|when|can|did|could|is|are|kya|kaise|kitna|kisne)\b|क्या|कैसे|कितना|किसने|\bkya\s*$/iu.test(text);
   if (question) return balance && !/\bhow (?:do|can) I (?:add|record|split)\b/iu.test(text) ? 'ledger' : 'info';
-  if (/\b(?:did not|have not|never|didn['’]t|haven['’]t|nahi[n]?)\s+(?:pay|receive|send|paid|received|diye|diya)\b|(?:नहीं|नही)\s*(?:दिए|दिया|मिले)|\b(?:if|would|might|never)\b|अगर/iu.test(text)) return 'info';
+  if (/\b(?:did not|have not|never|didn['’]t|haven['’]t|nahi[n]?)\s+(?:pay|receive|send|paid|received|diye|diya)\b|(?:नहीं|नही)\s*(?:दिए|दिया|मिले)|\b(?:if|agar|would|might|never)\b|अगर/iu.test(text)) return 'info';
   if (/\b(?:repaid|repay(?:ment)?|pay back|paid back|settle(?:d|ment)?|reimburse(?:d|ment)?)\b|चुकाना|निपटाना/iu.test(text)) return 'settle';
   const cab=hindiCabNarrative(text);
   if(cab&&hindiExpenseNotes(cab.tail,cab.names))return 'expense';
+  if(sent)return sent[3]?'settle':'ambiguous-payment';
   if (paymentToPerson(text)) return 'ambiguous-payment';
   if (/^(?:change|remove|actually|correct|undo)\b/iu.test(text)) return 'info';
   const bill = /\b(?:paid|spent|expenses?|split|kharch\w*|diye|diya|maine|bharwaya|baant\w*|baat\w*)\b|खर्च|मैंने|दिए|दिये|बाँट|बांट/iu.test(text);

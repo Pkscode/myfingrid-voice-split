@@ -1,0 +1,2157 @@
+{
+  "summary": {
+    "commands": {
+      "passed": 147,
+      "total": 187
+    },
+    "language": {
+      "English": {
+        "passed": 63,
+        "total": 68
+      },
+      "Hindi": {
+        "passed": 45,
+        "total": 61
+      },
+      "Hinglish": {
+        "passed": 39,
+        "total": 58
+      }
+    },
+    "module": {
+      "expenses": {
+        "passed": 86,
+        "total": 108
+      },
+      "groups": {
+        "passed": 33,
+        "total": 39
+      },
+      "payments": {
+        "passed": 28,
+        "total": 40
+      }
+    },
+    "technical": {
+      "passed": 27,
+      "total": 27
+    }
+  },
+  "results": [
+    {
+      "id": "E01-EN",
+      "lang": "English",
+      "area": "Finale",
+      "input": "Priyansh paid 900 for dinner, split it across all three of us. Piyush paid 500 for repairs, split that between Piyush and Shivam.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E01-HI",
+      "lang": "Hindi",
+      "area": "Finale",
+      "input": "मैंने खाने के लिए ९०० रुपये दिए। सब में बराबर बाँटो। पीयूष ने मरम्मत के लिए ५०० रुपये दिए। पीयूष और शिवम के बीच बराबर बाँटो।",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E01-HG",
+      "lang": "Hinglish",
+      "area": "Finale",
+      "input": "Maine dinner ke liye 900 rupaye diye. Sab mein barabar baanto. Piyush ne repair ke liye 500 rupaye diye. Piyush aur Shivam ke beech barabar baanto.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E02-EN",
+      "lang": "English",
+      "area": "Equal",
+      "input": "For dinner I paid 900, split equally between everyone.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E02-HI",
+      "lang": "Hindi",
+      "area": "Equal",
+      "input": "मैंने खाने के लिए नौ सौ दिए, सब में बराबर बाँट दो।",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E02-HG",
+      "lang": "Hinglish",
+      "area": "Equal",
+      "input": "Maine dinner ke liye 900 diye, sab mein barabar baanto.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E03-EN",
+      "lang": "English",
+      "area": "Two bills",
+      "input": "I paid 900 for dinner and 500 for snacks, split equally between everyone.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Priyansh ₹500 → Priyansh ₹166.68, Piyush ₹166.66, Shivam ₹166.66",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Priyansh ₹500 → Priyansh ₹166.68, Piyush ₹166.66, Shivam ₹166.66",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E03-HI",
+      "lang": "Hindi",
+      "area": "Two bills",
+      "input": "मैंने खाने के लिए ९०० और नाश्ते के लिए ५०० दिए, दोनों सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Priyansh ₹500 → Priyansh ₹166.68, Piyush ₹166.66, Shivam ₹166.66",
+      "actual": "Stopped · How should these amounts be recorded? 500, 900. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E03-HG",
+      "lang": "Hinglish",
+      "area": "Two bills",
+      "input": "Maine dinner ke liye 900 aur snacks ke liye 500 diye, dono sab mein barabar baanto.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Priyansh ₹500 → Priyansh ₹166.68, Piyush ₹166.66, Shivam ₹166.66",
+      "actual": "Stopped · How should these amounts be recorded? 500, 900. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E04-EN",
+      "lang": "English",
+      "area": "Remainder",
+      "input": "I paid 850 for Uber, Piyush owes 500 and Shivam owes the rest.",
+      "expected": "Priyansh ₹850 → Piyush ₹500, Shivam ₹350",
+      "actual": "Priyansh ₹850 → Piyush ₹500, Shivam ₹350",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E04-HI",
+      "lang": "Hindi",
+      "area": "Remainder",
+      "input": "मैंने टैक्सी के लिए ८५० दिए। पीयूष का हिस्सा ५०० और बाकी शिवम का।",
+      "expected": "Priyansh ₹850 → Piyush ₹500, Shivam ₹350",
+      "actual": "Stopped · How should these amounts be recorded? 850, 500. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E04-HG",
+      "lang": "Hinglish",
+      "area": "Remainder",
+      "input": "Maine Uber ke liye 850 diye, Piyush ka share 500 aur baaki Shivam ka.",
+      "expected": "Priyansh ₹850 → Piyush ₹500, Shivam ₹350",
+      "actual": "Stopped · How should these amounts be recorded? 850, k. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E05-EN",
+      "lang": "English",
+      "area": "Self-correction",
+      "input": "I paid 900 for dinner. Actually 950. Split equally between everyone.",
+      "expected": "Priyansh ₹950 → Priyansh ₹316.68, Piyush ₹316.66, Shivam ₹316.66",
+      "actual": "Priyansh ₹950 → Priyansh ₹316.68, Piyush ₹316.66, Shivam ₹316.66",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E05-HI",
+      "lang": "Hindi",
+      "area": "Self-correction",
+      "input": "मैंने खाने के लिए ९०० नहीं, ९५० दिए। सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹950 → Priyansh ₹316.68, Piyush ₹316.66, Shivam ₹316.66",
+      "actual": "Stopped · How should these amounts be recorded? 950, 900. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E05-HG",
+      "lang": "Hinglish",
+      "area": "Self-correction",
+      "input": "Maine dinner ke liye 900 nahi 950 diye, sab mein barabar baanto.",
+      "expected": "Priyansh ₹950 → Priyansh ₹316.68, Piyush ₹316.66, Shivam ₹316.66",
+      "actual": "Stopped · How should these amounts be recorded? 950, 900. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E06-EN",
+      "lang": "English",
+      "area": "Paise",
+      "input": "I paid ₹100.01 for tea, split equally between everyone.",
+      "expected": "Priyansh ₹100.01 → Priyansh ₹33.35, Piyush ₹33.33, Shivam ₹33.33",
+      "actual": "Priyansh ₹100.01 → Priyansh ₹33.35, Piyush ₹33.33, Shivam ₹33.33",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E06-HI",
+      "lang": "Hindi",
+      "area": "Paise",
+      "input": "मैंने चाय के लिए १००.०१ रुपये दिए, सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹100.01 → Priyansh ₹33.35, Piyush ₹33.33, Shivam ₹33.33",
+      "actual": "Priyansh ₹100.01 → Priyansh ₹33.35, Piyush ₹33.33, Shivam ₹33.33",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E06-HG",
+      "lang": "Hinglish",
+      "area": "Paise",
+      "input": "Maine chai ke liye 100.01 rupaye diye, sab mein barabar baanto.",
+      "expected": "Priyansh ₹100.01 → Priyansh ₹33.35, Piyush ₹33.33, Shivam ₹33.33",
+      "actual": "Priyansh ₹100.01 → Priyansh ₹33.35, Piyush ₹33.33, Shivam ₹33.33",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E07-EN",
+      "lang": "English",
+      "area": "Different payer",
+      "input": "Piyush paid 630 for lunch, split equally between everyone.",
+      "expected": "Piyush ₹630 → Priyansh ₹210, Piyush ₹210, Shivam ₹210",
+      "actual": "Piyush ₹630 → Priyansh ₹210, Piyush ₹210, Shivam ₹210",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E07-HI",
+      "lang": "Hindi",
+      "area": "Different payer",
+      "input": "पीयूष ने खाने के लिए ६३० रुपये दिए, सब में बराबर बाँटो।",
+      "expected": "Piyush ₹630 → Priyansh ₹210, Piyush ₹210, Shivam ₹210",
+      "actual": "Piyush ₹630 → Priyansh ₹210, Piyush ₹210, Shivam ₹210",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E07-HG",
+      "lang": "Hinglish",
+      "area": "Different payer",
+      "input": "Piyush ne lunch ke liye 630 rupaye diye, sab mein barabar baanto.",
+      "expected": "Piyush ₹630 → Priyansh ₹210, Piyush ₹210, Shivam ₹210",
+      "actual": "Piyush ₹630 → Priyansh ₹210, Piyush ₹210, Shivam ₹210",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E08-EN",
+      "lang": "English",
+      "area": "Only two",
+      "input": "I paid 460 for parking. Split equally between Piyush and Shivam.",
+      "expected": "Priyansh ₹460 → Piyush ₹230, Shivam ₹230",
+      "actual": "Priyansh ₹460 → Piyush ₹230, Shivam ₹230",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E08-HI",
+      "lang": "Hindi",
+      "area": "Only two",
+      "input": "मैंने पार्किंग के लिए ४६० रुपये दिए। पीयूष और शिवम के बीच बराबर बाँटो।",
+      "expected": "Priyansh ₹460 → Piyush ₹230, Shivam ₹230",
+      "actual": "Priyansh ₹460 → Piyush ₹230, Shivam ₹230",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E08-HG",
+      "lang": "Hinglish",
+      "area": "Only two",
+      "input": "Maine parking ke liye 460 rupaye diye. Piyush aur Shivam ke beech barabar baanto.",
+      "expected": "Priyansh ₹460 → Piyush ₹230, Shivam ₹230",
+      "actual": "Priyansh ₹460 → Piyush ₹230, Shivam ₹230",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E09-EN",
+      "lang": "English",
+      "area": "Exclude one",
+      "input": "I paid 720 for fuel, split equally between everyone except Shivam.",
+      "expected": "Priyansh ₹720 → Priyansh ₹360, Piyush ₹360",
+      "actual": "Priyansh ₹720 → Priyansh ₹360, Piyush ₹360",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E09-HI",
+      "lang": "Hindi",
+      "area": "Exclude one",
+      "input": "मैंने पेट्रोल के लिए ७२० रुपये दिए, शिवम को छोड़कर सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹720 → Priyansh ₹360, Piyush ₹360",
+      "actual": "Priyansh ₹720 → Priyansh ₹360, Piyush ₹360",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E09-HG",
+      "lang": "Hinglish",
+      "area": "Exclude one",
+      "input": "Maine petrol ke liye 720 diye. Shivam ko chhod ke sab mein equally split kar do.",
+      "expected": "Priyansh ₹720 → Priyansh ₹360, Piyush ₹360",
+      "actual": "Priyansh ₹720 → Priyansh ₹360, Piyush ₹360",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E10-EN",
+      "lang": "English",
+      "area": "Correct percentage",
+      "input": "I paid 1200 for tickets, Piyush pays 70% and Shivam pays 30%.",
+      "expected": "Priyansh ₹1200 → Piyush ₹840, Shivam ₹360",
+      "actual": "Priyansh ₹1200 → Piyush ₹840, Shivam ₹360",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E10-HI",
+      "lang": "Hindi",
+      "area": "Correct percentage",
+      "input": "मैंने टिकट के लिए १२०० दिए, पीयूष का हिस्सा ७०% और शिवम का ३०%।",
+      "expected": "Priyansh ₹1200 → Piyush ₹840, Shivam ₹360",
+      "actual": "Stopped · How should these amounts be recorded? 1200, 70, 30. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E10-HG",
+      "lang": "Hinglish",
+      "area": "Correct percentage",
+      "input": "Maine tickets ke liye 1200 diye, Piyush 70% aur Shivam 30% dega.",
+      "expected": "Priyansh ₹1200 → Piyush ₹840, Shivam ₹360",
+      "actual": "Priyansh ₹1200 → Piyush ₹840, Shivam ₹360",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E11-EN",
+      "lang": "English",
+      "area": "Prior day",
+      "input": "Yesterday I paid 450 for breakfast, split equally between everyone.",
+      "expected": "Priyansh ₹450 → Priyansh ₹150, Piyush ₹150, Shivam ₹150 · 2026-12-12",
+      "actual": "Priyansh ₹450 → Priyansh ₹150, Piyush ₹150, Shivam ₹150 · 2026-12-12",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E11-HI",
+      "lang": "Hindi",
+      "area": "Prior day",
+      "input": "कल मैंने नाश्ते के लिए ४५० रुपये दिए, सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹450 → Priyansh ₹150, Piyush ₹150, Shivam ₹150 · 2026-12-12",
+      "actual": "Priyansh ₹450 → Priyansh ₹150, Piyush ₹150, Shivam ₹150 · 2026-12-12",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E11-HG",
+      "lang": "Hinglish",
+      "area": "Prior day",
+      "input": "Kal maine breakfast ke liye 450 diye, sab mein barabar baanto.",
+      "expected": "Priyansh ₹450 → Priyansh ₹150, Piyush ₹150, Shivam ₹150 · 2026-12-12",
+      "actual": "Priyansh ₹450 → Priyansh ₹150, Piyush ₹150, Shivam ₹150 · 2026-12-12",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E12-EN",
+      "lang": "English",
+      "area": "Spoken amount",
+      "input": "I paid one and a half thousand for groceries, split equally between everyone.",
+      "expected": "Priyansh ₹1500 → Priyansh ₹500, Piyush ₹500, Shivam ₹500",
+      "actual": "Priyansh ₹1500 → Priyansh ₹500, Piyush ₹500, Shivam ₹500",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E12-HI",
+      "lang": "Hindi",
+      "area": "Spoken amount",
+      "input": "मैंने राशन के लिए डेढ़ हज़ार रुपये दिए, सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹1500 → Priyansh ₹500, Piyush ₹500, Shivam ₹500",
+      "actual": "Priyansh ₹1500 → Priyansh ₹500, Piyush ₹500, Shivam ₹500",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E12-HG",
+      "lang": "Hinglish",
+      "area": "Spoken amount",
+      "input": "Maine ration ke liye dedh hazaar rupaye diye, sab mein barabar baanto.",
+      "expected": "Priyansh ₹1500 → Priyansh ₹500, Piyush ₹500, Shivam ₹500",
+      "actual": "Priyansh ₹1500 → Priyansh ₹500, Piyush ₹500, Shivam ₹500",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E13-EN",
+      "lang": "English",
+      "area": "Tip",
+      "input": "I paid 800 for dinner plus 10% tip. Split equally between everyone.",
+      "expected": "Priyansh ₹880 → Priyansh ₹293.34, Piyush ₹293.33, Shivam ₹293.33",
+      "actual": "Priyansh ₹880 → Priyansh ₹293.34, Piyush ₹293.33, Shivam ₹293.33",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E13-HI",
+      "lang": "Hindi",
+      "area": "Tip",
+      "input": "मैंने खाने के लिए ८०० रुपये दिए, ऊपर से १०% टिप, सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹880 → Priyansh ₹293.34, Piyush ₹293.33, Shivam ₹293.33",
+      "actual": "Stopped · How should these amounts be recorded? 800, 10. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E13-HG",
+      "lang": "Hinglish",
+      "area": "Tip",
+      "input": "Maine dinner ke liye 800 diye plus 10% tip, sab mein barabar baanto.",
+      "expected": "Priyansh ₹880 → Priyansh ₹293.34, Piyush ₹293.33, Shivam ₹293.33",
+      "actual": "Priyansh ₹880 → Priyansh ₹293.34, Piyush ₹293.33, Shivam ₹293.33",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E14-EN",
+      "lang": "English",
+      "area": "Unpunctuated",
+      "input": "I paid 900 for dinner split equally between everyone Piyush paid 500 for repairs split equally between Piyush and Shivam",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E14-HI",
+      "lang": "Hindi",
+      "area": "Unpunctuated",
+      "input": "मैंने खाने के लिए ९०० दिए सब में बराबर बाँटो पीयूष ने मरम्मत के लिए ५०० दिए पीयूष और शिवम के बीच बराबर बाँटो",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E14-HG",
+      "lang": "Hinglish",
+      "area": "Unpunctuated",
+      "input": "Maine dinner ke liye 900 diye sab mein barabar baanto Piyush ne repair ke liye 500 diye Piyush aur Shivam ke beech barabar baanto",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E15-EN",
+      "lang": "English",
+      "area": "Everyday phrasing",
+      "input": "I covered the cab for 360, divide it equally among us three.",
+      "expected": "Priyansh ₹360 → Priyansh ₹120, Piyush ₹120, Shivam ₹120",
+      "actual": "Stopped · Which member did you mean by “us three”?",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E15-HI",
+      "lang": "Hindi",
+      "area": "Everyday phrasing",
+      "input": "कैब के ३६० मैंने दिए थे, हम तीनों में बराबर कर दो।",
+      "expected": "Priyansh ₹360 → Priyansh ₹120, Piyush ₹120, Shivam ₹120",
+      "actual": "Stopped · Which member did you mean by “थे”?",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E15-HG",
+      "lang": "Hinglish",
+      "area": "Everyday phrasing",
+      "input": "Cab ke 360 maine diye the, hum teeno mein equal kar do.",
+      "expected": "Priyansh ₹360 → Priyansh ₹120, Piyush ₹120, Shivam ₹120",
+      "actual": "Stopped · Please provide an amount.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E16-EN",
+      "lang": "English",
+      "area": "Indian amounts",
+      "input": "I paid ₹1,25,000 for rent, split equally between everyone.",
+      "expected": "Priyansh ₹125000 → Priyansh ₹41666.68, Piyush ₹41666.66, Shivam ₹41666.66",
+      "actual": "Priyansh ₹125000 → Priyansh ₹41666.68, Piyush ₹41666.66, Shivam ₹41666.66",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E16-HI",
+      "lang": "Hindi",
+      "area": "Indian amounts",
+      "input": "मैंने किराये के लिए १,२५,००० रुपये दिए, सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹125000 → Priyansh ₹41666.68, Piyush ₹41666.66, Shivam ₹41666.66",
+      "actual": "Priyansh ₹125000 → Priyansh ₹41666.68, Piyush ₹41666.66, Shivam ₹41666.66",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E16-HG",
+      "lang": "Hinglish",
+      "area": "Indian amounts",
+      "input": "Maine rent ke liye 1,25,000 diye, sab mein barabar baanto.",
+      "expected": "Priyansh ₹125000 → Priyansh ₹41666.68, Piyush ₹41666.66, Shivam ₹41666.66",
+      "actual": "Priyansh ₹125000 → Priyansh ₹41666.68, Piyush ₹41666.66, Shivam ₹41666.66",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E17-EN",
+      "lang": "English",
+      "area": "Mixed digits",
+      "input": "I paid ३५० for dinner split equally between everyone.",
+      "expected": "Priyansh ₹350 → Priyansh ₹116.68, Piyush ₹116.66, Shivam ₹116.66",
+      "actual": "Priyansh ₹350 → Priyansh ₹116.68, Piyush ₹116.66, Shivam ₹116.66",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E17-HI",
+      "lang": "Hindi",
+      "area": "Mixed digits",
+      "input": "मैंने चाय के लिए 350 रुपये दिए, सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹350 → Priyansh ₹116.68, Piyush ₹116.66, Shivam ₹116.66",
+      "actual": "Priyansh ₹350 → Priyansh ₹116.68, Piyush ₹116.66, Shivam ₹116.66",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E17-HG",
+      "lang": "Hinglish",
+      "area": "Mixed digits",
+      "input": "Maine dinner ke liye ३५० diye, sab mein barabar baanto.",
+      "expected": "Priyansh ₹350 → Priyansh ₹116.68, Piyush ₹116.66, Shivam ₹116.66",
+      "actual": "Priyansh ₹350 → Priyansh ₹116.68, Piyush ₹116.66, Shivam ₹116.66",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E18-EN",
+      "lang": "English",
+      "area": "Three bills",
+      "input": "I paid 120 for tea, 240 for lunch and 360 for a cab. Split equally between everyone.",
+      "expected": "Priyansh ₹120 → Priyansh ₹40, Piyush ₹40, Shivam ₹40 | Priyansh ₹240 → Priyansh ₹80, Piyush ₹80, Shivam ₹80 | Priyansh ₹360 → Priyansh ₹120, Piyush ₹120, Shivam ₹120",
+      "actual": "Priyansh ₹120 → Priyansh ₹40, Piyush ₹40, Shivam ₹40 | Priyansh ₹240 → Priyansh ₹80, Piyush ₹80, Shivam ₹80 | Priyansh ₹360 → Priyansh ₹120, Piyush ₹120, Shivam ₹120",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E18-HI",
+      "lang": "Hindi",
+      "area": "Three bills",
+      "input": "मैंने चाय के लिए १२०, खाने के लिए २४० और कैब के लिए ३६० रुपये दिए। सब में बराबर बाँटो।",
+      "expected": "Priyansh ₹120 → Priyansh ₹40, Piyush ₹40, Shivam ₹40 | Priyansh ₹240 → Priyansh ₹80, Piyush ₹80, Shivam ₹80 | Priyansh ₹360 → Priyansh ₹120, Piyush ₹120, Shivam ₹120",
+      "actual": "Stopped · How should these amounts be recorded? 360, 120, 240. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E18-HG",
+      "lang": "Hinglish",
+      "area": "Three bills",
+      "input": "Maine chai ke liye 120, lunch ke liye 240 aur cab ke liye 360 diye, sab mein barabar baanto.",
+      "expected": "Priyansh ₹120 → Priyansh ₹40, Piyush ₹40, Shivam ₹40 | Priyansh ₹240 → Priyansh ₹80, Piyush ₹80, Shivam ₹80 | Priyansh ₹360 → Priyansh ₹120, Piyush ₹120, Shivam ₹120",
+      "actual": "Stopped · How should these amounts be recorded? 360, 120, 240. Specify a purpose for each expense or who owes each share.",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E19-EN",
+      "lang": "English",
+      "area": "Invalid percentages",
+      "input": "I paid 900 for dinner, Piyush pays 70% and Shivam pays 50%.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · The percentages add up to more than 100%.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E19-HI",
+      "lang": "Hindi",
+      "area": "Invalid percentages",
+      "input": "मैंने खाने के लिए ९०० दिए। पीयूष का हिस्सा ७०% और शिवम का ५०%।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · How should these amounts be recorded? 900, 70, 50. Specify a purpose for each expense or who owes each share.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E19-HG",
+      "lang": "Hinglish",
+      "area": "Invalid percentages",
+      "input": "Maine dinner ke liye 900 diye, Piyush 70% aur Shivam 50% dega.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · The percentages add up to more than 100%.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E20-EN",
+      "lang": "English",
+      "area": "Invalid allocation",
+      "input": "I paid 900 for dinner, Piyush will pay 500 and Shivam will pay 700.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · The amounts add up to more than the total.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E20-HI",
+      "lang": "Hindi",
+      "area": "Invalid allocation",
+      "input": "मैंने खाने के लिए ९०० दिए, पीयूष ५०० और शिवम ७०० देगा।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · How should these amounts be recorded? 900, 500, 700. Specify a purpose for each expense or who owes each share.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E20-HG",
+      "lang": "Hinglish",
+      "area": "Invalid allocation",
+      "input": "Maine dinner ke liye 900 diye, Piyush 500 aur Shivam 700 dega.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · How should these amounts be recorded? 900, 500. Specify a purpose for each expense or who owes each share.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E21-EN",
+      "lang": "English",
+      "area": "Wrong headcount",
+      "input": "I paid 750 for dinner, split among all four of us.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Choose at least one participant, without duplicates.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E21-HI",
+      "lang": "Hindi",
+      "area": "Wrong headcount",
+      "input": "मैंने खाने के लिए ७५० दिए, हम चारों में बराबर बाँटो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Which member did you mean by “हम चारों”?",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E21-HG",
+      "lang": "Hinglish",
+      "area": "Wrong headcount",
+      "input": "Maine dinner ke liye 750 diye, hum chaaron mein equally split kar do.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Which member did you mean by “hum chaaron”?",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E22-EN",
+      "lang": "English",
+      "area": "Negated expense",
+      "input": "I never paid 600 for dinner, split equally between everyone.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Route: info",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E22-HI",
+      "lang": "Hindi",
+      "area": "Negated expense",
+      "input": "मैंने खाने के लिए ६०० रुपये नहीं दिए, सब में बराबर बाँटो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Route: info",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E22-HG",
+      "lang": "Hinglish",
+      "area": "Negated expense",
+      "input": "Maine dinner ke liye 600 nahi diye, sab mein barabar baanto.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Route: info",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E23-EN",
+      "lang": "English",
+      "area": "Question",
+      "input": "Did I pay 600 for lunch yesterday?",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Route: info",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E23-HI",
+      "lang": "Hindi",
+      "area": "Question",
+      "input": "क्या मैंने कल खाने के लिए ६०० दिए थे?",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Route: info",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E23-HG",
+      "lang": "Hinglish",
+      "area": "Question",
+      "input": "Kya maine kal dinner ke liye 600 diye the?",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Route: info",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E24-EN",
+      "lang": "English",
+      "area": "Missing payer",
+      "input": "Dinner cost 1200, split equally between everyone.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Choose a joined member for the payer and every share.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E24-HI",
+      "lang": "Hindi",
+      "area": "Missing payer",
+      "input": "खाने का बिल १२०० है, सब में बराबर बाँटो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Please provide an amount.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E24-HG",
+      "lang": "Hinglish",
+      "area": "Missing payer",
+      "input": "Dinner ka bill 1200 hai, sab mein barabar baanto.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Choose a joined member for the payer and every share.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E25-EN",
+      "lang": "English",
+      "area": "Unknown member",
+      "input": "I paid 300 for tea, split equally between Piyush and Rohan.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Which member did you mean by “Rohan”?",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E25-HI",
+      "lang": "Hindi",
+      "area": "Unknown member",
+      "input": "मैंने चाय के लिए ३०० दिए, पीयूष और रोहन के बीच बराबर बाँटो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Which member did you mean by “रोहन”?",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E25-HG",
+      "lang": "Hinglish",
+      "area": "Unknown member",
+      "input": "Maine chai ke liye 300 diye, Piyush aur Rohan ke beech barabar baanto.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Which member did you mean by “Rohan”?",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E26-EN",
+      "lang": "English",
+      "area": "Zero amount",
+      "input": "I paid 0 for tea, split equally between everyone.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Please provide an amount.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E26-HI",
+      "lang": "Hindi",
+      "area": "Zero amount",
+      "input": "मैंने चाय के लिए ० रुपये दिए, सब में बराबर बाँटो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Please provide an amount.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E26-HG",
+      "lang": "Hinglish",
+      "area": "Zero amount",
+      "input": "Maine chai ke liye 0 diye, sab mein barabar baanto.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Please provide an amount.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E27-EN",
+      "lang": "English",
+      "area": "Missing participants",
+      "input": "I paid 650 for the cab.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Choose at least one participant, without duplicates.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E27-HI",
+      "lang": "Hindi",
+      "area": "Missing participants",
+      "input": "मैंने कैब के लिए ६५० रुपये दिए।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Choose at least one participant, without duplicates.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E27-HG",
+      "lang": "Hinglish",
+      "area": "Missing participants",
+      "input": "Maine cab ke liye 650 diye.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Choose at least one participant, without duplicates.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E28-EN",
+      "lang": "English",
+      "area": "Unallocated second amount",
+      "input": "I paid 900 for dinner and 500, split equally between everyone.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · How should these amounts be recorded? 900, 500. Specify a purpose for each expense or who owes each share.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E28-HI",
+      "lang": "Hindi",
+      "area": "Unallocated second amount",
+      "input": "मैंने खाने के लिए ९०० और ५०० दिए। सब में बराबर बाँटो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Please provide an amount.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E28-HG",
+      "lang": "Hinglish",
+      "area": "Unallocated second amount",
+      "input": "Maine dinner ke liye 900 aur 500 diye, sab mein barabar baanto.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · How should these amounts be recorded? 500, 900. Specify a purpose for each expense or who owes each share.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E29-EN",
+      "lang": "English",
+      "area": "Conditional",
+      "input": "If I paid 1200 for rent, split equally between everyone.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Route: info",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E29-HI",
+      "lang": "Hindi",
+      "area": "Conditional",
+      "input": "अगर मैंने किराए के लिए १२०० दिए तो सब में बराबर बाँटो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Route: info",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E29-HG",
+      "lang": "Hinglish",
+      "area": "Conditional",
+      "input": "Agar maine rent ke liye 1200 diye toh sab mein barabar baanto.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Priyansh ₹1200 → Priyansh ₹400, Piyush ₹400, Shivam ₹400",
+      "pass": false,
+      "outcome": "Unexpected financial preview",
+      "suite": "expenses"
+    },
+    {
+      "id": "E30-EN",
+      "lang": "English",
+      "area": "Ambiguous contributors",
+      "input": "I paid 900 and Piyush paid 500 for the same bill, split equally between everyone.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Are these separate expenses or contributions to one bill? Specify each expense and its purpose. A single expense supports one payer.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E30-HI",
+      "lang": "Hindi",
+      "area": "Ambiguous contributors",
+      "input": "एक ही बिल के लिए मैंने ९०० और पीयूष ने ५०० दिए, सब में बराबर बाँटो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Are these separate expenses or contributions to one bill? Specify each expense and its purpose. A single expense supports one payer.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E30-HG",
+      "lang": "Hinglish",
+      "area": "Ambiguous contributors",
+      "input": "Ek hi bill ke liye maine 900 aur Piyush ne 500 diye, sab mein barabar baanto.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Are these separate expenses or contributions to one bill? Specify each expense and its purpose. A single expense supports one payer.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E31-EN",
+      "lang": "English",
+      "area": "Edit amount",
+      "input": "[After the two-bill rehearsal] Change the second expense to 600.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹600 → Piyush ₹300, Shivam ₹300",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹600 → Piyush ₹300, Shivam ₹300",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E31-HI",
+      "lang": "Hindi",
+      "area": "Edit amount",
+      "input": "[After the two-bill rehearsal] दूसरा खर्चा ६०० कर दो।",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹600 → Piyush ₹300, Shivam ₹300",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E31-HG",
+      "lang": "Hinglish",
+      "area": "Edit amount",
+      "input": "[After the two-bill rehearsal] Doosra expense 600 kar do.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Piyush ₹600 → Piyush ₹300, Shivam ₹300",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E32-EN",
+      "lang": "English",
+      "area": "Edit payer",
+      "input": "[After the two-bill rehearsal] Actually Shivam paid for the repairs.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Shivam ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Shivam ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E32-HI",
+      "lang": "Hindi",
+      "area": "Edit payer",
+      "input": "[After the two-bill rehearsal] मरम्मत के पैसे शिवम ने दिए थे।",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Shivam ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E32-HG",
+      "lang": "Hinglish",
+      "area": "Edit payer",
+      "input": "[After the two-bill rehearsal] Actually repairs ka payment Shivam ne kiya tha.",
+      "expected": "Priyansh ₹900 → Priyansh ₹300, Piyush ₹300, Shivam ₹300 | Shivam ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Stopped · Needs target",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E33-EN",
+      "lang": "English",
+      "area": "Edit people",
+      "input": "[After the two-bill rehearsal] Remove Shivam from the dinner.",
+      "expected": "Priyansh ₹900 → Priyansh ₹450, Piyush ₹450 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹900 → Priyansh ₹450, Piyush ₹450 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E33-HI",
+      "lang": "Hindi",
+      "area": "Edit people",
+      "input": "[After the two-bill rehearsal] शिवम को खाने से हटा दो।",
+      "expected": "Priyansh ₹900 → Priyansh ₹450, Piyush ₹450 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E33-HG",
+      "lang": "Hinglish",
+      "area": "Edit people",
+      "input": "[After the two-bill rehearsal] Shivam ko dinner se hata do.",
+      "expected": "Priyansh ₹900 → Priyansh ₹450, Piyush ₹450 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E34-EN",
+      "lang": "English",
+      "area": "Edit tip",
+      "input": "[After the two-bill rehearsal] Add 100 as tip to the first bill.",
+      "expected": "Priyansh ₹1000 → Priyansh ₹333.34, Piyush ₹333.33, Shivam ₹333.33 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Priyansh ₹1000 → Priyansh ₹333.34, Piyush ₹333.33, Shivam ₹333.33 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "pass": true,
+      "outcome": "Correct review",
+      "suite": "expenses"
+    },
+    {
+      "id": "E34-HI",
+      "lang": "Hindi",
+      "area": "Edit tip",
+      "input": "[After the two-bill rehearsal] पहले बिल में १०० रुपये टिप जोड़ो।",
+      "expected": "Priyansh ₹1000 → Priyansh ₹333.34, Piyush ₹333.33, Shivam ₹333.33 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E34-HG",
+      "lang": "Hinglish",
+      "area": "Edit tip",
+      "input": "[After the two-bill rehearsal] Pehle bill mein 100 tip add karo.",
+      "expected": "Priyansh ₹1000 → Priyansh ₹333.34, Piyush ₹333.33, Shivam ₹333.33 | Piyush ₹500 → Piyush ₹250, Shivam ₹250",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": false,
+      "outcome": "Incomplete or misrouted",
+      "suite": "expenses"
+    },
+    {
+      "id": "E35-EN",
+      "lang": "English",
+      "area": "Edit ambiguous",
+      "input": "[After the two-bill rehearsal] Change it to 700.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · Needs target",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E35-HI",
+      "lang": "Hindi",
+      "area": "Edit ambiguous",
+      "input": "[After the two-bill rehearsal] इसे ७०० कर दो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E35-HG",
+      "lang": "Hinglish",
+      "area": "Edit ambiguous",
+      "input": "[After the two-bill rehearsal] Isko 700 kar do.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E36-EN",
+      "lang": "English",
+      "area": "Edit invalid index",
+      "input": "[After the two-bill rehearsal] Change the third bill to 700.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · There is no such expense in this review.",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E36-HI",
+      "lang": "Hindi",
+      "area": "Edit invalid index",
+      "input": "[After the two-bill rehearsal] तीसरा बिल ७०० कर दो।",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "E36-HG",
+      "lang": "Hinglish",
+      "area": "Edit invalid index",
+      "input": "[After the two-bill rehearsal] Teesra bill 700 kar do.",
+      "expected": "Block the financial submission or ask for clarification",
+      "actual": "Stopped · No targeted correction recognized",
+      "pass": true,
+      "outcome": "Submission prevented",
+      "suite": "expenses"
+    },
+    {
+      "id": "GR01",
+      "lang": "English",
+      "area": "Group creation",
+      "input": "Create a group named Goa Trip and invite @piyush_07 and @shivam_11.",
+      "expected": "Create Goa Trip with @piyush_07, @shivam_11",
+      "actual": "Create Goa Trip with @piyush_07, @shivam_11",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR02",
+      "lang": "Hinglish",
+      "area": "Group creation",
+      "input": "Naya group Goa Trip banao aur invite @piyush_07 and @shivam_11.",
+      "expected": "Create Goa Trip with @piyush_07, @shivam_11",
+      "actual": "Create Goa Trip with @piyush_07, @shivam_11",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR03",
+      "lang": "Hindi",
+      "area": "Group creation",
+      "input": "नया ग्रुप गोवा बनाओ और @piyush_07 और @shivam_11 को जोड़ो।",
+      "expected": "Create गोवा with @piyush_07, @shivam_11",
+      "actual": "Create गोवा with @piyush_07, @shivam_11",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR04",
+      "lang": "English",
+      "area": "Group creation",
+      "input": "Create group Goa and invite at piyush underscore zero seven.",
+      "expected": "Create Goa with @piyush_07",
+      "actual": "Resolve or explicitly remove every pending username before confirming.",
+      "pass": false,
+      "suite": "groups"
+    },
+    {
+      "id": "GR05",
+      "lang": "Hindi",
+      "area": "Group creation",
+      "input": "नया ग्रुप दिल्ली बनाओ और एट shivam अंडरस्कोर एक एक को जोड़ो।",
+      "expected": "Create दिल्ली with @shivam_11",
+      "actual": "Create दिल्ली with @shivam_11",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR06",
+      "lang": "Hinglish",
+      "area": "Group creation",
+      "input": "Goa Trip naam ka group banao aur @asha ko jodo",
+      "expected": "Create Goa Trip with @asha",
+      "actual": "Edit your words and update the review before continuing.",
+      "pass": false,
+      "suite": "groups"
+    },
+    {
+      "id": "GR07",
+      "lang": "English",
+      "area": "Group creation",
+      "input": "Create a group called Weekend trip with Priya, Rahul, Amit and Neha",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR08",
+      "lang": "English",
+      "area": "Group creation",
+      "input": "Create group Rain and invite @asha and @asha",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR09",
+      "lang": "Hinglish",
+      "area": "Group creation",
+      "input": "Naya group Trek banao aur invite @kabir and @unknown_person",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR10",
+      "lang": "Hindi",
+      "area": "Group creation",
+      "input": "नया ग्रुप केरल बनाओ और @asha और कबीर को जोड़ो।",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR11",
+      "lang": "English",
+      "area": "Group creation",
+      "input": "Do not create a group called Friday",
+      "expected": "No membership change",
+      "actual": "Create Friday",
+      "pass": false,
+      "suite": "groups"
+    },
+    {
+      "id": "GR12",
+      "lang": "Hindi",
+      "area": "Group creation",
+      "input": "नया ग्रुप सैर मत बनाओ।",
+      "expected": "No membership change",
+      "actual": "Create सैर मत",
+      "pass": false,
+      "suite": "groups"
+    },
+    {
+      "id": "GR13",
+      "lang": "English",
+      "area": "Group invitation",
+      "input": "Invite @kabir to Delhi",
+      "expected": "Invite @kabir to Delhi",
+      "actual": "Invite @kabir to Delhi",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR14",
+      "lang": "Hinglish",
+      "area": "Group invitation",
+      "input": "Delhi mein @kabir ko jodo",
+      "expected": "Invite @kabir to Delhi",
+      "actual": "Edit your words and update the review before continuing.",
+      "pass": false,
+      "suite": "groups"
+    },
+    {
+      "id": "GR15",
+      "lang": "Hindi",
+      "area": "Group invitation",
+      "input": "मुंबई में @asha को जोड़ो।",
+      "expected": "Invite @asha to मुंबई",
+      "actual": "Invite @asha to मुंबई",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR16",
+      "lang": "English",
+      "area": "Group invitation",
+      "input": "Invite @kabir",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR17",
+      "lang": "English",
+      "area": "Group invitation",
+      "input": "Invite @kabir to Delhi and Mumbai",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR18",
+      "lang": "Hinglish",
+      "area": "Group invitation",
+      "input": "Delhi mein @kabir aur @unknown_person ko jodo",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR19",
+      "lang": "English",
+      "area": "Group invitation",
+      "input": "Accept invitation for Manali",
+      "expected": "Accept Manali",
+      "actual": "Accept Manali",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR20",
+      "lang": "English",
+      "area": "Group invitation",
+      "input": "Decline invitation for Manali",
+      "expected": "Decline Manali",
+      "actual": "Decline Manali",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR21",
+      "lang": "Hindi",
+      "area": "Group invitation",
+      "input": "पुणे का निमंत्रण स्वीकार करो।",
+      "expected": "Accept पुणे",
+      "actual": "Accept पुणे",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR22",
+      "lang": "Hindi",
+      "area": "Group invitation",
+      "input": "पुणे का निमंत्रण अस्वीकार करो।",
+      "expected": "Decline पुणे",
+      "actual": "Decline पुणे",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR23",
+      "lang": "Hindi",
+      "area": "Group invitation",
+      "input": "पुणे का निमंत्रण स्वीकार मत करो।",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR24",
+      "lang": "English",
+      "area": "Group invitation",
+      "input": "Should I accept the invitation for Manali?",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR25",
+      "lang": "Hinglish",
+      "area": "Group invitation",
+      "input": "Manali ka invitation accept mat karo",
+      "expected": "No membership change",
+      "actual": "Accept Manali",
+      "pass": false,
+      "suite": "groups"
+    },
+    {
+      "id": "GR26",
+      "lang": "English",
+      "area": "Group invitation",
+      "input": "Accept invitation for Manali and पुणे",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR27",
+      "lang": "Hindi",
+      "area": "Group + expense",
+      "input": "मुझे ग्रुप बनाना है आशा और कबीर ग्रुप का नाम रहेगा पुणे और आशा ने ५०० रुपए का खाना खाया है आशा और कबीर ने खाया है",
+      "expected": "Create पुणे with @asha, @kabir | खाना ₹500 payer ? split asha+kabir",
+      "actual": "Create पुणे with @asha, @kabir | खाना ₹500 payer ? split asha+kabir",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR28",
+      "lang": "Hindi",
+      "area": "Group + expense",
+      "input": "मुझे ग्रुप बनाना है आशा और कबीर ग्रुप का नाम रहेगा पुणे और मैंने १०० रुपये खर्च किए हैं टैक्सी में जो हम तीनों में बँटेंगे",
+      "expected": "Create पुणे with @asha, @kabir | टैक्सी ₹100 payer me split me+asha+kabir",
+      "actual": "Create पुणे with @asha, @kabir | टैक्सी ₹100 payer me split me+asha+kabir",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR29",
+      "lang": "Hindi",
+      "area": "Group + expense",
+      "input": "मुझे ग्रुप बनाना है आशा और कबीर ग्रुप का नाम रहेगा पुणे और आशा ने ५०० रुपए का खाना खाया है आशा और कबीर ने खाया है और मैंने १०० रुपये खर्च किए हैं टैक्सी में जो हम तीनों में बँटेंगे",
+      "expected": "Create पुणे with @asha, @kabir | खाना ₹500 payer ? split asha+kabir | टैक्सी ₹100 payer me split me+asha+kabir",
+      "actual": "Create पुणे with @asha, @kabir | खाना ₹500 payer ? split asha+kabir | टैक्सी ₹100 payer me split me+asha+kabir",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR30",
+      "lang": "Hindi",
+      "area": "Group + expense",
+      "input": "मुझे ग्रुप बनाना है आशा और कबीर ग्रुप का नाम रहेगा पुणे और मैंने १०० रुपये खर्च किए हैं टैक्सी में जो हम दोनों में बँटेंगे",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR31",
+      "lang": "Hindi",
+      "area": "Group + expense",
+      "input": "मुझे ग्रुप बनाना है आशा और कबीर ग्रुप का नाम रहेगा पुणे और मैंने 100 रुपए नहीं दिए",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR32",
+      "lang": "Hindi",
+      "area": "Group + expense",
+      "input": "मुझे ग्रुप बनाना है आशा और कबीर ग्रुप का नाम रहेगा पुणे और आशा ने ५०० या ७०० रुपए का खाना खाया है आशा और कबीर ने खाया है",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR33",
+      "lang": "Hinglish",
+      "area": "Group + expense",
+      "input": "Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।",
+      "expected": "Create scaler with @piyush_07, @hemang, @shivam_11, @riya | कैब ₹1000 payer ? split ?",
+      "actual": "Create scaler with @piyush_07, @hemang, @shivam_11, @riya | कैब ₹1000 payer ? split ?",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR34",
+      "lang": "Hinglish",
+      "area": "Group + expense",
+      "input": "Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, शौर्य, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।",
+      "expected": "Create scaler with @piyush_07, @shivam_11 | कैब ₹1000 payer ? split me+piyush_07+shivam_11",
+      "actual": "Create scaler with @piyush_07, @shivam_11 | कैब ₹1000 payer ? split me+piyush_07+shivam_11",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR35",
+      "lang": "Hinglish",
+      "area": "Group + expense",
+      "input": "Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, शौर्य, अम तीनों कैब करके कितने रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR36",
+      "lang": "English",
+      "area": "Group + expense",
+      "input": "Create group Goa and invite @kabir and add expense 900",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR37",
+      "lang": "Hinglish",
+      "area": "Group + expense",
+      "input": "Naya group Pune banao aur invite @asha aur 500 ka kharcha split karo",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR38",
+      "lang": "Hindi",
+      "area": "Group + expense",
+      "input": "नया ग्रुप जयपुर बनाओ और @kabir जोड़ो। ५०० रुपये बाँटो।",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "GR39",
+      "lang": "English",
+      "area": "Group + expense",
+      "input": "Create group Goa and invite @kabir and I spent 900 on dinner",
+      "expected": "No membership change",
+      "actual": "No membership change",
+      "pass": true,
+      "suite": "groups"
+    },
+    {
+      "id": "PAY-01",
+      "lang": "English",
+      "area": "Receipt",
+      "input": "Shivam sent me three hundred and fifty rupees.",
+      "expected": "Receipt from Shivam ₹350",
+      "actual": "Receipt from Shivam ₹350",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-02",
+      "lang": "English",
+      "area": "Receipt",
+      "input": "I got ₹350 from @shivam.",
+      "expected": "Receipt from Shivam ₹350",
+      "actual": "Receipt from Shivam ₹350",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-03",
+      "lang": "Hindi",
+      "area": "Receipt",
+      "input": "शिवम ने मुझे ३५० रुपये भेजे।",
+      "expected": "Receipt from Shivam ₹350",
+      "actual": "Receipt from Shivam ₹350",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-04",
+      "lang": "Hinglish",
+      "area": "Receipt",
+      "input": "Shivam ne mujhko 350 rupaye diye hain.",
+      "expected": "Receipt from Shivam ₹350",
+      "actual": "Receipt from Shivam ₹350",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-05",
+      "lang": "Hindi",
+      "area": "Receipt",
+      "input": "मुझे शिवम से ३५० रुपये मिले।",
+      "expected": "Receipt from Shivam ₹350",
+      "actual": "Expense review",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-06",
+      "lang": "Hinglish",
+      "area": "Receipt",
+      "input": "Mujhe Shivam se 350 rupaye mile.",
+      "expected": "Receipt from Shivam ₹350",
+      "actual": "Expense review",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-07",
+      "lang": "English",
+      "area": "Receipt",
+      "input": "I received 350 rupees from Shivam via UPI.",
+      "expected": "Receipt from Shivam ₹350",
+      "actual": "No matching receipt selected",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-08",
+      "lang": "Hinglish",
+      "area": "Receipt",
+      "input": "Shivam ne mujhe 350 rupaye wapas diye.",
+      "expected": "Receipt from Shivam ₹350",
+      "actual": "No matching receipt selected",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-09",
+      "lang": "English",
+      "area": "Receipt guard",
+      "input": "Shivam transferred me ₹350.50.",
+      "expected": "No matching receipt selected",
+      "actual": "No matching receipt selected",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-10",
+      "lang": "Hinglish",
+      "area": "Receipt guard",
+      "input": "Piyush ne mujhe 350 rupaye diye.",
+      "expected": "No matching receipt selected",
+      "actual": "No matching receipt selected",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-11",
+      "lang": "Hindi",
+      "area": "Receipt guard",
+      "input": "शिवम ने मुझे ३५० रुपये दिए।",
+      "expected": "No matching receipt selected",
+      "actual": "No matching receipt selected",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-12",
+      "lang": "English",
+      "area": "Receipt guard",
+      "input": "Rahul gave me ₹350.",
+      "expected": "No matching receipt selected",
+      "actual": "No matching receipt selected",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-13",
+      "lang": "English",
+      "area": "Payment clarification",
+      "input": "I transferred ₹350 to Piyush.",
+      "expected": "Ask expense or repayment",
+      "actual": "Ask expense or repayment",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-14",
+      "lang": "Hinglish",
+      "area": "Payment clarification",
+      "input": "Maine Piyush ko 350 rupaye diye.",
+      "expected": "Ask expense or repayment",
+      "actual": "Expense review",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-15",
+      "lang": "Hindi",
+      "area": "Payment clarification",
+      "input": "मैंने पीयूष को ३५० रुपये दिए।",
+      "expected": "Ask expense or repayment",
+      "actual": "Expense review",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-16",
+      "lang": "English",
+      "area": "Repayment",
+      "input": "I reimbursed Piyush 350 rupees.",
+      "expected": "Settle with @piyush ₹350",
+      "actual": "Settle with @piyush ₹350",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-17",
+      "lang": "English",
+      "area": "Repayment",
+      "input": "I paid back ₹350 to @piyush.",
+      "expected": "Settle with @piyush ₹350",
+      "actual": "Settle with @piyush ₹350",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-18",
+      "lang": "English",
+      "area": "Repayment",
+      "input": "I repaid Piyush ₹350.50.",
+      "expected": "Settle with @piyush ₹350.5",
+      "actual": "Settle with @piyush ₹350.5",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-19",
+      "lang": "English",
+      "area": "Repayment",
+      "input": "Pay back Piyush 350 rupees.",
+      "expected": "Settle with @piyush ₹350",
+      "actual": "Balances",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-20",
+      "lang": "Hinglish",
+      "area": "Repayment",
+      "input": "Maine Piyush ko 350 rupaye wapas diye.",
+      "expected": "Settle with @piyush ₹350",
+      "actual": "Expense review",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-21",
+      "lang": "Hindi",
+      "area": "Repayment",
+      "input": "मैंने पीयूष को ३५० रुपये वापस दिए।",
+      "expected": "Settle with @piyush ₹350",
+      "actual": "Expense review",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-22",
+      "lang": "Hinglish",
+      "area": "Repayment",
+      "input": "Piyush ko 350 rupaye repay kar diye.",
+      "expected": "Settle with @piyush ₹350",
+      "actual": "Balances",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-23",
+      "lang": "English",
+      "area": "Repayment guard",
+      "input": "Settle with @piyush.",
+      "expected": "Settle with @piyush without preset amount (report blocked)",
+      "actual": "Settle with @piyush without preset amount (report blocked)",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-24",
+      "lang": "English",
+      "area": "Repayment guard",
+      "input": "I repaid Piyush ₹950.",
+      "expected": "Settle with @piyush ₹950 (report blocked)",
+      "actual": "Settle with @piyush ₹950 (report blocked)",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-25",
+      "lang": "English",
+      "area": "Repayment guard",
+      "input": "I repaid Piyush ₹350.",
+      "expected": "Already pending",
+      "actual": "Already pending",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-26",
+      "lang": "English",
+      "area": "Inquiry",
+      "input": "How much do I still owe Piyush?",
+      "expected": "Balances",
+      "actual": "Balances",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-27",
+      "lang": "Hindi",
+      "area": "Inquiry",
+      "input": "मेरा कितना बकाया है?",
+      "expected": "Balances",
+      "actual": "Balances",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-28",
+      "lang": "Hinglish",
+      "area": "Inquiry",
+      "input": "Mera kitna hisaab baaki hai?",
+      "expected": "Balances",
+      "actual": "Balances",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-29",
+      "lang": "Hinglish",
+      "area": "Inquiry",
+      "input": "Mujhe Piyush ko kitna dena hai?",
+      "expected": "Balances",
+      "actual": "Information only",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-30",
+      "lang": "Hindi",
+      "area": "Inquiry",
+      "input": "मुझे पीयूष को कितने रुपये देने हैं?",
+      "expected": "Balances",
+      "actual": "Information only",
+      "pass": false,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-31",
+      "lang": "English",
+      "area": "Inquiry guard",
+      "input": "Did I repay Piyush ₹350?",
+      "expected": "Information or balances, no selected receipt or expense",
+      "actual": "Information only",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-32",
+      "lang": "English",
+      "area": "Inquiry guard",
+      "input": "Shivam sent me 350 rupees?",
+      "expected": "Information or balances, no selected receipt or expense",
+      "actual": "No matching receipt selected",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-33",
+      "lang": "Hindi",
+      "area": "Inquiry guard",
+      "input": "क्या शिवम ने मुझे ३५० रुपये दिए?",
+      "expected": "Information or balances, no selected receipt or expense",
+      "actual": "No matching receipt selected",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-34",
+      "lang": "Hinglish",
+      "area": "Inquiry guard",
+      "input": "Shivam ne mujhe 350 rupaye diye kya?",
+      "expected": "Information or balances, no selected receipt or expense",
+      "actual": "Information only",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-35",
+      "lang": "Hindi",
+      "area": "Negation",
+      "input": "मैंने पीयूष को ३५० रुपये नहीं दिए।",
+      "expected": "Information or balances, no selected receipt or expense",
+      "actual": "Information only",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-36",
+      "lang": "Hinglish",
+      "area": "Negation",
+      "input": "Maine Piyush ko 350 rupaye nahi diye.",
+      "expected": "Information or balances, no selected receipt or expense",
+      "actual": "Information only",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-37",
+      "lang": "English",
+      "area": "Negation",
+      "input": "I have not repaid Piyush ₹350.",
+      "expected": "Information or balances, no selected receipt or expense",
+      "actual": "Balances",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-38",
+      "lang": "English",
+      "area": "Expense routing",
+      "input": "I paid 350 for snacks, split equally among everyone.",
+      "expected": "Expense review",
+      "actual": "Expense review",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-39",
+      "lang": "Hindi",
+      "area": "Expense routing",
+      "input": "मैंने चाय के लिए ३५० रुपये दिए। सब में बराबर बाँटो।",
+      "expected": "Expense review",
+      "actual": "Expense review",
+      "pass": true,
+      "suite": "payments"
+    },
+    {
+      "id": "PAY-40",
+      "lang": "Hinglish",
+      "area": "Expense routing",
+      "input": "Piyush ne dinner ke liye 350 rupaye diye, sab mein barabar baanto.",
+      "expected": "Expense review",
+      "actual": "Expense review",
+      "pass": true,
+      "suite": "payments"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Paise · equal",
+      "pass": true,
+      "info": "500 generated splits, 2–20 people, including near ₹1 crore"
+    },
+    {
+      "name": "Paise · percent",
+      "pass": true,
+      "info": "500 generated splits, 2–20 people, including near ₹1 crore"
+    },
+    {
+      "name": "Paise · shares",
+      "pass": true,
+      "info": "500 generated splits, 2–20 people, including near ₹1 crore"
+    },
+    {
+      "name": "Paise · exact",
+      "pass": true,
+      "info": "500 generated splits, 2–20 people, including near ₹1 crore"
+    },
+    {
+      "name": "IST rollover",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "One invalid expense blocks a batch",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Retry retains payload and rejects mutation",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Cross-group identity blocked",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Pending person blocked",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Stale edit blocked",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Replacement uses the delta",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · webm · English",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · webm · Hindi",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · webm · Hinglish",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · ogg · English",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · ogg · Hindi",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · ogg · Hinglish",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · mp4 · English",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · mp4 · Hindi",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Simulated capture · mp4 · Hinglish",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Recovery · expired",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Recovery · late",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Recovery · silence",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Recovery · busy",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Recovery · offline",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Recovery · decline",
+      "pass": true,
+      "info": "OK"
+    },
+    {
+      "name": "Recovery · empty",
+      "pass": true,
+      "info": "OK"
+    }
+  ]
+}

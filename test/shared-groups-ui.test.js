@@ -333,3 +333,18 @@ test('adding a new spoken person retains the expense and opens a scoped invitati
   await f.submit();assert.deepEqual(f.writes,[]);
   f.screen.dispose();
 });
+
+test('the Pondicherry narration opens creation and retains the expense while asking about name boundaries',async()=>{
+ const f=await fixture(()=>{});
+ f.setRead({groups:[{id:G,name:'Existing trip',version:1,members:[{id:A,profileId:A,handle:'asha'}],invites:[]}],invitations:[]});
+ await f.screen.refresh();
+ f.screen.offerVoice('ek group pondicherry naam ka jisme meine 1000 rupay khrcha kia and ye hemang priyansh shivam and piyush m divide hoga equally');
+ await tick();
+ assert.equal(f.$('sharedGroupDialog').open,true);
+ assert.equal(f.$('sharedGroupName').value,'pondicherry');
+ assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/₹1000/);
+ assert.match(f.$('sharedGroupError').textContent,/Separate each/);
+ assert.equal(f.$('sharedLedgerDialog').open,false);
+ await f.submit();assert.deepEqual(f.writes,[]);
+ f.screen.dispose();
+});

@@ -1,3 +1,5 @@
+import {contributionRows} from './personal-contributions.js';
+import {personalExpenseWords} from './personal-expense-words.js';
 import {hindiCabNarrative,hindiExpenseNotes} from './hindi-group-draft.js';
 import {sharedExpenseFields} from './conversation.js';
 import {expenseClauses,normalizeExpenseClause} from './shared-expense-clauses.js';
@@ -87,7 +89,9 @@ export function sharedExpenseRows(text,group,actor,mappings={}) {
       namedParticipants:cab.names.map(name=>({name,profileId:personId(name)||null})),
       participantsNeedChoice:Boolean(note.issue)}];
   }
-  const rows=expenseClauses(words,prefix).map(chunk=>{
+  const contributions=contributionRows(words,group,actor,accounts);
+  if(contributions)return contributions;
+  const rows=expenseClauses(personalExpenseWords(words),prefix).map(chunk=>{
     const normalized=normalizeExpenseClause(chunk);
     const count=normalized.text.match(/\ball\s+(two|three|four|five|\d+)\s+of\s+us\b/iu);
     const head=count&&({two:2,three:3,four:4,five:5}[count[1].toLowerCase()]||Number(count[1]));
@@ -108,7 +112,7 @@ export function sharedExpenseRows(text,group,actor,mappings={}) {
       mustReview:Boolean(splitUnresolved||!d.split&&!d.method&&d.participants?.length&&!simpleBetween),issue};
   });
   if(rows.length>1&&new Set(rows.map(r=>r.payer)).size>1&&(rows.some(r=>!r.description)||/\b(?:one|same|single)\s+(?:bill|expense)\b|एक ही बिल/iu.test(words))){
-    const issue='Are these separate expenses or contributions to one bill? Specify each expense and its purpose. A single expense supports one payer.';
+    const issue='Are these separate expenses or contributions to one bill? State the bill purpose, contributions and who shared it.';
     for(const row of rows){row.needsClarification=issue;row.issue=issue;}
   }
   return rows;

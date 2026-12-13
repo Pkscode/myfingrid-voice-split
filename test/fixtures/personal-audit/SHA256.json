@@ -1,0 +1,11 @@
+{
+  "README.md": "aacac0a54d84688c018c5bdb12d12f095a95bf4921323e822bfccb8e88cacf6d",
+  "run.mjs": "a5a466a77caa1d91a21ca61186511fb482925162af4c24b009ce043d50485194",
+  "expenses.mjs": "19edfdb687da473c29b3d3e8c00105d2c5c9a38963915974155c0e3fc8be9713",
+  "groups.mjs": "969d6a5ed23b4e6dbc9854a5e3185f7af31b3b6bbd0f58e984eee55697827546",
+  "payments.mjs": "1a0fff6acfa25bf8cddfed1c5e8837748f1ef21d1153a9a370a9285abbc2733a",
+  "system.mjs": "49b86e4c9c466e69c739120b0073fdce7bac3ac0e8b765aae0ba227363470195",
+  "fixtures/tone.mp4": "38e2cde9400df04d756e70223fbc3b2f51a1b1d8104617fdb941a02431bf6406",
+  "fixtures/tone.webm": "c140baa7100203dc69d8e0420b21a06da719f3a200ed74399557388ba07c062d",
+  "fixtures/tone.ogg": "e88fe8402e2a30c1ae90ccb469a97b0e8ab67a74b0cab096edc1fba42906a4e4"
+}

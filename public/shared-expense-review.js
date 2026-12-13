@@ -1,3 +1,4 @@
+import {personalCorrectionWords,purposeAliases} from './personal-correction-words.js';
 import {balances, canonicalJson, money, today, validateDraft} from './domain.js';
 import {numericAmounts,parseMoney} from './numbers.js';
 import {prepareWords} from './auto-language.js';
@@ -87,7 +88,11 @@ function targetExpense(words, rows, choice) {
     if (!rows[index]) throw Error('There is no such expense in this review.');
     return index;
   }
-  const named = rows.flatMap((row, i) => row.description && new RegExp('(?<![\\p{L}\\p{N}])' + escaped(row.description.trim()) + '(?![\\p{L}\\p{N}])', 'iu').test(words) ? [i] : []);
+  const named = rows.flatMap((row,i)=>{
+    if(!row.description)return [];
+    const variants=purposeAliases.find(aliases=>aliases.includes(fold(row.description)))||[row.description.trim()];
+    return variants.some(name=>new RegExp('(?<![\\p{L}\\p{M}\\p{N}])'+escaped(name)+'(?![\\p{L}\\p{M}\\p{N}])','iu').test(words))?[i]:[];
+  });
   if (named.length === 1) return named[0];
   if (rows.length === 1 && !/\b(?:from|for|on)\s+(?:the\s+)?(?!bill\b|expense\b|first\b|second\b|third\b)\S+/iu.test(words)) return 0;
   return null;
@@ -96,7 +101,7 @@ function targetExpense(words, rows, choice) {
 // Corrections are narrowly scoped edits to a single existing row. Unrecognised corrections stay
 // in the editor for clarification and never become new expenses by accident.
 export function reviewCorrection(words, rows, group, mappings = {}, choice) {
-  const text = words.trim().replace(/[.!।]+$/u,'');
+  const text = personalCorrectionWords(words);
   // A short answer to a missing field fills only that field. Re-parsing it as a whole
   // expense would clear the previously understood people, purpose and split.
   let standaloneAmount;

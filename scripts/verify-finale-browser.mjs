@@ -76,16 +76,22 @@ async function verify(width,height) {
     assert.match(await page.locator('#sharedExpenseNotes').textContent(),/4 friends.*3 people.*₹1000/u);
     assert.equal(await page.locator('#confirmSharedGroup').isDisabled(),true);
     await page.locator('#closeSharedGroup').click();
+    await capture(page.locator('#speakSharedDetail'),'ek group pondicherry naam ka jisme meine 1000 rupay khrcha kia and ye hemang priyansh shivam and piyush m divide hoga equally');
+    await page.locator('#sharedGroupDialog[open]').waitFor();
+    assert.equal(await page.locator('#sharedGroupName').inputValue(),'pondicherry');
+    assert.match(await page.locator('#sharedGroupError').textContent(),/Separate each/);
+    assert.match(await page.locator('#sharedExpenseNotes').textContent(),/₹1000/);
+    await page.locator('#closeSharedGroup').click();
     await capture(page.locator('#speakSharedDetail'),spoken);
     const body=page.locator('#sharedLedgerBody'),summary=body.locator('.ledger-summary');
     await summary.getByText(/2 expenses · ₹1,400/).waitFor();
     assert.match(await summary.textContent(),/₹600/);assert.match(await summary.textContent(),/₹550/);
     assert.equal(await body.getByText(spoken,{exact:true}).count(),1);assert.equal(writes.length,0);
     const go=body.getByRole('button',{name:'Good to go',exact:true});
-    await capture(body.getByRole('button',{name:'Speak again'}),'Change the second expense to 600');
+    await capture(body.getByRole('button',{name:'Speak again'}),'Dusra expense 600 kar do.');
     await summary.getByText(/2 expenses · ₹1,500/).waitFor();
     await body.getByRole('button',{name:'Edit words'}).click();
-    await body.locator('textarea').fill('Change the second expense to 500');
+    await body.locator('textarea').fill('दूसरा खर्चा ५०० कर दो।');
     await body.getByRole('button',{name:'Update review'}).click();
     await summary.getByText(/2 expenses · ₹1,400/).waitFor();
     assert.ok(await go.isEnabled());assert.equal(writes.length,0);
@@ -110,6 +116,15 @@ async function verify(width,height) {
       assert.ok(await go.isEnabled());assert.equal(writes.length,2);
       await body.getByRole('button',{name:'Discard this draft'}).click();
     }
+    for(const transcript of [
+      'Maine breakfast ke liye 215 aur toll ke liye 85 diye, dono sab mein barabar baanto.',
+      'For the 1000 room bill, I paid 650 and Piyush paid 350, split equally between everyone.'
+    ]){
+      await capture(ledgerMic,transcript);
+      await summary.getByText(transcript.startsWith('For')?/2 expenses · ₹1,000/:/2 expenses · ₹300/).waitFor();
+      assert.ok(await go.isEnabled());assert.equal(writes.length,2);
+      await body.getByRole('button',{name:'Discard this draft'}).click();
+    }
     await page.evaluate(()=>{
       navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied by fixture','NotAllowedError');};
     });
@@ -118,7 +133,7 @@ async function verify(width,height) {
     await page.locator('#groupVoiceForm button[type=submit]').click();
     await go.waitFor();assert.ok(await go.isDisabled());
     await go.evaluate(node=>node.onclick());
-    assert.equal(writes.length,2);assert.equal(uploads,7);assert.deepEqual(errors,[]);
+    assert.equal(writes.length,2);assert.equal(uploads,10);assert.deepEqual(errors,[]);
     console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, no overflow.');
   }finally{list.resolve();await context.close();}
 }

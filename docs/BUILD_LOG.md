@@ -1313,3 +1313,7 @@ Replayed the screenshot's standalone Hindi cab narration. Its amount and purpose
 ## 13 December 2026 · Roman Hinglish transcript display
 
 Mixed Hindi and English speech now displays in Roman Hinglish in the captured words and editable group/expense reviews. English words and literal @usernames retain their spelling. Typed Hindi can retain Devanagari. The review keeps the source representation for account matching and parsing, and maps unchanged displayed words back to it when the user changes another name or amount. A regression edits a name and ₹1,000 to ₹1,200 through the actual review controls and verifies that confirmation remains gated.
+
+## 13 December 2026 · Independent Personal audit
+
+Restricted development to Personal and reproduced 40 failures in 187 supplied scenarios against production main. Added general grammatical normalization for repeated/omitted payers, splits, multilingual corrections, safe membership intentions and outgoing/incoming payments. The unchanged external suite now passes 187/187 commands and 27/27 technical checks. Added unseen commands, integer contribution matrices and actual review-path tests. Explicit contributions use labelled entries in the existing atomic batch. The Pondicherry video revealed another omitted-create-verb route, now opening new-group review with a focused name-boundary question. See docs/audits/personal-2026-12-13/REPORT.md for evidence and remaining physical-device checks.

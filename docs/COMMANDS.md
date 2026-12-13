@@ -302,3 +302,12 @@ A name alone does not select a real account. Type/find the exact username if spe
 “Mei ek bangalore trip pe ja rha hu group ka naam hoga scaler and मैं प्यूश, हेमंग ,शौर्य और प्रियांज, अम तीनों कैब करके हजार रुपे में आते हैं, हमारा स्प्लिट एक़ुअल है।”
 
 This opens a new **scaler** group review, including when an existing group has that name. Match the four captured names to their exact accounts. The cab draft retains ₹1,000 and leaves the payer open. The phrase “तीनों” conflicts with four friends plus the speaker, so the participants need an explicit selection. Invitation acceptance and expense confirmation still apply.
+
+## Personal audit examples
+
+- “Maine breakfast ke liye 215 aur toll ke liye 85 diye, dono sab mein barabar baanto” prepares two bills with their common explicit speaker and group scope.
+- “Maine ferry ke liye 315 diye, Dev ka share 115 aur baaki Kabir ka” retains both allocations.
+- “Dusra expense 600 kar do”, “Shivam ko dinner se hata do”, “Actually repairs ka payment Shivam ne kiya tha”, and “Pehle wale mein 100 tip add karo” change only the targeted bill.
+- “For the 1000 hotel bill, I paid 700 and Dev paid 300, split equally between everyone” shows two contribution entries, reconciled to one bill's total shares.
+- “Maine Piyush ko 350 rupaye wapas diye” opens repayment review. “Mujhe Shivam se 350 rupaye mile” reviews an existing incoming payment report.
+- “Ek group Pondicherry naam ka jisme meine 1000 rupay khrcha kia and ye Hemang, Priyansh, Shivam and Piyush m divide hoga equally” opens new-group review. Resolve the exact invited accounts and supply the missing expense purpose. An unseparated name list asks for clarification.
