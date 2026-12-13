@@ -509,3 +509,67 @@ test('nonowners can hide but cannot open deletion, and group controls wait for s
  f.setRead({groupManagement:true,groups:[group],invitations:[]});await f.screen.refresh();assert.equal(f.$('sharedManageActions').hidden,false);assert.equal(f.$('deleteSharedGroup').hidden,true);
  f.$('deleteSharedGroup').onclick();assert.equal(f.$('sharedGroupDialog').open,false);assert.equal(f.writes.length,0);f.screen.dispose();
 });
+
+test('rejected interpretation keeps a damaged new-group story populated and only asks for unresolved facts',async()=>{
+ const f=await fixture(()=>{},undefined,async()=>{throw Object.assign(Error('AI fields could not be verified (V8).'),{status:422});});
+ const text='creator group name Ratio picnic usmen Kabir add hoga and humne 100 rupaye pay kare hain cab ke liye aur woh unequally split hoga 70 to 30 ratio mein mere 70 Kabir ke 30';
+ f.screen.offerVoice(text);await tick();await tick();
+ assert.equal(f.$('sharedGroupDialog').open,true);assert.equal(f.$('sharedGroupName').value,'Ratio picnic');
+ const notes=f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' ');assert.match(notes,/₹100/);assert.match(notes,/70.*30/);assert.match(notes,/Choose who paid/);
+ assert.equal(f.$('confirmSharedIntent').hidden,false);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+test('manual creation after Home interpretation failure retains the bill even without a spoken group name',async()=>{
+ const f=await fixture(()=>{},undefined,async()=>{throw Object.assign(Error('Unavailable'),{status:503});});
+ f.screen.offerVoice('I paid 237 for parking');await tick();await tick();
+ descendants(f.$('sharedLedgerBody')).find(n=>n.textContent==='Create a new group').onclick();await tick();
+ assert.equal(f.$('sharedGroupDialog').open,true);assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/parking.*₹237.*Paid by you/);
+ f.$('sharedGroupName').value='Manual outing';f.$('sharedGroupName').oninput();
+ f.$('sharedVoiceWords').value='I paid 239 for parking';f.$('sharedVoiceWords').oninput();f.$('sharedVoiceForm').onsubmit(event);await tick();
+ assert.equal(f.$('sharedGroupName').value,'Manual outing');assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/₹239/);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+test('updating an unrelated expense detail keeps the edited group name and already linked account',async()=>{
+ const f=await fixture(()=>{});
+ const words='Create group name Ratio picnic. Add Kabir and we paid 100 rupees for cab, split in ratio 70 to 30 between me and Kabir.';
+ f.screen.offerVoice(words);await tick();
+ f.$('sharedUsername').value='kabir';f.$('lookupSharedUsername').onclick();await tick();descendants(f.$('sharedLookupResult')).find(n=>n.textContent==='Link @kabir to Kabir').onclick();
+ f.$('sharedGroupName').value='Our outing';f.$('sharedGroupName').oninput();
+ f.$('sharedVoiceWords').value=words.replace('100','150');f.$('sharedVoiceWords').oninput();f.$('sharedVoiceForm').onsubmit(event);await tick();
+ assert.equal(f.$('sharedGroupName').value,'Our outing');assert.equal(f.$('sharedSelectedPeople').children.length,1);assert.match(f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' '),/₹150/);assert.equal(f.writes.length,0);f.screen.dispose();
+});
+for(const words of [
+ 'Create group name Ratio picnic. Add Kabir and we paid 100 rupees for cab, split in ratio 70 to 30 between me and Kabir.',
+ 'Naya group ka naam Ratio picnic usmen Kabir add hoga and humne 100 rupaye pay kare hain cab ke liye aur woh unequally split hoga 70 to 30 ratio mein mere 70 Kabir ke 30',
+ 'नया ग्रुप का नाम अनुपात यात्रा उसमें कबीर ऐड होगा और हमने १०० रुपए खर्च किए कैब के लिए और वो असमान बंटेगा ७०:३० अनुपात में मेरे ७० कबीर के ३०'
+])test('a rejected model leaves a ratio bill needing only a payer after explicit account/group confirmation · '+words.slice(0,20),async()=>{
+ const cache=new Map(),storage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
+ const f=await fixture(()=>{},storage,async()=>{throw Object.assign(Error('Unverified evidence (V8)'),{status:422});});
+ f.screen.offerVoice(words);await tick();await tick();
+ if(!f.$('confirmSharedIntent').hidden)f.$('confirmSharedIntent').onclick();
+ f.$('sharedUsername').value='kabir';f.$('lookupSharedUsername').onclick();await tick();
+ descendants(f.$('sharedLookupResult')).find(n=>n.tagName==='BUTTON'&&n.textContent.startsWith('Link @kabir to ')).onclick();
+ await f.submit();assert.deepEqual(f.writes.map(w=>w.action),['create']);
+ const row=JSON.parse(cache.get('voicesplit:shared-review:'+A+':'+G)).rows[0];
+ assert.equal(row.amountText,'100');assert.equal(row.payer,'');assert.equal(row.mustReview,false);
+ assert.deepEqual(row.participants,[A,B]);assert.deepEqual(row.split,{method:'shares',entries:[{memberId:A,weight:70},{memberId:B,weight:30}]});
+ f.screen.dispose();
+});
+test('group creation opens the retained expense even when the native close event has not fired yet',async()=>{
+ const cache=new Map(),storage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
+ const f=await fixture(()=>{},storage);f.screen.offerVoice('Create group name Outing. Add Kabir and we paid 100 for cab split in ratio 70 to 30 between me and Kabir.');await tick();
+ f.$('sharedUsername').value='kabir';f.$('lookupSharedUsername').onclick();await tick();descendants(f.$('sharedLookupResult')).find(n=>n.textContent==='Link @kabir to Kabir').onclick();
+ const group={id:G,name:'Outing',version:2,members:[{id:A,profileId:A,handle:'asha'}],guests:[{id:I,profileId:B,handle:'kabir',pending:true}],invites:[{profileId:B,handle:'kabir'}]};f.setRead({groups:[group],invitations:[]});
+ // HTMLDialogElement.close queues its close event; the next read may finish first.
+ f.$('sharedGroupDialog').close=()=>{f.$('sharedGroupDialog').open=false;};
+ await f.submit();assert.equal(f.$('sharedLedgerDialog').open,true);assert.deepEqual(f.writes.map(w=>w.action),['create']);f.screen.dispose();
+});
+test('an obsolete close event cannot clear a newly opened group review',async()=>{
+ const f=await fixture();f.screen.openCreate();f.$('sharedGroupName').value='Fresh manual group';
+ for(const fn of f.$('sharedGroupDialog').events.close||[])fn();
+ await f.submit();assert.equal(f.writes[0].name,'Fresh manual group');f.screen.dispose();
+});
+test('model augmentation cannot turn collective payment wording into the signed-in payer',async()=>{
+ const text='Create group name Outing. Add Kabir and we paid 100 rupees for cab, split in ratio 70 to 30 between me and Kabir.';
+ const result={kind:'create_group',groupName:'Outing',memberNames:['Kabir'],speakerText:null,expenses:[{sourceText:text,amountText:'100',description:'cab',payerText:'me',participantTexts:['me','Kabir'],splitMethod:'shares',shares:[{nameText:'me',kind:'shares',valueText:'70'},{nameText:'Kabir',kind:'shares',valueText:'30'}],dateText:null}]};
+ const f=await fixture(()=>{},undefined,async()=>({result}));f.screen.offerVoice(text);await tick();await tick();
+ const notes=f.$('sharedExpenseNotes').children.map(n=>n.textContent).join(' ');assert.match(notes,/Choose who paid/);assert.doesNotMatch(notes,/Paid by you/);assert.equal(f.writes.length,0);f.screen.dispose();
+});

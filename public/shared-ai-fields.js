@@ -22,6 +22,8 @@ export function mergeSharedAIFields(old,proposed){
  if(old.length>proposed.length)throw Error('An expense could not be verified. Keep all rows and edit the missing details.');
  return proposed.map((input,i)=>{
   const row=structuredClone(input),before=old[i];if(!before)return row;
+  if(before.payerNeedsChoice&&row.payer)throw Error('The payer is unclear. Choose who paid this expense.');
+  if(before.payerNeedsChoice)row.payerNeedsChoice=true;
   if(before.amountText&&row.amountText&&parseMoney(before.amountText)!==parseMoney(row.amountText))throw Error('The amount interpretations differ. Check expense '+(i+1)+'.');
   if(before.payer&&row.payer&&before.payer!==row.payer)throw Error('The payer interpretations differ. Check expense '+(i+1)+'.');
   if(before.participants?.length&&row.participants?.length&&!before.unresolvedNames?.length&&JSON.stringify([...before.participants].sort())!==JSON.stringify([...row.participants].sort()))throw Error('The participant interpretations differ. Review the named people.');
