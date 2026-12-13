@@ -104,3 +104,34 @@ test('cancelling a lookup bounds a stalled sign-in token without sending a reque
  const client=createSharedGroupsClient({getAccount:()=>account,getProfile:()=>({id:'a',handle:'asha'}),fetcher:async()=>{requests++;return Response.json({person:null});}});
  const waiting=client.call({action:'lookup',handle:'kabir'});await new Promise(resolve=>setImmediate(resolve));client.cancel();await assert.rejects(waiting,/account changed/);resolveToken('fictional');await new Promise(resolve=>setImmediate(resolve));assert.equal(requests,0);
 });
+
+const ratioStories=[
+ ['Create group name Ratio picnic. Add Kabir and we paid 100 rupees for cab, split in ratio 70 to 30 between me and Kabir.','Ratio picnic','Kabir'],
+ ['Naya group ka naam Ratio picnic usmen Kabir add hoga and humne 100 rupaye pay kare hain cab ke liye aur woh unequally split hoga 70 to 30 ratio mein mere 70 Kabir ke 30','Ratio picnic','Kabir'],
+ ['नया ग्रुप का नाम अनुपात यात्रा उसमें कबीर ऐड होगा और हमने १०० रुपए खर्च किए कैब के लिए और वो असमान बंटेगा ७०:३० अनुपात में मेरे ७० कबीर के ३०','अनुपात यात्रा','कबीर'],
+ ['creator group name Ratio picnic usmen Kabir add hoga and humne 100 rupaye pay kare hain ferry ke liye aur woh unequally split hoga 70 to 30 ratio mein mere 70 Kabir ke 30','Ratio picnic','Kabir']
+];
+for(const [text,name,person] of ratioStories)test('group recovery retains total, literal names and ratio with an unknown collective payer · '+person+' · '+text.slice(0,20),()=>{
+ const proposal=sharedVoiceCommand(text);assert.equal(proposal?.kind,'create');assert.equal(proposal.name,name);assert.deepEqual(proposal.spokenPeople,[person]);
+ const note=proposal.expenseNotes[0];assert.equal(note.amountText,'100');assert.equal(note.payer,'');assert.ok(note.description);
+ assert.deepEqual(note.split,{method:'shares',entries:[{memberId:'@me',weight:70},{memberId:person,weight:30}]});
+ assert.deepEqual(note.participants,['@me',person]);assert.match(note.issue,/Who paid/);
+ if(text.startsWith('creator'))assert.equal(proposal.needsIntent,true);
+});
+test('recovery rejects contradictory ratios, unknown allocations and repeated people without discarding the total',()=>{
+ const base='Naya group ka naam Coast usmen Kabir add hoga and humne 321 rupaye pay kare hain ferry ke liye aur woh unequally split hoga 80 to 20 ratio mein mere 80 Kabir ke 20';
+ for(const text of [base.replace('Kabir ke 20','Kabir ke 30'),base.replace('Kabir ke 20','Neha ke 20'),base.replace('mere 80 Kabir ke 20','mere 20 Kabir ke 80'),base.replace('mere 80 Kabir ke 20','mere 80 mere 20'),base.replace('unequally','equally')]){
+  const note=sharedVoiceCommand(text).expenseNotes[0];assert.equal(note.amountText,'321');assert.equal(note.mustReview,true);assert.equal(note.split,undefined);assert.ok(note.issue);
+ }
+ for(const text of ['Do not create group name Coast. Add Kabir and I paid 100 for cab.','अगर नया ग्रुप का नाम यात्रा उसमें कबीर ऐड होगा और मैंने 100 खर्च किए हों।']){
+   const proposal=sharedVoiceCommand(text);assert.equal(proposal.blocked,true);assert.equal(proposal.expenseNotes,undefined);
+ }
+});
+test('general named ratios retain different totals, purposes and weights without financial calculation by the model',async()=>{
+ const {computeSplit}=await import('../public/split-engine.js');
+ for(const [total,a,b,purpose,name] of [['137.59',3,2,'boat','Neha'],['999.01',9,7,'museum','Arjun'],['85.45',1,4,'parking','Kiran']]){
+  const text='Create group name Weekend. Add '+name+' and we paid '+total+' rupees for '+purpose+', split '+a+' to '+b+' ratio mein mere '+a+' '+name+' ke '+b;
+  const p=sharedVoiceCommand(text),note=p.expenseNotes[0];assert.equal(note.amountText,total);assert.equal(note.description,purpose);assert.equal(note.payer,'');
+  const parts=computeSplit(Math.round(Number(total)*100),note.split,'@me');assert.equal(parts.reduce((s,p)=>s+p.amount,0),Math.round(Number(total)*100));assert.deepEqual(note.split.entries.map(p=>p.weight),[a,b]);
+ }
+});

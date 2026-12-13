@@ -1,0 +1,53 @@
+import {normalizeSplit} from './split-engine.js';
+import {sharedExpenseFields} from './conversation.js';
+import {expenseClauses,normalizeExpenseClause} from './shared-expense-clauses.js';
+import {personalExpenseWords} from './personal-expense-words.js';
+import {numericAmounts} from './numbers.js';
+const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&');
+const self=/^(?:me|my|mine|I|mera|mere|मेरा|मेरे)$/iu;
+
+function billWords(source,names){
+  let text=numericAmounts(source);
+  // Normalize grammar only. The original source remains attached to the draft.
+  text=text.replace(/^(maine|meine|mene|मैंने|मैने|humne|hamne|हमने)\s+(\d[\d,.]*(?:\s*(?:rupaye?|rupees?|रुपए|रुपये))?)\s+(?:(?:pay|पे|खर्च)\s+)?(?:kare|kiye|kiya|diye|करे|किए|किया|दिए)(?:\s+(?:hain|hai|है|हैं))?\s+(.+?)\s+(?:ke liye|के लिए)(?=\s|[,;.!।]|$)/iu,
+    (_,payer,total,purpose)=>(/^(?:humne|hamne|हमने)$/iu.test(payer)?'We':'I')+' paid '+total+' for '+purpose);
+  text=text.replace(/(\d{1,3}(?:\s*(?::|to)\s*\d{1,3})+)\s+(?:ratio|anupaat|अनुपात)(?:\s+(?:mein|में))?/giu,'in ratio $1');
+  const ratio=text.match(/\bratio\s+(?:of\s+)?(\d{1,3}(?:\s*(?::|to)\s*\d{1,3})+)/iu);
+  if(!ratio)return {text};
+  if(/\b(?:equal(?:ly)?|evenly|barabar|samaan)\b|(?<![\p{L}\p{M}])(?:बराबर|समान)(?![\p{L}\p{M}])/iu.test(text))return {text:text.slice(0,ratio.index),issue:'I heard both equal and ratio splits. Choose one allocation.',ratio:ratio[1].split(/\s*(?::|to)\s*/iu).map(Number)};
+  const weights=ratio[1].split(/\s*(?::|to)\s*/iu).map(Number),tail=text.slice(ratio.index+ratio[0].length);
+  const people=[...names,'me','my','mine','I','mera','mere','मेरा','मेरे'].sort((a,b)=>b.length-a.length).map(escape).join('|');
+  const pattern=new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}_@])(${people})\s+(?:(?:ka|ke|ki|का|के|की|share(?: is)?|['’]s)\s+)?(\d{1,3})(?![\p{L}\p{M}\p{N}])`,'giu');
+  const pairs=[...tail.matchAll(pattern)].map(m=>({name:self.test(m[1])?'@me':m[1],weight:Number(m[2])}));
+  if(!pairs.length)return {text};
+  const residue=tail.replace(pattern,' ').replace(/\b(?:and|aur|mein|me)\b|और|में|[\s,.;!।]/giu,'');
+  const consistent=!residue&&pairs.length===weights.length&&new Set(pairs.map(p=>p.name.toLowerCase())).size===pairs.length&&pairs.every((p,i)=>p.weight===weights[i]);
+  // Repeated named weights are evidence for the ratio, not another bill or rupee allocation.
+  const head=text.slice(0,ratio.index).replace(/[\s,]+(?:(?:and|aur|और)\s+)?(?:(?:woh|wo|vo|वो|it|that)\s+)?(?:(?:unequally|unequal|asamaan|असमान)\s+)?(?:split|बंटेगा|बाँटेंगे|बांटेंगे)\s*(?:(?:hoga|honge|होंगे|होगा)\s+)?(?:in\s*)?$/iu,'').replace(/\s+in\s*$/iu,'').trim();
+  if(!consistent)return {text:head,issue:'The ratio and named shares disagree. Check each person’s part.',ratio:weights};
+  try{return {text:head,split:normalizeSplit({method:'shares',entries:pairs.map(p=>({memberId:p.name,weight:p.weight}))}),ratio:weights};}
+  catch(error){return {text:head,issue:error.message,ratio:weights};}
+}
+
+// Reuse the shared parser and split engine; partial fields survive a model rejection.
+export function groupExpenseNotes(tail,names,explicitParticipants){
+  const members=[...names,'@me'].map(id=>({id,name:id})),group={id:'spoken-group',name:'New group',members};
+  return expenseClauses(tail,'spokenmember').map(source=>{
+    const normalized=billWords(source,names),clause=normalizeExpenseClause(personalExpenseWords(normalized.text));
+    const unsafeScope=/\b(?:repay|settle|except|excluding|without|chhodkar)\b|वापस/iu.test(clause.text);
+    const facts=unsafeScope?clause.text.split(/\b(?:split|share|divide)\b/iu)[0]:clause.text;
+    const session=sharedExpenseFields(facts,group,'@me'),d=session.draft;
+    const count=clause.text.match(/\ball\s+(two|three|four|five|\d+)\s+of\s+us\b/iu),head=count&&({two:2,three:3,four:4,five:5}[count[1].toLowerCase()]||Number(count[1]));
+    const mismatch=Boolean(head&&head!==members.length);
+    const all=/\b(?:everyone|all|sab|sabhi)\b|(?<![\p{L}\p{M}])(?:सब|सभी)(?![\p{L}\p{M}])/iu.test(clause.text);
+    const unsupported=Boolean(normalized.issue||d.clarification||clause.issue||unsafeScope);
+    const split=normalized.split||d.split;
+    const participants=unsupported||mismatch?[]:normalized.split?normalized.split.entries.map(p=>p.memberId):d.participants?.length?d.participants:all?members.map(p=>p.id):explicitParticipants||[];
+    const problem=normalized.issue||d.clarification||clause.issue;
+    const issue=mismatch?'The spoken head count differs from the named members. Choose who shared this expense.':problem?'Restate the unclear expense detail. '+problem:unsafeScope?'Restate who shared this expense and how to split it.':
+      (!d.amount?'What exact amount was spent?':!d.description?'What was this expense for?':!d.paidById?'Who paid this expense?':!participants.length?'Who shared this expense?':!split&&!d.method?'Should this expense be split equally or unequally?':'');
+    return {...(!d.paidById&&/^(?:we|humne|hamne|हमने)$/iu.test(d._payer||'')?{payerNeedsChoice:true}:{}),description:d.description||'',amountText:d.amount==null?'':String(d.amount/100),payer:d.paidById||'',participants,
+      ...(split&&!unsupported?{split}:{}),...(normalized.ratio?{ratio:normalized.ratio}:{}),
+      sourceText:source,mustReview:unsupported||mismatch||!split&&!d.method,issue};
+  });
+}
