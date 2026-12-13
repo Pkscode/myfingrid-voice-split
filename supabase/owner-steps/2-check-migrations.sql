@@ -711,4 +711,14 @@ begin
   if exists(select 1 from public.personal_groups where id=empty_id and deleted_at is null) or exists(select 1 from public.personal_group_members where group_id=empty_id) then raise exception 'Empty group remained accessible';end if;
   if not exists(select 1 from public.personal_group_events where group_id=empty_id) then raise exception 'Audit trail was erased';end if;
 end $test$;
+-- Production may still use the original directory RPC; the optional summary is not required.
+reset role;
+alter function public.personal_account_overview(text) rename to overview_missing_fixture;
+set local role service_role;
+do $test$
+declare result jsonb;
+begin
+ result:=public.personal_group_manage('user_VisibilityA','{"action":"list"}');
+ if result->'groupManagement'<>'true'::jsonb or jsonb_array_length(result->'groups')<>2 then raise exception 'Missing optional overview broke management';end if;
+end $test$;
 rollback;
