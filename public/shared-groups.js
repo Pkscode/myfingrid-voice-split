@@ -31,7 +31,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       for(const expense of draft.expenseNotes||[]){
         const display=name=>name==='@me'?'you':name;
         if(expense.issue)notes.append(node('p',expense.issue));
-        notes.append(node('p',expense.description+' · ₹'+expense.amountText+' · '+(expense.payer?'Paid by '+display(expense.payer):'Choose who paid')+' · '+(expense.participants.length?'Split between '+expense.participants.map(display).join(', '):'Choose participants')));
+        notes.append(node('p',(expense.description||'Purpose needed')+' · ₹'+expense.amountText+' · '+(expense.payer?'Paid by '+display(expense.payer):'Choose who paid')+' · '+(expense.participants.length?'Split between '+expense.participants.map(display).join(', '):'Choose participants')));
       }
       if(draft.expenseNotes?.length)notes.append(node('p','Good to go creates the group and sends the invitations. Review these expense drafts here after the members join.'));
       $('confirmSharedGroup').disabled=Boolean(next)||draft.blocked;

@@ -1,0 +1,85 @@
+{
+  "baseline_commit": "2cffca48e06f297e31873674fae1bb2452073a57",
+  "before": {
+    "commands": {
+      "passed": 147,
+      "total": 187
+    },
+    "language": {
+      "English": {
+        "passed": 63,
+        "total": 68
+      },
+      "Hindi": {
+        "passed": 45,
+        "total": 61
+      },
+      "Hinglish": {
+        "passed": 39,
+        "total": 58
+      }
+    },
+    "module": {
+      "expenses": {
+        "passed": 86,
+        "total": 108
+      },
+      "groups": {
+        "passed": 33,
+        "total": 39
+      },
+      "payments": {
+        "passed": 28,
+        "total": 40
+      }
+    },
+    "technical": {
+      "passed": 27,
+      "total": 27
+    }
+  },
+  "after": {
+    "commands": {
+      "passed": 187,
+      "total": 187
+    },
+    "language": {
+      "English": {
+        "passed": 68,
+        "total": 68
+      },
+      "Hindi": {
+        "passed": 61,
+        "total": 61
+      },
+      "Hinglish": {
+        "passed": 58,
+        "total": 58
+      }
+    },
+    "module": {
+      "expenses": {
+        "passed": 108,
+        "total": 108
+      },
+      "groups": {
+        "passed": 39,
+        "total": 39
+      },
+      "payments": {
+        "passed": 40,
+        "total": 40
+      }
+    },
+    "technical": {
+      "passed": 27,
+      "total": 27
+    }
+  },
+  "remaining_failure_ids": [],
+  "technical_failure_ids": [],
+  "full_regression_tests": {
+    "passed": 962,
+    "total": 962
+  }
+}

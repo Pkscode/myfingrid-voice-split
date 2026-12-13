@@ -331,3 +331,33 @@ test('mixed-script display stays Roman Hinglish while edited names and amounts r
   assert.equal(f.button('Good to go').disabled,true);
   assert.deepEqual(f.writes,[]);
 });
+
+for(const [correction,index,field,value] of [
+  ['Dusra expense 600 kar do.',1,'Amount (₹)','600'],
+  ['दूसरा खर्चा ६०० कर दो।',1,'Amount (₹)','600'],
+  ['Actually repairs ka payment Shivam ne kiya tha.',1,'Paid by',group.members[2].profileId],
+  ['Pehle wale mein 100 tip add karo.',0,'Amount (₹)','1000']
+]){
+  test('Personal follow-up through the actual review · '+correction,async()=>{
+    const f=fixture();f.ledger.open(group,spoken,'expense');await tick();
+    f.record(correction);
+    assert.equal(f.input(field,index).value,value);
+    assert.equal(f.button('Good to go').disabled,false);
+    await f.button('Good to go').onclick();
+    const items=f.writes[0].items;
+    assert.equal(items[1-index].amount,index===0?50000:90000);
+    assert.deepEqual(items[1-index].participants,index===0?group.members.slice(1).map(m=>m.id):group.members.map(m=>m.id));
+  });
+}
+test('two explicit contributions are visible and save in one idempotent Personal batch',async()=>{
+  const f=fixture();
+  f.ledger.open(group,'For the 1000 room bill, I paid 650 and Piyush paid 350, split equally between everyone.','expense');
+  await tick();
+  assert.ok(f.find('h3','2 expenses · ₹1,000'));
+  assert.ok(f.input('Purpose',0).value.includes('contribution 1/2'));
+  assert.ok(f.input('Purpose',1).value.includes('contribution 2/2'));
+  const button=f.button('Good to go');
+  await Promise.all([button.onclick(),button.onclick()]);
+  assert.equal(f.writes.length,1);
+  assert.deepEqual(f.writes[0].items.map(item=>item.amount),[65000,35000]);
+});

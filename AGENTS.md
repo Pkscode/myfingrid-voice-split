@@ -1,5 +1,7 @@
 # Repository working agreement
 
+- Latest owner request (13 December 2026): focus exclusively on Personal expense splitting. Freeze Business and Khata development until the owner resumes it. Preserve their existing regression tests while addressing the independent Personal audit. Mixed Hindi/English speech displays as editable Roman Hinglish.
+
 - Latest landing request (11 December 2026) supersedes optional guest UI access: signed-out users see the landing page only. Hide/inert the workspace and hide Personal/Business before Clerk confirms sign-in; all interactive app actions request sign-in. After sign-in show only the logo mark in the header, reveal the modes/workspace, and retain profile/onboarding. On sign-out cancel active voice/AI/drafts and close workspace dialogs. Keep the key-free landing/startup path; an unconfigured preview must explain that sign-in is unavailable rather than offer unsigned workspace use. The UI gate does not replace endpoint token checks or migrate Personal guest-ledger ownership.
 
 - Latest account request (10 December 2026): keep Sign in visible on phone/desktop. One email-code entry handles new and existing Clerk accounts; require a Voice Split username to finish onboarding, with an optional UPI ID on the same screen. Returning completed profiles resume without setup prompts; interrupted setup can resume. An unconfigured local checkout explains the live-app alternative; never embed production secrets in the client. Allow only the configured production Clerk domain in CSP alongside existing development hosts.
