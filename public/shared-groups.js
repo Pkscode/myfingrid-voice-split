@@ -66,6 +66,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
     paintConfirmation();
   }
   function render(){
+    $('gettingStarted').hidden=!listed||Boolean(data.groups.length||data.hiddenGroups?.length);
     $('groupCount').textContent=listed?String(data.groups.length):'';
     $('groups').replaceChildren(...data.groups.map(group=>button(group.name,()=>openDetail(group.id),'group-nav')));
     const positions=data.positions;

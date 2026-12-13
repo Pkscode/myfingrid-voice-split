@@ -22,12 +22,12 @@ export function sharedRequest(body) {
   const fields=keys(body);
   if(fields==='action'&&body.action==='list')return body;
   if(fields==='action,handle'&&body.action==='lookup')return {action:'lookup',handle:exactHandle(body.handle)};
-  const payments={shareQr:'action,enabled,groupId,requestId,version',recipientQr:'action,amount,groupId,toId,version',
+  const payments={recordReceipt:'action,amount,fromId,groupId,requestId,version',shareQr:'action,enabled,groupId,requestId,version',recipientQr:'action,amount,groupId,toId,version',
     reportPayment:'action,amount,groupId,requestId,toId,version',answerPayment:'action,decision,groupId,paymentId,requestId,version'};
   if(Object.hasOwn(payments,body?.action)){
     const valid=fields===payments[body.action]&&id(body.groupId)&&version(body.version)&&(body.action==='recipientQr'||id(body.requestId));
     if(valid&&(body.action==='shareQr'?typeof body.enabled==='boolean':body.action==='answerPayment'?
-      id(body.paymentId)&&['confirm','decline','cancel'].includes(body.decision):id(body.toId)&&version(body.amount)&&body.amount<=1000000000))return body;
+      id(body.paymentId)&&['confirm','decline','cancel'].includes(body.decision):id(body.action==='recordReceipt'?body.fromId:body.toId)&&version(body.amount)&&body.amount<=1000000000))return body;
     throw Error('Review the payment details.');
   }
   if(['hideGroup','deleteGroup'].includes(body?.action)){
