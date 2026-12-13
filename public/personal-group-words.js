@@ -17,9 +17,29 @@ export function namedGroupConversation(source) {
   };
 }
 
+// A compact naming statement may use a damaged creation verb. Preserve its literal facts,
+// but require a separate new-group confirmation unless the action was explicit.
+function compactGroupConversation(source){
+  const naming=source.match(/(?:\bgroup\s+(?:ka\s+naam|name)(?![\p{L}\p{M}])|ग्रुप\s+(?:का\s+)?नाम)\s*(?:(?:will be|is|hoga|rahega|hai|होगा|रहेगा|है)\s+)?(.+?)(?=[.!।;]|\s+(?:usme[n]?|isme[n]?|उसमें|इसमें|with|including|between)\s)/iu);
+  if(!naming)return null;
+  const rest=source.slice(naming.index+naming[0].length).replace(/^[.!।;\s]+/u,'');
+  const financial=rest.match(/(?:\s+(?:and|aur|और)\s+|[.!।;]\s*)((?:(?:I|we)\s+(?:have\s+)?(?:paid|spent|covered)|(?:maine|meine|mene|humne|hamne|मैंने|हमने)\s|[^.!।;]+?\s+(?:paid|spent|ने)\s)[\s\S]*)$/iu);
+  const intro=(financial?rest.slice(0,financial.index):rest).trim();
+  const body=intro.replace(/^(?:(?:usme[n]?|isme[n]?|उसमें|इसमें|with|including|between)\s+)/iu,'');
+  const invited=body.match(/^(?:add|invite|include|जोड़ो)\s+(.+?)[.!।;]*$/iu)?.[1]
+    ||body.match(/^(.+?)\s+(?:(?:ko|को)\s+)?(?:add|ऐड|आड|शामिल)\s*(?:(?:hoga|honge|karo|kar do|होगा|होंगे|करो|कर दो))?[.!।;]*$/iu)?.[1]
+    ||(/^(?:with|including|between)\s/iu.test(intro)?body.replace(/[.!।;]+$/u,''):null);
+  if(!invited)return null;
+  const all=invited.split(/\s*(?:,|\band\b|\baur\b|और)\s*/iu).map(n=>n.trim()).filter(Boolean);
+  const self=n=>/^(?:I|me|myself|main|mai|मैं)$/iu.test(n);
+  const explicit=/\b(?:create|make|start|naya|new)\b|नया|बनाओ|बना दो|बनाना/iu.test(source.slice(0,naming.index));
+  return {name:naming[1].trim(),names:all.filter(n=>!self(n)),tail:financial?.[1]||'',includesSelf:all.some(self),needsIntent:!explicit};
+}
+
 // Naming + a declared member list identify a group story even when ASR damages the group noun.
 // A missing action/trip cue stays a focused intent question rather than selecting an existing ledger.
 export function declaredGroupConversation(source){
+  const compact=compactGroupConversation(source);if(compact)return compact;
   const compound=source.match(/\b(?:create|make|start)\s+(?:a\s+)?(?:new\s+)?group\s+(?:named|called)\s+(.+?)\s+and\s+(?:(?:create|add|record)\s+)?(?:a\s+)?(?:shared\s+)?expense\s+(?:between|among)\s+(.+?)[.!।]\s*([\s\S]+)$/iu);
   if(compound){
     const all=compound[2].split(/\s*(?:,|\band\b)\s*/iu).map(n=>n.trim()).filter(Boolean);

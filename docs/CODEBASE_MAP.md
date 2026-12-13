@@ -266,3 +266,18 @@ Retained shared expense reviews: `public/shared-ledger-ui.js` validates the revi
 - Transfer planning includes all participants so nets reconcile; payment/QR actions require both accounts to have joined. `shared-settlement-ui.js` labels provisional balances and omits their payment CTA. The authenticated invoice endpoint recomputes against authoritative accepted plus provisional IDs.
 - Active expense reviews may refresh metadata in the background; changed versions require explicit Refresh members and re-review. Amounts, manual edits and exact request retries remain protected.
 - `supabase/tests/provisional_participants.sql` checks no pre-acceptance access, two-expense paise balances, payer/share IDs, stable acceptance, failed/duplicate saves, decline/expiry/revocation, foreign IDs, payment safeguards and empty/history deletion. `check-personal-postgres.mjs` races acceptance against an expense save. `verify-membership-browser.mjs` uses real Chrome with fictional APIs and synthetic microphones to exercise recording before acceptance and edited-draft refresh afterward.
+
+### Group interpretation recovery
+
+`personal-group-words.js` recognizes compact group-name/member/expense stories in English, Hindi and Hinglish. Damaged creation cues retain a literal candidate behind explicit new-group intent confirmation. `group-expense-notes.js` keeps independent facts through provider rejection, reusing the shared expense parser and split engine. Consistent repeated ratio weights are one allocation, not extra bills; conflicting weights, exclusions and unknown scopes remain blocked. Collective “we/humne/हमने” never establishes the payer.
+
+`shared-groups.js` renders retained bills even without a resolved person or group name, displays ratio weights and keeps unchanged linked accounts and manually edited names through Update review. Explicit manual creation reuses retained expense facts. Confirmed group creation clears its completed review synchronously; queued native close events cannot skip the retained expense or erase a newer group review. Source validation, exact account resolution, separate group/expense confirmation and write idempotency remain unchanged. `verify-group-recovery-browser.mjs` exercises all three language styles with synthetic audio and forced V8 rejection through an explicit ₹70/₹30 save; Node regressions cover contradictions and dialog timing.
+
+## Recipient-recorded repayments · 13 December 2026
+
+`shared-settlement-ui.js` offers accepted recipients **Record received** with reviewed full/partial amounts, explicit confirmation and an unchanged request for unknown-result retries. `shared-group-rules.js` strictly validates `recordReceipt`; `supabase-server.js` calls `personal_received_payment_request`. The additive migration derives the recipient from the authenticated actor, locks group/version, bounds the amount to the current transfer, replays duplicate requests and reconciles matching pending payer reports. `recipient-settlement.test.js`, endpoint tests, `recipient_payments.sql` and the isolated Postgres runner cover role, paise, retry and receipt/report races. Production migration/release needs owner approval. No content moderation is included.
+
+
+## Combined Home/About review · 13 December 2026
+
+Home gives a short explanation and hides first-group steps until an empty account directory loads. Optional device-only groups and backup/export/history/reset controls are under collapsed About sections. Existing IDs/data remain. Opening a device group closes About. Diagnostic writes/retention continue without the Home upload-status line. `workspace-home.test.js` covers the document structure. This UI is independently committed on `fix/personal-home-about`; no input moderation is included.
