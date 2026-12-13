@@ -64,6 +64,12 @@ async function verify(width,height) {
       // The recorder emits real media from Chrome's synthetic device before the app's stop gesture.
       await page.waitForTimeout(350);await stop.click();await page.locator('#sharedVoiceDialog').waitFor({state:'hidden'});
     }
+    await capture(page.locator('#speakSharedDetail'),'मुझे अपने दो दोस्तों इस ग्रुप बनाना है शौरया और पियूश ग्रुप का नाम रहेगा गोआ और उसमें अभी के लिए शौरया ने 500 रुपए का खाना खाया है दिन में शौरया और पियूश ने खाया है और मैंने सिर्फ 100 रुपए खड़चे है टैक्सी में जो हम तीनों में बटेंगे');
+    await page.locator('#sharedGroupDialog[open]').waitFor();
+    assert.equal(await page.locator('#sharedGroupName').inputValue(),'गोआ');
+    assert.match(await page.locator('#sharedExpenseNotes').textContent(),/₹500.*Choose who paid.*₹100.*Paid by you/u);
+    assert.equal(await page.locator('#confirmSharedGroup').isDisabled(),true);
+    await page.locator('#closeSharedGroup').click();
     await capture(page.locator('#speakSharedDetail'),spoken);
     const body=page.locator('#sharedLedgerBody'),summary=body.locator('.ledger-summary');
     await summary.getByText(/2 expenses · ₹1,400/).waitFor();
@@ -100,7 +106,7 @@ async function verify(width,height) {
     await page.locator('#groupVoiceForm button[type=submit]').click();
     await go.waitFor();assert.ok(await go.isDisabled());
     await go.evaluate(node=>node.onclick());
-    assert.equal(writes.length,2);assert.equal(uploads,4);assert.deepEqual(errors,[]);
+    assert.equal(writes.length,2);assert.equal(uploads,5);assert.deepEqual(errors,[]);
     console.log(width+'×'+height+' Chrome: English/Hindi/Hinglish synthetic microphone turns, delayed directory, voice correction, denied mic → typed invalid split, calculations, retry after lost acknowledgement and offline refresh, no overflow.');
   }finally{list.resolve();await context.close();}
 }

@@ -59,6 +59,7 @@ export function createSharedLedger({doc,client,getProfile,groups,openDialog,uuid
     }catch(err){if(active(m)&&turn===loading){status.textContent=err.message;if(paint&&!m.review)body.replaceChildren(button('Retry',()=>load(m)));}return false;}
   }
   function start(m,rows,retained=null){
+    if(retained?.version===null&&!retained.payload)retained.version=m.group.version;
     m.review=retained||{requestId:uuid(),version:m.group.version,rows,payload:null};
     m.sourceRows=new WeakMap(m.review.rows.map(row=>[row,structuredClone(row)]));
     m.mappings=Object.create(null);

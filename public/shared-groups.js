@@ -1,4 +1,4 @@
-import {money} from './domain.js';
+import {money,today} from './domain.js';
 import {createSharedLedger} from './shared-ledger-ui.js';
 import {createSharedGroupsClient} from './shared-groups-client.js';
 import {exactHandle,sharedGroupName,sharedRequest} from './shared-group-rules.js';
@@ -16,10 +16,24 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
   const current=(ticket,accountId)=>ticket===epoch&&owner===accountId&&getProfile()?.id===accountId&&ready();
   function error(message){$('sharedGroupError').textContent=message;}
   function changed(){if(!draft||draft.saving)return;draft.requestId=uuid();draft.payload=null;error('');$('sharedReloadReview').hidden=true;}
+  function nextSpokenPerson(review) {
+    return review?.spokenPeople?.find(name=>!review.people.some(person=>person.spokenName===name));
+  }
   function paintPeople(){
     const waiting=[...(draft?.unresolved??[])].map(handle=>{const li=node('li','');li.append(node('span',`@${handle} · Needs exact account`),button(`Remove unresolved @${handle}`,()=>{if(!draft||draft.saving)return;draft.unresolved.delete(handle);if($('sharedUsername').value.trim().replace(/^@/u,'').toLowerCase()===handle)$('sharedUsername').value='';changed();paintPeople();},'text-button'));return li;});
-    $('sharedSelectedPeople').replaceChildren(...waiting,...(draft?.people??[]).map(person=>{const li=node('li','');li.append(node('span',personLabel(person)),button(`Remove @${person.handle}`,()=>{if(!draft||draft.saving)return;draft.people=draft.people.filter(p=>p.id!==person.id);changed();paintPeople();},'text-button'));return li;}));
+    $('sharedSelectedPeople').replaceChildren(...waiting,...(draft?.people??[]).map(person=>{const li=node('li','');li.append(node('span',(person.spokenName?person.spokenName+' → ':'')+personLabel(person)),button(`Remove @${person.handle}`,()=>{if(!draft||draft.saving)return;draft.people=draft.people.filter(p=>p.id!==person.id);changed();paintPeople();},'text-button'));return li;}));
     $('sharedReviewStatus').textContent=draft?.kind==='create'?`You join as @${getProfile()?.handle}. ${draft.people.length} invitation${draft.people.length===1?'':'s'} will be sent. No expense is saved.`:draft?.kind==='invite'?`${draft.people.length} invitation${draft.people.length===1?'':'s'} to review.`:'';
+    if(draft?.spokenPeople?.length){
+      const next=nextSpokenPerson(draft);
+      $('sharedReviewStatus').textContent=next?'Find the exact @username for '+next+'.':'Invitations ready for '+draft.spokenPeople.join(', ')+'.';
+      const notes=$('sharedExpenseNotes'); notes.replaceChildren();
+      for(const expense of draft.expenseNotes||[]){
+        const display=name=>name==='@me'?'you':name;
+        notes.append(node('p',expense.description+' · ₹'+expense.amountText+' · '+(expense.payer?'Paid by '+display(expense.payer):'Choose who paid')+' · Split between '+expense.participants.map(display).join(', ')));
+      }
+      if(draft.expenseNotes?.length)notes.append(node('p','Good to go creates the group and sends the invitations. Review these expense drafts here after the members join.'));
+      $('confirmSharedGroup').disabled=Boolean(next)||draft.blocked;
+    }
   }
   function render(){
     $('groupCount').textContent=listed?String(data.groups.length):'';
@@ -98,7 +112,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
     voiceTurn++;
     if(!ready())throw Error('Finish your account profile to use shared groups.');
     for(const control of $('sharedGroupDialog').querySelectorAll('button,input,select,textarea'))control.disabled=false;
-    lookupTurn++;draft={kind,people:[],unresolved:new Set(),requestId:uuid(),payload:null,saving:false,blocked:false,groupId:null,version:null,invite:null};
+    $('sharedExpenseNotes').replaceChildren();lookupTurn++;draft={kind,people:[],unresolved:new Set(),requestId:uuid(),payload:null,saving:false,blocked:false,groupId:null,version:null,invite:null};
     $('sharedGroupTitle').textContent=kind==='create'?'Create a shared group':kind==='invite'?'Invite people':kind==='unsupported'?'Choose a shared group':'Review invitation';
     $('sharedGroupName').value='';$('sharedGroupName').required=kind==='create';$('sharedNameRow').hidden=kind!=='create';
     $('sharedTargetRow').hidden=kind!=='invite';$('sharedPeopleRow').hidden=!['create','invite'].includes(kind);
@@ -155,7 +169,9 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
     const group=data.groups.find(g=>g.id===draft.groupId);
     if(group?.members.some(p=>p.profileId===person.id)||group?.invites.some(p=>p.profileId===person.id))throw Error('That person has already joined or been invited.');
     if(draft.people.length>=19)throw Error('Invite up to 19 people.');
-    draft.unresolved.delete(person.handle);draft.people.push(person);changed();paintPeople();$('sharedLookupResult').replaceChildren();$('sharedUsername').value='';
+    const spokenName=nextSpokenPerson(draft);
+    if(draft.spokenPeople?.length&&!spokenName)throw Error('All named people have been linked.');
+    draft.unresolved.delete(person.handle);draft.people.push({...person,spokenName});changed();paintPeople();$('sharedLookupResult').replaceChildren();$('sharedUsername').value='';
   }
   async function lookup(handle,auto=false){
     if(!draft||draft.saving)return;
@@ -168,16 +184,22 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
       if(!person)throw Error('No account has that username. Check the exact @username.');
       $('sharedLookupStatus').textContent='';
       if(auto){if(!review.unresolved.has(person.handle))return;if(person.id===owner){review.unresolved.delete(person.handle);paintPeople();return;}addPerson(person);return;}
-      $('sharedLookupResult').append(node('p',personLabel(person)),button('Add to review',()=>{try{addPerson(person);}catch(err){error(err.message);}}));
-    }catch(err){if(current(ticket,accountId)&&draft===review&&turn===lookupTurn){$('sharedLookupStatus').textContent=err.message;error(err.message);}throw err;}
+      const spokenName=nextSpokenPerson(review);
+      const add=button(spokenName?'Link @'+person.handle+' to '+spokenName:'Add to review',()=>{
+        if(draft!==review || spokenName!==nextSpokenPerson(review)){error('Find the username again to check the selected person.');return;}
+        try{addPerson(person);}catch(err){error(err.message);}
+      });
+      $('sharedLookupResult').append(node('p',personLabel(person)),add);
+    }catch(err){if(current(ticket,accountId)&&draft===review&&turn===lookupTurn){$('sharedLookupStatus').textContent=err.message;}throw err;}
     finally{review.lookupCount--;}
   }
   async function confirm(event){
-    event.preventDefault();if(!draft||draft.saving)return;
+    event.preventDefault();if(!draft||draft.saving||draft.created)return;
     const review=draft,ticket=epoch,accountId=owner;
     try{
       if(review.lookupCount>0)throw Error('Wait for the username lookup to finish before confirming.');
       if(review.unresolved.size)throw Error('Resolve or explicitly remove every pending username before confirming.');
+      if(nextSpokenPerson(review))throw Error('Find the exact username for '+nextSpokenPerson(review)+'.');
       if(review.needsPeople&&!review.people.length)throw Error('Find and add the exact usernames before continuing.');
       if(review.blocked)throw Error('Edit your words and update the review before continuing.');
       if($('sharedUsername').value.trim())throw Error('Find and add the pending username before continuing.');
@@ -190,13 +212,38 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
         review.payload=sharedRequest(command);
       }
       review.saving=true;error('');for(const control of $('sharedGroupDialog').querySelectorAll('button,input,select,textarea'))control.disabled=true;
-      await client.call(command);
+      const result=await client.call(command);
       if(!current(ticket,accountId)||draft!==review)return;
+      if(review.expenseNotes?.length){
+        const ids=new Map(review.people.map(p=>[p.spokenName,p.id]));
+        ids.set('@me',accountId);
+        const rows=review.expenseNotes.map(e=>({description:e.description,amountText:e.amountText,payer:ids.get(e.payer)||'',participants:e.participants.map(n=>ids.get(n)),split:null,date:review.date}));
+        // Membership changes before acceptance. The ledger validates the current version on review.
+        const key='voicesplit:shared-review:'+accountId+':'+result.groupId;
+        try{
+          if(!result?.groupId || !storage)throw Error();
+          if(!storage.getItem(key))storage.setItem(key,JSON.stringify({requestId:uuid(),version:null,rows,payload:null}));
+        }catch{
+          review.created=true;
+          throw Error('The group was created. Keep this review open and copy the expense details. This browser could not keep the drafts.');
+        }
+      }
       $('sharedGroupDialog').close();$('sharedGroupsStatus').textContent=review.kind==='respond'?(review.decision==='accept'?'Invitation accepted.':'Invitation declined.'):'Shared group changes saved.';
       await refresh();
+      if(current(ticket,accountId)&&review.expenseNotes?.length){
+        const created=data.groups.find(group=>group.id===result.groupId);
+        if(created&&ledger&&!draft)ledger.open(created,'','entry');
+      }
     }catch(err){
       if(current(ticket,accountId)&&draft===review){error(err.message);$('sharedReloadReview').hidden=err.status!==409;}
-    }finally{if(draft===review){review.saving=false;for(const control of $('sharedGroupDialog').querySelectorAll('button,input,select,textarea'))control.disabled=false;}}
+    }finally{
+      if(draft===review){
+        review.saving=false;
+        for(const control of $('sharedGroupDialog').querySelectorAll('button,input,select,textarea'))control.disabled=Boolean(review.created);
+        if(review.created)$('closeSharedGroup').disabled=false;
+        else paintPeople();
+      }
+    }
   }
   async function offer(text,originGroupId=null){
     const ticket=epoch,turn=++voiceTurn;
@@ -208,7 +255,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
     const parsed=sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId});if(!parsed)return false;
     if(parsed.kind==='respond'&&parsed.inviteId){openResponse(data.invitations.find(i=>i.id===parsed.inviteId),parsed.decision);}
     else reset(parsed.kind==='respond'?'invite':parsed.kind);
-    const review=draft;review.blocked=Boolean(parsed.blocked);review.needsPeople=Boolean(parsed.needsPeople);review.unresolved=new Set(parsed.handles);paintPeople();$('sharedVoiceDetails').hidden=false;$('sharedVoiceWords').value=text;
+    const review=draft;review.spokenPeople=parsed.spokenPeople;review.expenseNotes=parsed.expenseNotes;review.date=today();review.blocked=Boolean(parsed.blocked);review.needsPeople=Boolean(parsed.needsPeople);review.unresolved=new Set(parsed.handles);paintPeople();$('sharedVoiceDetails').hidden=false;$('sharedVoiceWords').value=text;
     if(parsed.kind==='create')$('sharedGroupName').value=parsed.name;
     review.originGroupId=originGroupId;
     if(parsed.kind==='invite'&&originGroupId)lockInviteGroup(originGroupId);
@@ -244,7 +291,7 @@ export function createSharedGroups({doc,getAccount,getProfile,openDialog,fetcher
     if(!ready())return false;
     const command=sharedVoiceCommand(text,{...data,selectedGroupId:originGroupId});
     const exactInvitation=command?.kind==='invite'&&command.handles.length&&/^(?:please )?(?:invite|add|include)\b/iu.test(text.trim());
-    if(!exactInvitation&&ledger?.route(text,originGroupId,originGroupId?false:allowUnqualified(text),notice))return true;
+    if(command?.kind!=='create'&&!exactInvitation&&ledger?.route(text,originGroupId,originGroupId?false:allowUnqualified(text),notice))return true;
     if(!command && !originGroupId && allowUnqualified(text) && text.trim()){
       return ledger?.route(text,null,true,notice,'info')??false;
     }

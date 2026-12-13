@@ -66,3 +66,18 @@ test('financial commands naming a shared group cannot fall through into a same-n
   assert.equal(sharedVoiceCommand('How much do I owe in Goa Trip',{groups}).kind,'unsupported');
   assert.equal(sharedVoiceCommand('Kabir paid 900 in private group Goa Trip',{groups}),null);
 });
+
+test('Hindi meal wording retains an unknown payer and unsupported or contradictory money stays blocked',()=>{
+  const prefix='मुझे ग्रुप बनाना है आशा और कबीर ग्रुप का नाम रहेगा पुणे और ';
+  for(const tail of ['आशा ने ५०० रुपए का खाना खाया है आशा और कबीर ने खाया है',
+    'मैंने १०० रुपये खर्च किए हैं टैक्सी में जो हम तीनों में बँटेंगे']){
+    const cmd=sharedVoiceCommand(prefix+tail);
+    assert.equal(cmd.name,'पुणे');assert.equal(cmd.blocked,false);
+    assert.deepEqual(cmd.spokenPeople,['आशा','कबीर']);
+    assert.equal(cmd.expenseNotes.length,1);
+  }
+  for(const tail of ['मैंने 100 रुपये खर्च किए हैं टैक्सी में जो हम दोनों में बटेंगे',
+    'आशा ने 500 रुपए का खाना 700 का खाया है आशा और कबीर ने खाया है','मैंने 100 रुपए नहीं दिए']){
+    assert.equal(sharedVoiceCommand(prefix+tail).blocked,true);
+  }
+});

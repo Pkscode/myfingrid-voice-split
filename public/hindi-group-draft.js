@@ -1,0 +1,33 @@
+// Preserve the order of a Hindi group introduction, even when the name follows the invitees.
+export function hindiGroupIntro(words) {
+  const naming = /ग्रुप\s+का\s+नाम\s+(?:(?:रहेगा|होगा|है)\s+)?(.+?)(?=\s+और\s+|[।,;]|$)/u.exec(words);
+  if (!naming) return null;
+  const before = words.slice(0, naming.index);
+  const members = before.match(/ग्रुप\s+बनाना\s+है\s+(.+?)\s*$/u)?.[1];
+  const names = members?.split(/\s+और\s+|\s*,\s*/u).map(s=>s.trim()).filter(Boolean) || [];
+  const tail = words.slice(naming.index + naming[0].length).replace(/^[\s।,;]*(?:और\s+)?(?:उसमें\s+)?(?:अभी\s+के\s+लिए\s+)?/u,'').trim();
+  return {name:naming[1].trim(), names, tail};
+}
+
+// Convert only explicit, unambiguous facts. Unsupported clauses stay in the voice review.
+export function hindiExpenseNotes(text, names) {
+  if (/(?:नहीं|नही|मत\s|शायद|अगर|वापस|उधार|के बजाय|की जगह|[?%])/u.test(text)) return null;
+  if (!text || !names.length || new Set(names).size !== names.length) return null;
+  const clauses = text.split(/\s+और\s+(?=मैंने\s|[\p{L}\p{M}]+\s+ने\s+(?:सिर्फ\s+)?[\d०-९])/u);
+  const notes = [];
+  for (const clause of clauses) {
+    const words = clause.replace(/[०-९]/gu,c=>String(c.charCodeAt(0)-0x966)).replace(/[।.!]+$/u,'').trim();
+    if ((words.match(/\d+(?:\.\d+)?/gu)||[]).length!==1) return null;
+    const meal = /^(.+?) ने (\d+(?:\.\d{1,2})?) (?:रुपए|रुपये|रूपये) का (.+?) खाया है (?:दिन में )?(.+?) ने खाया है$/u.exec(words);
+    if (meal) {
+      const diners = meal[4].split(/\s+और\s+|\s*,\s*/u);
+      if (!names.includes(meal[1]) || !diners.includes(meal[1]) || !diners.every(n=>names.includes(n)) || new Set(diners).size!==diners.length) return null;
+      notes.push({description:meal[3], amountText:meal[2], payer:null, participants:diners});
+      continue;
+    }
+    const spend = /^मैंने (?:सिर्फ )?(\d+(?:\.\d{1,2})?) (?:रुपए|रुपये|रूपये) (?:खड़चे|खर्चे|खर्च (?:किए|किये))(?: (?:है|हैं))? (.+?) में जो हम (तीनों|दोनों|सभी|सब) में (?:बटेंगे|बंटेंगे|बँटेंगे|बांटेंगे)$/u.exec(words);
+    if (!spend || (spend[3]==='तीनों' && names.length!==2) || (spend[3]==='दोनों' && names.length!==1)) return null;
+    notes.push({description:spend[2], amountText:spend[1], payer:'@me', participants:['@me',...names]});
+  }
+  return notes;
+}

@@ -1297,3 +1297,7 @@ The authenticated directory includes group positions, pending receipt confirmati
 All 676 Node tests passed, along with the syntax check and static build. Actual desktop Chrome and a 390×844 Chrome viewport used a synthetic microphone and controlled provider responses. The two-bill review, correction, denied microphone fallback, interrupted acknowledgement and stale balance refresh passed. Two isolated browser sessions also exercised recipient confirmation and converged at +₹550, ₹0 and −₹550. The desktop and phone-size Business checks verified the ₹1,000 collection flow. No physical microphone timing or new-release production transaction is asserted.
 
 See the [before-and-after evidence and rollback](SHARED_GROUPS_VERIFICATION.md), [command guide](COMMANDS.md), [two-minute demo](DEMO_SCRIPT.md) and [codebase map](CODEBASE_MAP.md).
+
+## 13 December 2026 · Hindi group and expense review
+
+Replayed the iPhone transcript for गोआ. Verified two explicit username links, zero writes before confirmation, one group creation, and two separate unsaved expense drafts. The meal needs a payer. The taxi uses the creator as payer. All 679 tests, syntax checks, and the static build passed. Chrome replayed the supplied words at desktop and phone widths with controlled transcription. A fresh physical iPhone recording and production username lookup remain unverified.

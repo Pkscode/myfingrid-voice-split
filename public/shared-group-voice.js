@@ -1,8 +1,9 @@
+import {hindiGroupIntro,hindiExpenseNotes} from './hindi-group-draft.js';
 import {exactHandle,sharedGroupName} from './shared-group-rules.js';
 const fold=s=>String(s??'').normalize('NFKC').toLowerCase().trim().replace(/[।.!?]+$/gu,'').replace(/\s+/gu,' ');
 const CREATE=/(?:\b(?:create|make|start)\b.*\bgroup\b|\b(?:naya|new)\s+group\b|\bgroup\b.*\b(?:banao|bana do|banado|banana)\b|(?:नया\s*)?ग्रुप.*(?:बनाओ|बना दो|बनाना)|(?:बनाओ|बना दो).*ग्रुप)/iu;
 const INVITE=/(?:\binvite\b|\badd\b|\bjodo\b|\bjoro\b|जोड़ो|जोड़ो|शामिल|आमंत्रित)/iu;
-const FINANCE=/(?:₹|\brupees?\b|\bpaid\b|\bpay\b|\btransaction\b|\bexpense\b|\bsplit\b|\bkharcha\b|\bsettle\b|\bowe\b|\bbalances?\b|खर्च|रुपये|भुगतान|बाँट|बांट)/iu;
+const FINANCE=/(?:₹|\brupees?\b|\bpaid\b|\bpay\b|\btransaction\b|\bexpense\b|\bsplit\b|\bkharcha\b|\bsettle\b|\bowe\b|\bbalances?\b|खर्च|रुपए|रुपये|भुगतान|बाँट|बांट)/iu;
 export function spokenHandles(text){
   // Literal handles and an explicitly spoken “at username” only; no approximate name matching.
   let source=text.replace(/(?:\bat|एट)\s+(?=[a-z0-9_])/giu,'@').replace(/\bunderscore\b|अंडरस्कोर/giu,'_');
@@ -26,6 +27,18 @@ export function sharedVoiceCommand(text,{groups=[],invitations=[],selectedGroupI
   if(!create&&!response&&!invite)return null;
   if(!create&&!response&&!selectedGroupId&&!matches.length&&!words.includes('@')&&!/\busername\b|\binvite\b|यूज़रनेम|यूजरनेम|आमंत्रित/iu.test(words))return null;
   const result={kind:response?'respond':create?'create':'invite',handles:[],name:'',groupId:null,inviteId:null,decision:null,issue:'',blocked:false,needsPeople:false};
+  const intro=create?hindiGroupIntro(words):null;
+  if(intro?.names.length){
+    try{result.name=sharedGroupName(intro.name);}catch{result.issue='Enter the shared group name.';}
+    result.spokenPeople=intro.names;
+    result.needsPeople=intro.names.length>0;
+    result.expenseNotes=hindiExpenseNotes(intro.tail,intro.names);
+    if(/नहीं|नही|मत\s|शायद|अगर|[?]/u.test(words) || (intro.tail&&!result.expenseNotes) || new Set(intro.names).size!==intro.names.length || intro.names.some(name=>!/^([\p{L}\p{M}]+)(?: [\p{L}\p{M}]+)*$/u.test(name))){
+      result.blocked=true;
+      result.issue='Review the people and expense details in your words before continuing.';
+    }
+    return result;
+  }
   if(FINANCE.test(words)){result.blocked=true;result.issue='This review creates groups and invitations only. Keep expense or payment details for the next step; nothing has been saved.';return result;}
   if(response){
     if(/\b(?:not|don’t|don't)\b|मत|नहीं/iu.test(words)){result.blocked=true;result.issue='Choose Accept or Decline explicitly from the invitation list.';return result;}
